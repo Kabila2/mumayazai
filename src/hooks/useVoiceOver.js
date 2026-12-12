@@ -208,8 +208,17 @@ export const useVoiceOver = (language = 'en', options = {}) => {
     saveVoiceSettings(settings);
   }, [settings]);
 
-  // Take the next item off the queue and speak it
+  /**
+   * Speaks the next piece of text in the queue (Algorithm 4).
+   *
+   * The browser reads one piece of speech at a time. Without a queue, a
+   * second request would cut off the first one or be lost. The queue is an
+   * array used first in, first out: push() adds to the end and shift()
+   * takes from the front, so sentences are read in the order they arrived.
+   */
   const processQueue = useCallback(() => {
+    // Stop here if a sentence is still being read or nothing is waiting.
+    // isProcessingRef is the lock that keeps two sentences from overlapping.
     if (isProcessingRef.current || queueRef.current.length === 0) {
       return;
     }
@@ -217,6 +226,8 @@ export const useVoiceOver = (language = 'en', options = {}) => {
     isProcessingRef.current = true;
     const nextText = queueRef.current.shift();
 
+    // No text, or a browser without speech: release the lock so that the
+    // queue is not left stuck
     if (!nextText || !window.speechSynthesis) {
       isProcessingRef.current = false;
       return;
@@ -238,29 +249,30 @@ export const useVoiceOver = (language = 'en', options = {}) => {
 
     const utterance = new SpeechSynthesisUtterance(cleanText);
 
-    // Apply settings
+    // The learner's own speed, pitch and volume from the voice settings.
+    // The language is set so that Arabic text is read by an Arabic voice.
     utterance.rate = settings.speed;
     utterance.pitch = settings.pitch;
     utterance.volume = settings.volume;
     utterance.lang = language === 'ar' ? 'ar-SA' : 'en-US';
 
-    // Set voice
+    // A voice chosen by the learner replaces the default for the language
     if (selectedVoice) {
       utterance.voice = selectedVoice;
       utterance.lang = selectedVoice.lang;
     }
 
-    // Event handlers
     utterance.onstart = () => {
       setIsSpeaking(true);
       onStart?.();
     };
 
+    // When a sentence ends, release the lock and call this function again
+    // for the next one. The 100 ms gap gives a short pause between them.
     utterance.onend = () => {
       setIsSpeaking(false);
       isProcessingRef.current = false;
       onEnd?.();
-      // Process next in queue
       setTimeout(() => processQueue(), 100);
     };
 
@@ -271,10 +283,11 @@ export const useVoiceOver = (language = 'en', options = {}) => {
       if (!['interrupted', 'canceled', 'not-allowed'].includes(event.error)) {
         console.error('Speech synthesis error:', event.error);
       }
+      // Release the lock and carry on with the queue, so one sentence that
+      // fails cannot block everything waiting behind it
       setIsSpeaking(false);
       isProcessingRef.current = false;
       onError?.(event.error);
-      // Process next in queue even on error
       setTimeout(() => processQueue(), 100);
     };
 
@@ -302,19 +315,23 @@ export const useVoiceOver = (language = 'en', options = {}) => {
   // Short text (a word or a letter name) is left whole, since splitting it
   // would only add a pause where there should not be one.
   const speak = useCallback((text, immediate = false) => {
+    // Nothing to say, read aloud switched off in the Comfort panel, or a
+    // browser without speech: stay silent instead of causing an error
     if (!text || !settings.enabled || !window.speechSynthesis) {
       return;
     }
 
+    // 80 characters is about one sentence. Anything longer is split.
     const clauses = String(text).length > 80 ? splitIntoClauses(text) : [String(text)];
 
     if (immediate) {
-      // Stop current speech and clear queue
+      // Used for feedback such as "Correct": drop what is being read, empty
+      // the queue and say the new text now
       stop();
       queueRef.current = clauses;
       processQueue();
     } else {
-      // Add to queue
+      // Used for longer reading: join the end of the queue and wait in turn
       queueRef.current.push(...clauses);
       processQueue();
     }

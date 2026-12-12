@@ -4,7 +4,7 @@ import DailyTasksModal from './DailyTasksModal';
 import SavedChatsModal from './SavedChatsModal';
 import "./ExploreModal.css";
 
-export default function ExploreModal({ isOpen, onClose, currentUserEmail, t, language, onSignOut, onLoadVoiceChat }) {
+export default function ExploreModal({ isOpen, onClose, currentUserEmail, t, language, onSignOut, onLoadVoiceChat, onLoadChat }) {
   const [activeModal, setActiveModal] = useState(null);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
 
@@ -340,6 +340,9 @@ export default function ExploreModal({ isOpen, onClose, currentUserEmail, t, lan
         t={t}
         language={language}
         chatType="text"
+        // FIX: without this handler the Load and Continue buttons of a
+        // saved text chat closed the list and loaded nothing
+        onLoadChat={onLoadChat}
       />
 
       <SavedChatsModal

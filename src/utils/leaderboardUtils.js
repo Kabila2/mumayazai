@@ -19,7 +19,7 @@ export const emitPointsChanged = (userEmail) => {
       new CustomEvent(POINTS_CHANGED_EVENT, { detail: { userEmail } })
     );
   } catch (error) {
-    // No window (tests / SSR) — nothing to notify.
+    // No window (as in the automated tests): there is nothing to notify.
   }
 };
 
@@ -142,6 +142,9 @@ export const updateUserStats = (userEmail, updates) => {
     allStats[userEmail.toLowerCase()] = updatedStats;
     localStorage.setItem(USER_STATS_KEY, JSON.stringify(allStats));
 
+    // Tell every open screen that a total has changed. The header total and
+    // the leaderboard listen for this event and redraw themselves, which is
+    // how they update without a page reload (success criteria 4 and 7).
     emitPointsChanged(userEmail);
 
     return { success: true, stats: updatedStats };
@@ -220,7 +223,11 @@ export const getLeaderboardData = () => {
       .sort((a, b) => new Date(b.lastActive) - new Date(a.lastActive))
       .slice(0, 10);
 
-    // New leaderboards for points
+    // The list the home page leaderboard uses (Algorithm 8, criterion 7).
+    // [...users] copies the list first, because sort() changes the array it
+    // is given and the other lists below need the original order.
+    // b - a puts the highest total first. slice keeps the top ten.
+    // Two students with equal points keep the order they were stored in.
     const topPointsTotal = [...users]
       .sort((a, b) => b.totalPoints - a.totalPoints)
       .slice(0, 10);
@@ -542,6 +549,9 @@ export const getPointsStanding = (userEmail) => {
       .map(withTotalPoints)
       .sort((a, b) => b.totalPoints - a.totalPoints);
 
+    // After the sort, the student's position in the list is their rank.
+    // Positions start at 0, so 1 is added. A student who is not in the list
+    // gets null, and the screen then shows no rank instead of a wrong one.
     const email = userEmail.toLowerCase();
     const index = ranked.findIndex((user) => user.email === email);
 

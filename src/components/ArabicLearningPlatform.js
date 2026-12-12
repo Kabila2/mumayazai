@@ -236,11 +236,16 @@ const ArabicLearningPlatform = ({
   const platformRef = useRef(null);
   const comfortButtonRef = useRef(null);
 
-  // Check if first-time user
+  // First-time tutorial (Algorithm 10, success criterion 8).
+  // The tutorial is shown only when the "completed" flag is missing. Sign-up
+  // removes the flag, and finishing or skipping the tutorial sets it, so a
+  // new account sees the tutorial once and later sign-ins do not.
   useEffect(() => {
     const hasCompletedOnboarding = localStorage.getItem('stellar_onboarding_completed');
+    // Only on the home page, and never a second copy if one is already open
     if (hasCompletedOnboarding || currentSection !== 'home' || showOnboarding) return undefined;
-    // Show onboarding after a short delay
+    // Wait one second so the home page has been drawn before the tutorial
+    // points at its parts. The timer is cancelled if the learner leaves first.
     const timer = setTimeout(() => setShowOnboarding(true), 1000);
     return () => clearTimeout(timer);
   }, [currentSection, showOnboarding]);

@@ -229,13 +229,20 @@ export const importUserData = (file, userEmail, options = {}) => {
 
     reader.onload = (e) => {
       try {
+        // Check 1: the file must be JSON. Text that is not JSON makes
+        // JSON.parse throw, which jumps to the catch block below.
         const importedData = JSON.parse(e.target.result);
 
+        // Check 2: it must be a Stellar export. Every export carries a
+        // version number, so a JSON file from anywhere else is refused.
         if (!importedData || !importedData.exportVersion) {
           reject(new Error('Invalid data file format'));
           return;
         }
 
+        // Check 3: the file should belong to this account. If the email
+        // inside is different, the user is asked first and can cancel.
+        // Nothing has been changed at this point, so cancelling is safe.
         const fileEmail = importedData.profile?.email;
         if (fileEmail && fileEmail.toLowerCase() !== userEmail.toLowerCase()) {
           if (!onForeignData(fileEmail)) {
@@ -244,7 +251,9 @@ export const importUserData = (file, userEmail, options = {}) => {
           }
         }
 
-        // Wipe the old data first so nothing from before survives the restore
+        // Only after all three checks is the old data removed, so a bad
+        // file can never leave the account empty. Removing it first means
+        // nothing from before the import is mixed into the restored data.
         if (replace) {
           purgeUserData(userEmail, { dropAccount: false });
         }

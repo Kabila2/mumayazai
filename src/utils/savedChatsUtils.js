@@ -26,11 +26,17 @@ export const getSavedChats = () => {
 /**
  * Save a chat conversation
  */
+/**
+ * Save Conversation (Algorithm 7, success criterion 6).
+ * Stores a named copy of the chat. It is a copy, so pressing Clear History
+ * afterwards does not remove it.
+ */
 export const saveChat = (messages, title = null, tags = []) => {
   try {
     const savedChats = getSavedChats();
 
-    // Auto-generate title if not provided
+    // The title is optional. If the box is left empty, one is made from the
+    // learner's first question, so a saved chat is never nameless.
     const chatTitle = title || generateChatTitle(messages);
 
     const chatData = {
@@ -44,10 +50,12 @@ export const saveChat = (messages, title = null, tags = []) => {
       summary: generateChatSummary(messages)
     };
 
-    // Add to beginning of array (most recent first)
+    // unshift() puts the new chat at the front, so the list is always
+    // newest first and never needs sorting when it is shown
     savedChats.unshift(chatData);
 
-    // Limit the number of saved chats
+    // Keep at most 50. LocalStorage is small, so the oldest saved chats
+    // are dropped from the end of the list once the limit is passed.
     if (savedChats.length > MAX_SAVED_CHATS) {
       savedChats.splice(MAX_SAVED_CHATS);
     }

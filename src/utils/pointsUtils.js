@@ -164,7 +164,11 @@ export const POINT_VALUES = {
 };
 
 /**
- * Award points to a user
+ * Award points to a user (success criterion 4).
+ *
+ * Every lesson, quiz and game calls this one function. The value of each
+ * activity is looked up in POINT_VALUES, so no screen has its own copy of
+ * the numbers and changing a reward means changing one line.
  */
 export const awardPoints = (userEmail, pointType, multiplier = 1, customAmount = null) => {
   try {

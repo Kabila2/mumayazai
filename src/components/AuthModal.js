@@ -78,6 +78,10 @@ const ROLES = [
   { id: "parent", icon: "👪" }
 ];
 
+// One pattern is used for the user's email and for the parent's email:
+// some text, an @, some text, a dot, some text, and no spaces anywhere.
+// It only checks the shape of the address. It cannot tell whether the
+// address really exists, which would need a confirmation email.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function AuthModal({ lang, mode, setMode, onClose, onSubmit }) {
@@ -104,18 +108,36 @@ export default function AuthModal({ lang, mode, setMode, onClose, onSubmit }) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
+  /**
+   * Checks the form before anything is saved (Algorithm 1).
+   *
+   * Every field is checked on every call and each problem is stored under
+   * its own key, so the learner sees all the mistakes at once. Stopping at
+   * the first mistake would be less code, but a child would then have to
+   * press the button again and again to find the next mistake.
+   *
+   * Returns true only when no problem was found.
+   */
   const validate = () => {
     const newErrors = {};
+
+    // The name is only checked on sign-up, because sign-in has no name box.
+    // "else if" means an empty name shows "required", not "no numbers".
     if (isSignup && !name.trim()) newErrors.name = t.errors.nameRequired;
     else if (isSignup && /\d/.test(name)) newErrors.name = t.errors.nameNumbers;
+
     if (!EMAIL_RE.test(email)) newErrors.email = t.errors.email;
+
+    // Boundary: 5 characters are rejected, 6 is the shortest password allowed
     if (password.length < 6) newErrors.password = t.errors.password;
 
-    // Students can add a parent email, so check it only if they typed one
+    // The parent email is optional and only students have one, so it is
+    // checked only when a student has typed something in that box
     if (isSignup && role === "student" && parentEmail && !EMAIL_RE.test(parentEmail)) {
       newErrors.parentEmail = t.errors.parentEmail;
     }
 
+    // Saving the object makes React draw each message under its own field
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };

@@ -206,6 +206,8 @@ const OnboardingTutorial = ({ language = 'en', onComplete }) => {
     handleComplete();
   };
 
+  // Runs for both "Get Started!" on the last step and "Skip Tutorial".
+  // Saving the flag is what stops the tutorial appearing at the next sign-in.
   const handleComplete = () => {
     playSuccessSound();
     localStorage.setItem('stellar_onboarding_completed', 'true');

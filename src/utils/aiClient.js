@@ -248,22 +248,43 @@ const OFFLINE_PHRASES = [
 
 const bullets = (lines) => lines.map((line) => `• ${line}`).join('\n');
 
-/** Pull the learner's actual question out of the prompt the screens build. */
+/**
+ * Pull the learner's own question out of the prompt the chat screens build.
+ *
+ * Both chat screens put the question first, and then add the conversation
+ * history and the formatting rules after it. The first version of this
+ * function searched the last 300 characters instead, and those held only
+ * the formatting rules. The rules contain the word "point", so the offline
+ * tutor gave its answer about points to every question. An abnormal test
+ * with the AI service blocked showed the fault. The text is now cut at the
+ * first marker, so only the question itself is searched.
+ */
+const QUESTION_END_MARKERS = /\n\nConversation History:|\n\nIMPORTANT /;
+
 const extractQuestion = (prompt) => {
   const text = String(prompt || '');
-  const afterMarker =
-    text.split('Current Request:').pop() ||
-    text.split('Human:').pop() ||
-    text;
-  return afterMarker.trim().slice(-300).toLowerCase();
+  const end = text.search(QUESTION_END_MARKERS);
+  const question = end === -1 ? text : text.slice(0, end);
+  return question.trim().slice(0, 300).toLowerCase();
 };
 
+/**
+ * The offline tutor: answers from the lesson content when no AI service can
+ * be reached. The checks run from the most exact (one word or phrase from
+ * the lessons) to the most general (a topic such as colours), and the last
+ * reply says plainly that the tutor is offline. Every reply uses the same
+ * bullet format as the online AI (success criterion 5).
+ */
 const offlineReply = (prompt) => {
   const question = extractQuestion(prompt);
 
   // "How do I say X in Arabic?" / "What does X mean?"
+  // A lesson word matches when the question contains it. A phrase has to be
+  // there in full. Matching only its first word (the first version) gave
+  // every question starting with "How" the reply for "how are you?".
+  const phraseKey = (entry) => entry.en.replace(/\(.*\)|\?/g, '').trim();
   const vocabHit = [...OFFLINE_VOCAB, ...OFFLINE_PHRASES].find(
-    (entry) => question.includes(entry.en.split(' ')[0]) || question.includes(entry.ar)
+    (entry) => question.includes(phraseKey(entry)) || question.includes(entry.ar)
   );
   if (vocabHit) {
     return bullets([
@@ -351,23 +372,29 @@ const callProvider = (provider, prompt, options) => {
  * @returns {Promise<{text: string, provider: string, offline: boolean}>}
  */
 export const askAI = async (prompt, { system = '', timeoutMs = DEFAULT_TIMEOUT_MS } = {}) => {
+  // The provider that answered last time is tried first. A learner with no
+  // connection then waits for the time limits once, not on every question.
   const providers = resolvedProvider
     ? [resolvedProvider, ...availableProviders().filter((p) => p !== resolvedProvider)]
     : availableProviders();
 
   for (const provider of providers) {
     try {
+      // Each online provider has a time limit (30 seconds by default), so a
+      // request that never answers cannot freeze the chat screen
       const text = await callProvider(provider, prompt, { system, timeoutMs });
       resolvedProvider = provider;
       return { text, provider, offline: provider === 'offline' };
     } catch (error) {
-      // Try the next provider. Only the last failure is worth logging, and
-      // 'offline' cannot fail, so there is always a result.
+      // A failure here is not shown to the learner. It is written to the
+      // console and the loop moves on to the next provider. The offline
+      // tutor is last in the list and cannot fail, so there is always a reply.
       console.warn(`[aiClient] ${provider} failed:`, error.message);
       if (resolvedProvider === provider) resolvedProvider = null;
     }
   }
 
+  // Safety net: only reached if the list was empty
   return { text: offlineReply(prompt), provider: 'offline', offline: true };
 };
 

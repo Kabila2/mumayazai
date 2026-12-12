@@ -420,41 +420,54 @@ const ArabicWordBuilder = ({ t, language, fontSize, highContrast, reducedMotion,
     }
   };
 
+  /**
+   * Checks the word the learner has built (Algorithm 3).
+   * It runs after every tile tap, so a word that is not finished yet simply
+   * does not match and nothing happens.
+   */
   const checkAnswer = () => {
     const currentWord = selectedCategory.words[currentWordIndex];
+    // Join the letters on the chosen tiles into one string and compare it
+    // with the target word. The spelling is compared, not the tile ids, so
+    // a word with two identical letters is correct whichever of the two
+    // tiles is placed first.
     const userWord = selectedLetters.map(l => l.letter).join('');
 
     if (userWord === currentWord.arabic) {
-      // Read the word out loud in Arabic
+      // Read the finished word aloud so the learner hears what they built
       voiceOver.speak(currentWord.arabic, true);
 
-      // Work out the points
+      // One formula covers every case: 10 for the word, 5 more for each
+      // word already in the streak, and 5 less if the hint was used.
+      // Example: third word in a row with the hint = 10 + 10 - 5 = 15.
       const basePoints = 10;
       const streakBonus = streak * 5;
       const hintPenalty = showHint ? 5 : 0;
       const pointsEarned = basePoints + streakBonus - hintPenalty;
 
-      // Update the scores
+      // These four values are React state, so the numbers on the screen
+      // change straight away without a page reload
       setScore(score + 1);
       setStreak(streak + 1);
       setTotalPoints(totalPoints + pointsEarned);
       setCoinsEarned(coinsEarned + pointsEarned);
 
-      // Save the best streak
+      // Only the best streak is stored. One comparison with one number is
+      // enough, so no list of old streaks has to be kept or searched.
       if (streak + 1 > bestStreak) {
         setBestStreak(streak + 1);
       }
 
-      // The coins above are only for this game's own display. The real points
-      // (the ones the leaderboard, rewards and daily goal count) are added
-      // here as well. Before this fix the Word Builder was the one place
-      // where points never reached the main total.
+      // The coins above are only this game's own counter. The points that
+      // the header total and the leaderboard show are added here: a fixed
+      // 20 for a word built without the hint and 10 with it, plus a streak
+      // bonus on the 3rd, 5th and 10th word in a row.
       if (userEmail.current) {
         awardPoints(userEmail.current, showHint ? 'WORD_BUILT_CORRECT' : 'WORD_BUILT_PERFECT');
         if ([3, 5, 10].includes(streak + 1)) awardStreakBonus(userEmail.current, streak + 1);
       }
 
-      // Build the reward popup
+      // Everything the reward popup needs to show for this word
       const reward = {
         points: pointsEarned,
         streak: streak + 1,
@@ -465,6 +478,8 @@ const ArabicWordBuilder = ({ t, language, fontSize, highContrast, reducedMotion,
       setShowSuccess(true);
       setShowCelebration(true); // show the celebration popup
 
+      // "Correct" stays for 1.5 seconds, the reward for 2.5 seconds, and
+      // then the next word loads. Short fixed steps keep the pace calm.
       setTimeout(() => {
         setShowSuccess(false);
         setShowReward(true);
@@ -474,6 +489,9 @@ const ArabicWordBuilder = ({ t, language, fontSize, highContrast, reducedMotion,
         }, 2500);
       }, 1500);
     }
+    // There is no else. This check also runs while the word is still being
+    // built, so a word that does not match yet must be left alone.
+    // Known limit: because of this, a wrong word never resets the streak.
   };
 
   const handleNextWord = () => {

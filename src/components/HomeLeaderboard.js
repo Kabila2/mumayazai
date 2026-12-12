@@ -33,15 +33,18 @@ const HomeLeaderboard = ({ userEmail, language = 'en' }) => {
 
   const load = useCallback(() => {
     const data = getLeaderboardData();
+    // A student with 0 points is left out, so a new class starts with an
+    // empty board and a message, not a list of zeros
     const top = (data.topPointsTotal || []).filter((user) => user.totalPoints > 0);
-    setRows(top.slice(0, VISIBLE_ROWS));
-    setStanding(getPointsStanding(userEmail));
+    setRows(top.slice(0, VISIBLE_ROWS)); // the home page shows the top five
+    setStanding(getPointsStanding(userEmail)); // the learner's own rank
   }, [userEmail]);
 
   useEffect(() => {
     load();
-    // Stay in step when points land while the home page is open — every
-    // awardPoints() call emits this.
+    // Listen for the "points changed" event, so the board redraws as soon as
+    // points are earned while the home page is open. The listener is removed
+    // when the page closes, so it cannot run on a screen that is gone.
     window.addEventListener(POINTS_CHANGED_EVENT, load);
     return () => window.removeEventListener(POINTS_CHANGED_EVENT, load);
   }, [load]);

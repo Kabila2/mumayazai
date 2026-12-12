@@ -479,11 +479,23 @@ const QuizCenter = ({ t, language, fontSize, highContrast, reducedMotion, speak,
     setScore(0);
   };
 
-  // Award points and save quiz history when quiz is completed
+  /**
+   * Runs once when the results screen opens: works out the percentage and
+   * adds the points (success criterion 4).
+   *
+   * The points are added here, at the end, and not after each answer. One
+   * calculation in one place is easier to test, and a wrong answer cannot
+   * add points because only the number of correct answers is used.
+   */
   useEffect(() => {
+    // React can run an effect more than once for the same results screen.
+    // awardedRef is switched on the first time, so the points for one quiz
+    // can never be added twice.
     if (!showResults || !userEmail || answers.length === 0 || awardedRef.current) return;
     awardedRef.current = true;
 
+    // answers holds one record for each question answered, so its length is
+    // the number of questions. Math.round gives a whole number such as 60.
     const totalQuestions = answers.length;
     const percentage = Math.round((score / totalQuestions) * 100);
     const isMatching = selectedQuizType?.id === 'matching';
@@ -494,13 +506,16 @@ const QuizCenter = ({ t, language, fontSize, highContrast, reducedMotion, speak,
       awardPoints(userEmail, 'MEMORY_PAIR_FOUND', score);
       awardPoints(userEmail, 'QUIZ_COMPLETED');
     } else {
-      // Points depend on how well they did
+      // Bonus for the result as a whole: 50 points for 100%, 20 points for
+      // a pass (70% or more), and nothing below the pass mark.
+      // Boundary: 3 of 5 is 60% and gets no bonus, 4 of 5 is 80% and gets it.
       if (percentage === 100) {
         awardPoints(userEmail, 'QUIZ_PERFECT_SCORE');
       } else if (percentage >= PASS_PERCENT) {
         awardPoints(userEmail, 'QUIZ_COMPLETED');
       }
-      // Plus points for every correct answer
+      // 10 points for each correct answer. score is passed as a multiplier,
+      // so a quiz with no correct answers adds no points at all.
       if (score > 0) awardPoints(userEmail, 'QUIZ_QUESTION_CORRECT', score);
       // Passing the unit test is what unlocks the next module, so it gets extra
       if (selectedQuizType?.id === 'unit-test' && percentage >= PASS_PERCENT) {
@@ -701,22 +716,35 @@ const QuizCenter = ({ t, language, fontSize, highContrast, reducedMotion, speak,
     return null;
   };
 
+  /**
+   * Runs when the learner taps an answer (Algorithm 2).
+   * It marks the answer, gives feedback, then moves on after 1.5 seconds.
+   */
   const handleAnswerSelect = (answerIndex, correctIndexOverride = null) => {
-    if (showFeedback) return; // ignore extra taps while feedback is showing
+    // Guard clause. While the feedback is on screen this question has
+    // already been answered, so any extra tap is ignored. Without it, a
+    // child who taps quickly could be marked several times for one question.
+    if (showFeedback) return;
 
     setSelectedAnswer(answerIndex);
 
     const content = getContent();
     if (content && content[currentQuestionIndex]) {
+      // The Arabic version of a question lists its options in its own order,
+      // so the screen passes the correct position for the version on show
       const correctIndex = correctIndexOverride ?? content[currentQuestionIndex].correct;
+      // Two positions are compared, not two pieces of text. Comparing text
+      // could fail because of a space or an Arabic vowel mark.
       const correct = correctIndex === answerIndex;
       setIsCorrect(correct);
-      setShowFeedback(true);
+      setShowFeedback(true); // this also switches the guard clause on
 
       // A sound and a spoken phrase after each answer. The celebration popup
       // waits for the results screen, because a popup after every one of
       // twelve questions was too many interruptions.
       if (correct) {
+        // Only the number of correct answers is counted here. The points
+        // are worked out from this number on the results screen.
         setScore(score + 1);
         playCorrectSound();
       } else {
@@ -726,8 +754,12 @@ const QuizCenter = ({ t, language, fontSize, highContrast, reducedMotion, speak,
       // like a recording (see speechPhrasing.js)
       voiceOver.speak(answerPhrase({ language, correct }), true);
 
+      // Keep a record of every answer. The results screen uses the length
+      // of this list as the number of questions.
       setAnswers([...answers, { questionIndex: currentQuestionIndex, correct }]);
 
+      // The feedback stays for 1.5 seconds so the learner has time to read
+      // it. Then the next question is shown, or the results after the last.
       setTimeout(() => {
         if (currentQuestionIndex < content.length - 1) {
           setCurrentQuestionIndex(currentQuestionIndex + 1);

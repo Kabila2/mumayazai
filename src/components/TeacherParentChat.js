@@ -29,6 +29,9 @@ import {
   getInitials
 } from '../utils/conversationUtils';
 
+// How often the open thread checks LocalStorage for new messages. Three
+// seconds is quick enough for a conversation and still cheap, because each
+// check only reads two small entries.
 const REFRESH_INTERVAL_MS = 3000;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 // Consecutive messages from one sender within this window are visually grouped
@@ -260,7 +263,10 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
     }
   }, [loadConversations, loadMessages]);
 
-  // Poll for new messages, and pick up writes from other tabs immediately
+  // New messages are found in two ways. A timer re-reads the thread every
+  // three seconds, and the browser's "storage" event refreshes it at once
+  // when another tab writes a message. The timer is needed as well because
+  // the storage event is not sent to the tab that made the change.
   useEffect(() => {
     refresh();
     const interval = setInterval(refresh, REFRESH_INTERVAL_MS);
@@ -373,9 +379,14 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
     return conv.lastSender === currentUserEmail ? `${t.you}: ${body}` : body;
   };
 
+  // One rule decides whether a message may be sent (success criterion 3):
+  // nothing is being sent already, a conversation is open, and there is some
+  // text left after trim() removes the spaces, or a file is attached.
+  // The Send button is disabled by the same rule, so it cannot disagree.
   const canSend = !isSending && Boolean(selectedConversation) && (draft.trim() || selectedFiles.length > 0);
 
   const handleSendMessage = async () => {
+    // Checked again here because the Enter key does not go through the button
     if (!canSend) return;
 
     setIsSending(true);
@@ -391,6 +402,9 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
         }))
       );
 
+      // sendMessage reports a failure (for example storage that is full)
+      // instead of throwing. Turning it into an error here sends it to the
+      // catch block, which shows "could not send" and keeps the draft.
       const result = sendMessage(selectedConversation.id, currentUserEmail, draft, attachments);
       if (!result.success) throw new Error(result.error);
 

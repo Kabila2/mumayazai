@@ -54,6 +54,13 @@ const unlockedAchievementIds = (userEmail) => {
 };
 
 
+/**
+ * Has the learner finished this lesson (Algorithm 11, success criterion 1)?
+ *
+ * Two things are needed: 70% of the lesson learned, and the lesson's badge.
+ * "<" means exactly 70% passes. With 28 letters, 19 learned is 68% (still
+ * locked) and 20 learned is 71% (unlocked).
+ */
 export const isModuleComplete = (userEmail, moduleId, unlockedIds = null) => {
   const entry = CURRICULUM.find((m) => m.id === moduleId);
   if (!entry) return false;
@@ -65,7 +72,15 @@ export const isModuleComplete = (userEmail, moduleId, unlockedIds = null) => {
   return ids.includes(entry.achievement);
 };
 
+/**
+ * Works out, for each of the four core lessons, whether it is open.
+ * The lessons are checked in order with one pass of the list. A lesson is
+ * open only when every lesson before it is complete, so one true or false
+ * value (allPreviousComplete) is carried forward instead of re-checking the
+ * earlier lessons each time.
+ */
 export const getCurriculumState = (userEmail, role = 'student') => {
+  // Teachers and parents can open every lesson to see what a child will see
   const bypass = role === 'teacher' || role === 'parent';
   const unlockedIds = unlockedAchievementIds(userEmail);
 

@@ -95,11 +95,19 @@ export const getUserConversations = (userEmail) => {
  * @param {Array} attachments - Optional `{ name, type, size, data }` files (data is a data URL)
  * @returns {Object} - Result of the operation
  */
+/**
+ * Saves one message (Algorithm 5, success criterion 3).
+ *
+ * Each conversation keeps its messages in its own LocalStorage entry. The
+ * list of conversations is a second, smaller entry. Keeping them apart
+ * means the inbox can be drawn without reading every message of every
+ * conversation.
+ */
 export const sendMessage = (conversationId, senderEmail, messageText, attachments = []) => {
   try {
     const now = Date.now();
     const message = {
-      id: now,
+      id: now, // the time in milliseconds is unique enough on one device
       sender: senderEmail,
       text: (messageText || '').trim(),
       timestamp: now,
@@ -107,14 +115,16 @@ export const sendMessage = (conversationId, senderEmail, messageText, attachment
       attachments: attachments.length > 0 ? attachments : undefined
     };
 
-    // Add message to conversation messages
+    // push() adds the message at the end, so the list stays in time order
+    // and never needs to be sorted when the thread is shown
     const messagesKey = `stellar_messages_${conversationId}`;
     const stored = localStorage.getItem(messagesKey) || '[]';
     const messages = JSON.parse(stored);
     messages.push(message);
     localStorage.setItem(messagesKey, JSON.stringify(messages));
 
-    // Update conversation metadata
+    // Update the inbox entry: the preview text, the time used to sort the
+    // inbox, and the unread count shown to the other person
     const conversationsStored = localStorage.getItem('stellar_conversations') || '{}';
     const conversations = JSON.parse(conversationsStored);
 
@@ -134,6 +144,8 @@ export const sendMessage = (conversationId, senderEmail, messageText, attachment
 
     return { success: true, message };
   } catch (error) {
+    // Reached when the saved text is damaged or the storage is full. The
+    // caller gets success: false and shows the user that sending failed.
     console.error('Error sending message:', error);
     return { success: false, error: error.message };
   }

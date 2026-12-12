@@ -19,20 +19,28 @@ import { awardPoints } from '../utils/pointsUtils';
 import { askAI } from '../utils/aiClient';
 import { chatHtml } from '../utils/chatFormatting';
 
-/** ---------- Enhanced Memory System ---------- */
+/** ---------- Chat history (Algorithm 7, success criterion 6) ----------
+ * The history is saved in LocalStorage after every message, so it is still
+ * there after the learner signs out, closes the browser or loses power. */
 const MEMORY_STORAGE_KEY = "stellar_chat_memory";
+// Limits. 100 saved messages keeps the stored text small, because
+// LocalStorage only has about 5 MB for the whole app. Only the last 20
+// messages are sent to the AI with each question, which keeps the prompt
+// short and the reply fast.
 const MAX_MEMORY_MESSAGES = 100;
-const CONTEXT_WINDOW = 20; // Increased for better memory
+const CONTEXT_WINDOW = 20;
 
 const saveConversationMemory = (messages) => {
   try {
     const memoryData = {
-      messages: messages.slice(-MAX_MEMORY_MESSAGES),
-      timestamp: Date.now(),
+      messages: messages.slice(-MAX_MEMORY_MESSAGES), // newest 100 only
+      timestamp: Date.now(), // used on loading to tell how old the history is
       version: "2.0"
     };
     localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(memoryData));
   } catch (error) {
+    // Storage full or blocked. The chat itself still works, so the learner
+    // is not interrupted. Only the saved copy is missing.
     console.warn("Failed to save conversation memory:", error);
   }
 };
@@ -41,14 +49,18 @@ const loadConversationMemory = () => {
   try {
     const stored = localStorage.getItem(MEMORY_STORAGE_KEY);
     if (!stored) return null;
-    
+
     const memoryData = JSON.parse(stored);
-    const isRecent = Date.now() - memoryData.timestamp < 30 * 24 * 60 * 60 * 1000; // 30 days
-    
+    // A history older than 30 days is ignored, so a learner who comes back
+    // after a long break starts with a clean chat
+    const isRecent = Date.now() - memoryData.timestamp < 30 * 24 * 60 * 60 * 1000;
+
     if (isRecent && memoryData.messages?.length) {
       return memoryData.messages;
     }
   } catch (error) {
+    // Saved text that is damaged and cannot be read as JSON ends up here.
+    // Returning null starts a new chat instead of crashing the screen.
     console.warn("Failed to load conversation memory:", error);
   }
   return null;
@@ -371,7 +383,9 @@ const ChatInterface = ({
   }, [sessionActive, userEmail, messages]);
 
 
-  // Clear conversation and memory
+  // Clear History button: removes the saved history and shows only the
+  // welcome message. Chats stored with Save Conversation are kept, because
+  // they are separate copies under their own key.
   const handleClearConversation = useCallback(() => {
     // Record chat session before clearing if there were messages
     if (userEmail && messages.length > 1) {
@@ -388,8 +402,25 @@ const ChatInterface = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, userEmail, messages]);
 
-  // Enhanced send message handler
+  // FIX: load a chat chosen in Saved Chats back into this screen.
+  // "replace" shows the saved chat on its own. "continue" adds it after the
+  // messages already on screen, without its welcome message.
+  const handleLoadSavedChat = useCallback((chat, mode = 'replace') => {
+    const saved = Array.isArray(chat?.messages) ? chat.messages : [];
+    if (saved.length === 0) return; // an empty or damaged record is ignored
+    setMessages((current) => {
+      const next = mode === 'continue' ? [...current, ...saved.slice(1)] : saved;
+      saveConversationMemory(next); // so the loaded chat survives a sign-out
+      return next;
+    });
+    setShowExploreModal(false);
+  }, []);
+
+  // Sends the learner's message and waits for the reply (Algorithm 6)
   const handleSend = useCallback(async () => {
+    // trim() removes spaces at both ends, so a message of only spaces is
+    // empty and is not sent. isSending blocks a second send while the first
+    // reply is still on its way.
     const text = input.trim();
     if (!text || isSending) return;
 
@@ -906,6 +937,7 @@ const ChatInterface = ({
         t={t}
         language={language}
         onSignOut={onSignOut}
+        onLoadChat={handleLoadSavedChat}
       />
     </div>
   );

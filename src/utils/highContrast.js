@@ -34,7 +34,8 @@ export const setHighContrast = (enabled) => {
   try {
     localStorage.setItem(HIGH_CONTRAST_KEY, String(!!enabled));
   } catch (error) {
-    // Storage unavailable — still apply it for this session.
+    // Storage unavailable: the mode is still applied for this session,
+    // it just will not be remembered after a reload.
   }
 
   applyHighContrast(enabled);

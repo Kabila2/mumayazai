@@ -221,9 +221,13 @@ export default function App() {
   /* ===================== AUTH HANDLERS ===================== */
   const handleSignUp = async ({ name, email, password, role, parentEmail }) => {
     const users = loadUsers();
+    // The email in lower case is the key of every record, so Sara@x.com and
+    // sara@x.com are one account and cannot be registered twice
     const key = email.trim().toLowerCase();
     if (users[key]) return { ok: false, message: "This email is already registered." };
 
+    // Known limit: the password is saved as plain text in LocalStorage.
+    // The planned improvement is a server that keeps only a salted hash.
     users[key] = { name, email: key, password, role, parentEmail, createdAt: new Date().toISOString() };
     saveUsers(users);
 
@@ -252,6 +256,8 @@ export default function App() {
       }
     }
 
+    // A new account has not seen the tutorial, so the "completed" flag is
+    // removed here and the home page shows the tutorial at first sign-in
     localStorage.removeItem('stellar_onboarding_completed');
     setPendingEmail(key);
     localStorage.setItem("stellar_role", role || "student");
@@ -264,6 +270,8 @@ export default function App() {
     const users = loadUsers();
     const key = (email || "").trim().toLowerCase();
     const user = users[key];
+    // One message for a wrong email and for a wrong password, so the form
+    // does not reveal which emails have an account
     if (!user || user.password !== password) {
       return { ok: false, message: "Invalid email or password." };
     }
