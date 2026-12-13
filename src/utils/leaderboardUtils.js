@@ -19,7 +19,7 @@ export const emitPointsChanged = (userEmail) => {
       new CustomEvent(POINTS_CHANGED_EVENT, { detail: { userEmail } })
     );
   } catch (error) {
-    // No window (as in the automated tests): there is nothing to notify.
+    // No window (the code is not running in a browser): nothing to notify.
   }
 };
 

@@ -20,12 +20,9 @@
 //   3. PUTER    — Puter.js (`puter.ai.chat`), loaded from the script tag in
 //                 public/index.html. Needs no key and no configuration, so
 //                 this is what answers out of the box.
-//   4. OFFLINE  — a built-in Arabic tutor that answers from the app's own
-//                 lesson content. No network, always available, and it says so
-//                 rather than pretending to be a general assistant.
 //
-// Callers get `{ text, provider, offline }` so the UI can tell the learner
-// which one answered instead of leaving them guessing.
+// Callers get `{ text, provider }`. If no provider answers, askAI throws an
+// error and the chat screen shows a message asking the learner to try again.
 
 const BACKEND_URL = process.env.REACT_APP_AI_API_URL || '';
 const ANTHROPIC_KEY = process.env.REACT_APP_ANTHROPIC_API_KEY || '';
@@ -212,139 +209,6 @@ const callPuter = async (prompt, { system, timeoutMs }) => {
   }
 };
 
-/* ---------------------------------------------------------------------------
-   4. OFFLINE TUTOR
-   Answers from the app's own lesson content rather than inventing facts. It is
-   not a general assistant and does not claim to be — on anything it does not
-   know, it says so and points at the module that covers it. That is far more
-   useful to a child than a plausible-sounding guess.
-   --------------------------------------------------------------------------- */
-
-/** Vocabulary the offline tutor can answer about, drawn from the modules. */
-const OFFLINE_VOCAB = [
-  { ar: 'كِتَاب', en: 'book', say: 'ki-taab' },
-  { ar: 'قَلَم', en: 'pen', say: 'qa-lam' },
-  { ar: 'مَاء', en: 'water', say: 'maa' },
-  { ar: 'طَعَام', en: 'food', say: 'ta-aam' },
-  { ar: 'بَيْت', en: 'house', say: 'bayt' },
-  { ar: 'عَائِلَة', en: 'family', say: 'aa-i-la' },
-  { ar: 'سَعِيد', en: 'happy', say: 'sa-eed' },
-  { ar: 'صَدِيق', en: 'friend', say: 'sa-deeq' },
-  { ar: 'مَدْرَسَة', en: 'school', say: 'mad-ra-sa' },
-  { ar: 'شَمْس', en: 'sun', say: 'shams' },
-  { ar: 'قَمَر', en: 'moon', say: 'qa-mar' },
-  { ar: 'أَحْمَر', en: 'red', say: 'ah-mar' },
-  { ar: 'أَزْرَق', en: 'blue', say: 'az-raq' },
-  { ar: 'أَخْضَر', en: 'green', say: 'akh-dar' }
-];
-
-const OFFLINE_PHRASES = [
-  { ar: 'السَّلَامُ عَلَيْكُم', en: 'peace be upon you (hello)', say: 'as-sa-laa-mu a-lay-kum' },
-  { ar: 'صَبَاحُ الخَيْر', en: 'good morning', say: 'sa-baah al-khayr' },
-  { ar: 'شُكْرًا', en: 'thank you', say: 'shuk-ran' },
-  { ar: 'كَيْفَ حَالُك', en: 'how are you?', say: 'kay-fa haa-luk' },
-  { ar: 'مَعَ السَّلَامَة', en: 'goodbye', say: 'ma-a as-sa-laa-ma' }
-];
-
-const bullets = (lines) => lines.map((line) => `• ${line}`).join('\n');
-
-/**
- * Pull the learner's own question out of the prompt the chat screens build.
- *
- * Both chat screens put the question first, and then add the conversation
- * history and the formatting rules after it. The first version of this
- * function searched the last 300 characters instead, and those held only
- * the formatting rules. The rules contain the word "point", so the offline
- * tutor gave its answer about points to every question. An abnormal test
- * with the AI service blocked showed the fault. The text is now cut at the
- * first marker, so only the question itself is searched.
- */
-const QUESTION_END_MARKERS = /\n\nConversation History:|\n\nIMPORTANT /;
-
-const extractQuestion = (prompt) => {
-  const text = String(prompt || '');
-  const end = text.search(QUESTION_END_MARKERS);
-  const question = end === -1 ? text : text.slice(0, end);
-  return question.trim().slice(0, 300).toLowerCase();
-};
-
-/**
- * The offline tutor: answers from the lesson content when no AI service can
- * be reached. The checks run from the most exact (one word or phrase from
- * the lessons) to the most general (a topic such as colours), and the last
- * reply says plainly that the tutor is offline. Every reply uses the same
- * bullet format as the online AI (success criterion 5).
- */
-const offlineReply = (prompt) => {
-  const question = extractQuestion(prompt);
-
-  // "How do I say X in Arabic?" / "What does X mean?"
-  // A lesson word matches when the question contains it. A phrase has to be
-  // there in full. Matching only its first word (the first version) gave
-  // every question starting with "How" the reply for "how are you?".
-  const phraseKey = (entry) => entry.en.replace(/\(.*\)|\?/g, '').trim();
-  const vocabHit = [...OFFLINE_VOCAB, ...OFFLINE_PHRASES].find(
-    (entry) => question.includes(phraseKey(entry)) || question.includes(entry.ar)
-  );
-  if (vocabHit) {
-    return bullets([
-      `**${vocabHit.en}** in Arabic is **${vocabHit.ar}**`,
-      `You say it like this: *${vocabHit.say}*`,
-      'Tap the speaker on any word card to hear it read aloud',
-      'The Words lesson has this one with a picture'
-    ]);
-  }
-
-  if (/\b(letter|alphabet|حرف|حروف)\b/.test(question)) {
-    return bullets([
-      'Arabic has 28 letters and is written from right to left',
-      'Letters change shape slightly depending on where they sit in a word',
-      'Start with the Alphabet lesson — it takes them one at a time with a sound and a picture',
-      'The Handwriting lesson then lets you trace each one'
-    ]);
-  }
-
-  if (/\b(colour|color|لون|ألوان)\b/.test(question)) {
-    return bullets([
-      'Arabic colours you can learn right now: أَحْمَر (red), أَزْرَق (blue), أَخْضَر (green), أَصْفَر (yellow)',
-      'Say them: ah-mar, az-raq, akh-dar, as-far',
-      'The Colors lesson pairs each one with a real photo',
-      'Colour Matching turns it into a game once you know a few'
-    ]);
-  }
-
-  if (/\b(number|count|رقم|أرقام|عدد)\b/.test(question)) {
-    return bullets([
-      'One to five: وَاحِد, اِثْنَان, ثَلَاثَة, أَرْبَعَة, خَمْسَة',
-      'Say them: waa-hid, ith-naan, tha-laa-tha, ar-ba-a, kham-sa',
-      'The Numbers game has you count objects out loud'
-    ]);
-  }
-
-  if (/\b(hello|hi|greet|سلام|مرحبا)\b/.test(question)) {
-    return bullets([
-      'The usual greeting is **السَّلَامُ عَلَيْكُم** — *as-sa-laa-mu a-lay-kum*',
-      'The reply is **وَعَلَيْكُم السَّلَام** — *wa-a-lay-kum as-sa-laam*',
-      'In the morning you can say **صَبَاحُ الخَيْر** — *sa-baah al-khayr*'
-    ]);
-  }
-
-  if (/\b(point|score|نقاط|نقطة)\b/.test(question)) {
-    return bullets([
-      'You earn points for every letter, colour, word and sentence you learn',
-      'Quizzes pay more, and a perfect score pays most',
-      'Once you have enough, the Rewards screen lets you change the colours of the app'
-    ]);
-  }
-
-  return bullets([
-    "I'm answering offline right now, so I can only help with the lessons in this app",
-    'Ask me about a letter, a colour, a number, a word, or how to greet someone',
-    'Everything else is waiting for you in the Learn section',
-    'Check your internet connection and ask me again for the full assistant'
-  ]);
-};
-
 /* ------------------------------------------------------------------------- */
 
 /** Which providers are configured, in the order they are tried. */
@@ -353,49 +217,47 @@ const availableProviders = () => {
   if (BACKEND_URL) providers.push('backend');
   if (ANTHROPIC_KEY) providers.push('anthropic');
   providers.push('puter');
-  providers.push('offline');
   return providers;
 };
 
 const callProvider = (provider, prompt, options) => {
   if (provider === 'backend') return callBackend(prompt, options);
   if (provider === 'anthropic') return callAnthropic(prompt, options);
-  if (provider === 'puter') return callPuter(prompt, options);
-  return Promise.resolve(offlineReply(prompt));
+  return callPuter(prompt, options);
 };
 
 /**
- * Ask the AI. Tries each configured provider in turn and falls through to the
- * offline tutor, so this never rejects and the chat screens never need their
- * own error path.
+ * Ask the AI (Algorithm 6). Each configured AI service is tried in turn.
+ * If none of them answers, an error is thrown. The chat screen that called
+ * this function catches the error and shows a "try again" message.
  *
- * @returns {Promise<{text: string, provider: string, offline: boolean}>}
+ * @returns {Promise<{text: string, provider: string}>}
  */
 export const askAI = async (prompt, { system = '', timeoutMs = DEFAULT_TIMEOUT_MS } = {}) => {
-  // The provider that answered last time is tried first. A learner with no
-  // connection then waits for the time limits once, not on every question.
+  // The service that answered last time is tried first, so the learner does
+  // not wait for a service that is already known to be down.
   const providers = resolvedProvider
     ? [resolvedProvider, ...availableProviders().filter((p) => p !== resolvedProvider)]
     : availableProviders();
 
   for (const provider of providers) {
     try {
-      // Each online provider has a time limit (30 seconds by default), so a
-      // request that never answers cannot freeze the chat screen
+      // Each service has a time limit (30 seconds by default), so a request
+      // that never answers cannot freeze the chat screen
       const text = await callProvider(provider, prompt, { system, timeoutMs });
       resolvedProvider = provider;
-      return { text, provider, offline: provider === 'offline' };
+      return { text, provider };
     } catch (error) {
-      // A failure here is not shown to the learner. It is written to the
-      // console and the loop moves on to the next provider. The offline
-      // tutor is last in the list and cannot fail, so there is always a reply.
+      // The failure is written to the console for the developer, and the
+      // loop moves on to the next service in the list
       console.warn(`[aiClient] ${provider} failed:`, error.message);
       if (resolvedProvider === provider) resolvedProvider = null;
     }
   }
 
-  // Safety net: only reached if the list was empty
-  return { text: offlineReply(prompt), provider: 'offline', offline: true };
+  // No service answered. The chat screen catches this error and shows
+  // "I'm having trouble connecting right now" so the learner can try again.
+  throw new Error('No AI service could be reached');
 };
 
 /** Whether a real provider is available at all. Puter needs no configuration. */

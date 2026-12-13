@@ -271,8 +271,8 @@ const getVoiceCommands = (language) => {
 
 /** ---------- Enhanced AI Integration ----------
  * Provider selection lives in src/utils/aiClient.js; this screen only builds
- * the prompt. `askAI` always resolves (falling through to the offline tutor),
- * so a dropped connection cannot leave the voice screen waiting. */
+ * the prompt. `askAI` has a time limit and throws an error if no AI service
+ * answers, so a dropped connection cannot leave the voice screen waiting. */
 const getVoiceAIResponse = async (prompt, conversationContext = "") => {
   // Enhanced memory and context instructions
   const memoryInstruction = conversationContext

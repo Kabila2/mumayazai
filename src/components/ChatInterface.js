@@ -96,8 +96,8 @@ const buildConversationContext = (messages) => {
 /** ---------- AI Integration with Enhanced Memory ----------
  * The provider is chosen by src/utils/aiClient.js rather than here: this
  * screen's job is to assemble the prompt (memory context + formatting rules)
- * and hand it over. `askAI` never rejects — it falls through to the built-in
- * offline tutor — so there is no error branch left to get wrong. */
+ * and hand it over. If no AI service answers, `askAI` throws an error and
+ * the catch block in handleSend shows a "try again" message in the chat. */
 const getAIResponse = async (prompt, conversationContext = "", hasImages = false) => {
   // Enhanced memory and context instructions
   const memoryInstruction = conversationContext
@@ -500,6 +500,8 @@ const ChatInterface = ({
       }
 
     } catch (err) {
+      // askAI throws an error when no AI service answers in time. The error
+      // is shown as a chat message, so the learner knows to try again.
       const errorMsg = "I'm having trouble connecting right now. Please try again in a moment.";
       setMessages(prev => {
         const updated = [...prev, { sender: "gpt", text: errorMsg, id: Date.now() + 1 }];
