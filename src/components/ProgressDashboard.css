@@ -1,285 +1,496 @@
 /* ============================================================================
    PROGRESS DASHBOARD
-   Built on the unified "Calm Modern" design system (theme.css). All colors use
-   --mz-* tokens, so light/dark mode flip automatically — no manual overrides.
-   Generic class names (stat-card, insight-item, range-btn, …) are scoped under
-   the dashboard root to avoid collisions with the learning/game modules.
+   Tokens from theme.css only, so light, dark and high contrast flip by
+   themselves. Every rule is scoped under the dashboard root because generic
+   names (stat-card, insight-item, range-btn, …) collide in the one global
+   sheet. Spacing on the 4px grid: cards 20, gaps 16, sections 32.
    ============================================================================ */
 
 /* Page shell ---------------------------------------------------------------- */
 .progress-dashboard-container {
   width: 100%;
   min-height: 100vh;
-  background: var(--mz-bg-grad);
-  background-attachment: fixed;
+  background: var(--mz-bg);
 }
 
 .progress-dashboard-page {
   min-height: 100vh;
   width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 24px 32px 120px; /* clears the points bar pinned at the bottom */
+  box-sizing: border-box;
 }
 
-/* Header -------------------------------------------------------------------- */
-.progress-dashboard-header {
+/* Header: the Stellar night sky (theme.css .mz-sky), with Back and Export on
+   top of it — a white ghost button and a bright paper one, like the entry
+   page's sky. ---------------------------------------------------------------- */
+.progress-dashboard-container .progress-dashboard-header.mz-sky {
+  margin-bottom: 24px;
+  padding-top: 20px;
+}
+
+.progress-dashboard-container .pd-sky-bar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 28px;
-  background: var(--mz-surface);
-  border-bottom: 1px solid var(--mz-border);
-  /* Not sticky: the platform nav above is already pinned, and two sticky bars
-     at top: 0 slid over each other while scrolling. */
-  position: relative;
-  box-shadow: var(--mz-shadow-sm);
+  gap: 12px;
+  margin: 0 0 16px;
+  margin-inline-start: -12px;
 }
 
-.progress-dashboard-header .header-left {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-width: 0;
+.progress-dashboard-container .pd-title {
+  margin: 0 0 4px;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
 }
 
-.progress-dashboard-header h2 {
+.progress-dashboard-container .pd-subtitle {
   margin: 0;
-  font-size: 1.45rem;
-  font-weight: 800;
-  color: var(--mz-text);
-  letter-spacing: -0.01em;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
 }
 
-.progress-dashboard-header .header-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
+.progress-dashboard-container .pd-print-meta {
+  display: none;
 }
 
-.progress-dashboard-header .back-button {
-  padding: 9px 16px;
+.progress-dashboard-container .pd-sky-bar button.pd-back,
+.progress-dashboard-container .pd-sky-bar button.pd-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--mz-radius-md);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease), border-color var(--mz-fast) var(--mz-ease), transform var(--mz-fast) var(--mz-ease);
+}
+
+/* Back: white text, no box until hovered */
+.progress-dashboard-container .pd-sky-bar button.pd-back {
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #ffffff;
+}
+.progress-dashboard-container .pd-sky-bar button.pd-back:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Export: a sheet of paper on the sky */
+.progress-dashboard-container .pd-sky-bar button.pd-export {
+  background: #ffffff;
+  border: 1px solid #ffffff;
+  color: #161a2b;
+  box-shadow: 0 6px 18px rgba(8, 6, 40, 0.3);
+}
+.progress-dashboard-container .pd-sky-bar button.pd-export:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+.progress-dashboard-container .pd-sky-bar button:active {
+  transform: scale(0.97);
+}
+
+/* On the dark sky the ring has to be light to be seen */
+.progress-dashboard-container .pd-sky-bar button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(8, 6, 40, 0.6);
+}
+
+.progress-dashboard-container button:focus-visible {
+  outline: 2px solid var(--mz-accent);
+  outline-offset: 2px;
+}
+
+[dir="rtl"] .progress-dashboard-container .pd-dir-icon {
+  transform: scaleX(-1);
+}
+
+/* Shared buttons on paper --------------------------------------------------- */
+.progress-dashboard-content button.pd-btn-primary,
+.progress-dashboard-content button.pd-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--mz-radius-md);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease), border-color var(--mz-fast) var(--mz-ease);
+}
+.progress-dashboard-content button.pd-btn-primary {
+  background: var(--mz-accent);
+  border: 1px solid transparent;
+  color: var(--mz-accent-contrast);
+}
+.progress-dashboard-content button.pd-btn-primary:hover {
+  background: var(--mz-accent-hover);
+}
+.progress-dashboard-content button.pd-btn-secondary {
   background: var(--mz-surface-2);
   border: 1px solid var(--mz-border);
   color: var(--mz-text);
-  border-radius: var(--mz-radius-md);
-  font-weight: 600;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
-
-.progress-dashboard-header .back-button:hover {
+.progress-dashboard-content button.pd-btn-secondary:hover {
   background: var(--mz-surface-3);
   border-color: var(--mz-border-strong);
-  transform: translateX(-3px);
 }
 
-.progress-dashboard-header .export-pdf-btn {
-  padding: 9px 18px;
-  background: var(--mz-accent-grad);
-  border: none;
-  color: var(--mz-accent-contrast);
+/* Period — segmented control ------------------------------------------------ */
+.progress-dashboard-container .time-range-filter {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: var(--mz-surface-3);
   border-radius: var(--mz-radius-md);
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: var(--mz-shadow-accent);
-  transition: filter 0.2s ease, transform 0.2s ease;
 }
 
-.progress-dashboard-header .export-pdf-btn:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-}
-
-/* Time-range filter --------------------------------------------------------- */
-.time-range-filter {
-  display: flex;
-  gap: 10px;
-  padding: 22px 28px 4px;
-  max-width: 1140px;
-  margin: 0 auto;
-}
-
-.time-range-filter .range-btn {
-  padding: 9px 18px;
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-pill);
-  font-weight: 600;
-  font-size: 0.92rem;
+.progress-dashboard-container .time-range-filter button.range-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px; /* 10 outer − 4 padding, rounded up */
+  box-shadow: none;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
   color: var(--mz-text-2);
   cursor: pointer;
+}
+
+.progress-dashboard-container .time-range-filter button.range-btn:hover {
+  color: var(--mz-text);
+}
+
+.progress-dashboard-container .time-range-filter button.range-btn.active {
+  background: var(--mz-surface);
+  border-color: var(--mz-border);
+  color: var(--mz-text);
   box-shadow: var(--mz-shadow-sm);
-  transition: all 0.2s ease;
-}
-
-.time-range-filter .range-btn:hover {
-  border-color: var(--mz-accent);
-  color: var(--mz-accent-text);
-}
-
-.time-range-filter .range-btn.active {
-  background: var(--mz-accent-grad);
-  color: var(--mz-accent-contrast);
-  border-color: transparent;
-  box-shadow: var(--mz-shadow-accent);
 }
 
 /* Content ------------------------------------------------------------------- */
-.progress-dashboard-content {
-  padding: 20px 28px 40px;
-  max-width: 1140px;
-  margin: 0 auto;
-}
-
 .progress-dashboard-content > section {
   margin-bottom: 32px;
 }
 
-.progress-dashboard-content > section > h3 {
-  font-size: 1.15rem;
-  font-weight: 700;
+.progress-dashboard-content h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--mz-text);
-  margin: 0 0 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--mz-border);
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  padding: 0;
+  border: 0;
 }
 
-/* Overview stat cards ------------------------------------------------------- */
-.progress-dashboard-content .stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 18px;
-}
-
-.progress-dashboard-content .stat-card {
-  --stat-accent: var(--mz-accent);
-  --stat-accent-soft: var(--mz-accent-soft);
+/* Empty state --------------------------------------------------------------- */
+.progress-dashboard-content .no-data-message {
+  padding: 24px;
   background: var(--mz-surface);
   border: 1px solid var(--mz-border);
   border-radius: var(--mz-radius-lg);
-  padding: 24px 18px;
+  text-align: start;
+}
+
+.progress-dashboard-content .pd-empty-title {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+
+.progress-dashboard-content .pd-empty-body {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+}
+
+.progress-dashboard-content .pd-empty-actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* Next step — a page from the lesson it opens: the lesson's colour on the
+   icon tile and the bar, its soft letter in the corner. ------------------- */
+.progress-dashboard-content .pd-next {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
   align-items: center;
-  text-align: center;
-  gap: 8px;
+  gap: 20px;
+  padding: 20px 24px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
   box-shadow: var(--mz-shadow-sm);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.progress-dashboard-content .stat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--mz-shadow-md);
-  border-color: var(--mz-border-strong);
-}
-
-/* Color-code each metric's icon chip for a richer, organized dashboard feel */
-.progress-dashboard-content .stat-card:nth-child(1) { --stat-accent: var(--mz-info);     --stat-accent-soft: var(--mz-info-soft); }
-.progress-dashboard-content .stat-card:nth-child(2) { --stat-accent: var(--mz-accent);   --stat-accent-soft: var(--mz-accent-soft); }
-.progress-dashboard-content .stat-card:nth-child(3) { --stat-accent: var(--mz-success);  --stat-accent-soft: var(--mz-success-soft); }
-.progress-dashboard-content .stat-card:nth-child(4) { --stat-accent: var(--mz-warning);  --stat-accent-soft: var(--mz-warning-soft); }
-.progress-dashboard-content .stat-card:nth-child(5) { --stat-accent: var(--mz-accent-2); --stat-accent-soft: var(--mz-accent-soft); }
-
-.progress-dashboard-content .stat-icon {
-  font-size: 1.7rem;
+.progress-dashboard-content .pd-next-glyph {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: 160px;
+  bottom: -36px;
+  font-size: 8rem;
   line-height: 1;
-  width: 54px;
-  height: 54px;
-  display: flex;
+  color: color-mix(in srgb, var(--pd-next-accent) 20%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.progress-dashboard-content .pd-next-icon {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--pd-next-accent);
+  color: #ffffff;
+}
+
+.progress-dashboard-content .pd-next-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.progress-dashboard-content .pd-next-kicker {
+  margin: 0 0 2px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-accent-text);
+}
+
+.progress-dashboard-content .pd-next-title {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
+}
+
+.progress-dashboard-content .pd-next-meta {
+  margin: 2px 0 0;
+  font-size: 0.9375rem;
+  color: var(--mz-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-dashboard-content .pd-next-track {
+  max-width: 320px;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: var(--mz-surface-3);
+  overflow: hidden;
+}
+
+.progress-dashboard-content .pd-next-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pd-next-accent);
+}
+
+.progress-dashboard-content .pd-next button.pd-next-btn {
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid transparent;
   border-radius: var(--mz-radius-md);
-  background: var(--stat-accent-soft);
-  margin-bottom: 4px;
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease);
 }
 
-.progress-dashboard-content .stat-value {
-  font-size: 2.1rem;
-  font-weight: 800;
-  color: var(--mz-text);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+.progress-dashboard-content .pd-next button.pd-next-btn:hover {
+  background: var(--mz-accent-hover);
 }
 
-.progress-dashboard-content .stat-label {
-  font-size: 0.82rem;
-  color: var(--mz-text-2);
-  font-weight: 600;
-  line-height: 1.35;
+/* Overview — one strip of figures ------------------------------------------- */
+.progress-dashboard-content .pd-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+  overflow: hidden;
 }
 
-/* Insights (strengths / weaknesses / recommendations) ----------------------- */
-.progress-dashboard-content .insights-list {
+.progress-dashboard-content .pd-stat {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
+  padding: 20px;
+  min-width: 0;
+  border-inline-start: 1px solid var(--mz-border);
+}
+
+.progress-dashboard-content .pd-stat:first-child {
+  border-inline-start: 0;
+}
+
+.progress-dashboard-content .pd-stat dt {
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+
+.progress-dashboard-content .pd-stat dd {
+  margin: 0;
+}
+
+.progress-dashboard-content .pd-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-dashboard-content .pd-unit {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--mz-text-3);
+  margin-inline-start: 2px;
+}
+
+.progress-dashboard-content .pd-star {
+  align-self: center;
+  margin-inline-end: 4px;
+  color: var(--mz-text-3);
+  opacity: 0.5;
+}
+
+.progress-dashboard-content .pd-star.on {
+  color: var(--mz-star);
+  opacity: 1;
+}
+
+.progress-dashboard-content .pd-meta {
+  font-size: 0.8125rem;
+  color: var(--mz-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-dashboard-content .pd-change {
+  color: var(--mz-text-2);
+  font-weight: 500;
+}
+
+.progress-dashboard-content .pd-change.up {
+  color: var(--mz-success);
+}
+
+/* Insights — a short calm list ---------------------------------------------- */
+.progress-dashboard-content .pd-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px 32px;
+}
+
+.progress-dashboard-content .insights-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .progress-dashboard-content .insight-item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border-radius: var(--mz-radius-md);
-  border: 1px solid var(--mz-border);
-  border-left: 4px solid var(--mz-text-3);
-  background: var(--mz-surface);
-  box-shadow: var(--mz-shadow-sm);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.progress-dashboard-content .insight-item.strength {
-  background: var(--mz-success-soft);
-  border-color: transparent;
-  border-left-color: var(--mz-success);
-}
-
-.progress-dashboard-content .insight-item.weakness {
-  background: var(--mz-danger-soft);
-  border-color: transparent;
-  border-left-color: var(--mz-danger);
-}
-
-.progress-dashboard-content .insight-item.recommendation {
-  background: var(--mz-info-soft);
-  border-color: transparent;
-  border-left-color: var(--mz-info);
-}
-
-.progress-dashboard-content .insight-item:hover {
-  transform: translateX(4px);
-  box-shadow: var(--mz-shadow-md);
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+  border-top: 1px solid var(--mz-border);
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
 }
 
 .progress-dashboard-content .insight-icon {
-  font-size: 1.4rem;
   flex-shrink: 0;
-  line-height: 1;
+  color: var(--mz-text-3);
+}
+
+.progress-dashboard-content .insight-item.strength .insight-icon {
+  color: var(--mz-success);
+}
+
+.progress-dashboard-content .insight-item.recommendation .insight-icon {
+  color: var(--mz-accent-text);
 }
 
 .progress-dashboard-content .insight-text {
-  font-size: 0.98rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
   color: var(--mz-text);
-  font-weight: 500;
 }
 
-/* Recent quiz performance --------------------------------------------------- */
+.progress-dashboard-content .insight-item button.pd-insight-btn {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-surface);
+  color: var(--mz-accent-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.progress-dashboard-content .insight-item button.pd-insight-btn:hover {
+  background: var(--mz-accent-soft);
+  border-color: var(--mz-border-strong);
+}
+
+/* Recent tests -------------------------------------------------------------- */
 .progress-dashboard-content .quiz-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0 20px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
 }
 
 .progress-dashboard-content .quiz-item {
@@ -287,18 +498,13 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: 14px 18px;
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-md);
-  box-shadow: var(--mz-shadow-sm);
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  min-height: 64px;
+  padding: 12px 0;
+  border-top: 1px solid var(--mz-border);
 }
 
-.progress-dashboard-content .quiz-item:hover {
-  border-color: var(--mz-border-strong);
-  transform: translateX(4px);
-  box-shadow: var(--mz-shadow-md);
+.progress-dashboard-content .quiz-item:first-child {
+  border-top: 0;
 }
 
 .progress-dashboard-content .quiz-info {
@@ -307,157 +513,210 @@
 }
 
 .progress-dashboard-content .quiz-name {
-  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 500;
   color: var(--mz-text);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .progress-dashboard-content .quiz-date {
-  font-size: 0.82rem;
+  display: block;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
   color: var(--mz-text-3);
 }
 
 .progress-dashboard-content .quiz-score-container {
-  text-align: right;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
   flex-shrink: 0;
 }
 
 .progress-dashboard-content .quiz-score {
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1;
-  margin-bottom: 4px;
+  order: 2;
+  min-width: 3.5em;
+  text-align: end;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-dashboard-content .quiz-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.8125rem;
+  color: var(--mz-text-3);
 }
 
-/* Analytics charts section -------------------------------------------------- */
-.analytics-section {
-  margin-top: 8px;
+.progress-dashboard-content .excellent .quiz-label {
+  color: var(--mz-success);
 }
 
-/* Empty + loading states ---------------------------------------------------- */
-.progress-dashboard-content .no-data-message {
-  text-align: center;
-  padding: 56px 30px;
-  color: var(--mz-text-2);
+.progress-dashboard-content .pd-quiz-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px 20px;
   background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
+  border: 1px dashed var(--mz-border-strong);
   border-radius: var(--mz-radius-lg);
-  box-shadow: var(--mz-shadow-sm);
 }
 
-.progress-dashboard-content .no-data-icon {
-  font-size: 4.5rem;
-  opacity: 0.35;
-  margin-bottom: 16px;
-}
-
-.progress-dashboard-content .no-data-message p {
-  font-size: 1.05rem;
+.progress-dashboard-content .pd-quiz-empty p {
   margin: 0;
+  font-size: 0.9375rem;
+  color: var(--mz-text-2);
 }
 
+/* Charts section ------------------------------------------------------------ */
+.progress-dashboard-content .analytics-section {
+  margin-top: 0;
+}
+
+/* Loading ------------------------------------------------------------------- */
 .progress-dashboard-loading {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
-  padding: 100px;
-  color: var(--mz-text-2);
-  text-align: center;
+  min-height: 60vh;
   gap: 16px;
+  color: var(--mz-text-2);
 }
 
-.progress-dashboard-loading .loading-spinner {
-  font-size: 3.5rem;
-  animation: progress-dashboard-spin 1.6s linear infinite;
+.progress-dashboard-loading .pd-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--mz-border-strong);
+  border-top-color: var(--mz-accent);
+  border-radius: 50%;
+  animation: progress-dashboard-spin 0.9s linear infinite;
 }
 
 @keyframes progress-dashboard-spin {
-  from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
 
 /* Responsive ---------------------------------------------------------------- */
-@media (max-width: 768px) {
-  .progress-dashboard-header {
-    padding: 16px 18px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
+@media (max-width: 900px) {
+  .progress-dashboard-content .pd-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .progress-dashboard-content .pd-stat {
+    border-inline-start: 0;
+    border-top: 1px solid var(--mz-border);
+  }
+  .progress-dashboard-content .pd-stat:nth-child(-n + 3) {
+    border-top: 0;
+  }
+  .progress-dashboard-content .pd-stat:not(:nth-child(3n + 1)) {
+    border-inline-start: 1px solid var(--mz-border);
+  }
+}
+
+@media (max-width: 600px) {
+  .progress-dashboard-page {
+    padding: 16px 16px 120px;
   }
 
-  .progress-dashboard-header .header-left {
-    width: 100%;
-    justify-content: space-between;
+  .progress-dashboard-container .pd-title {
+    font-size: 1.625rem;
   }
 
-  .progress-dashboard-header h2 {
-    font-size: 1.25rem;
+  .progress-dashboard-container .pd-subtitle {
+    font-size: 0.9375rem;
   }
 
-  .progress-dashboard-header .header-actions {
-    width: 100%;
-    justify-content: flex-end;
+  .progress-dashboard-container .time-range-filter {
+    display: flex;
   }
 
-  .progress-dashboard-header .back-button {
-    padding: 8px 14px;
-    font-size: 0.9rem;
+  .progress-dashboard-container .time-range-filter button.range-btn {
+    flex: 1;
+    padding: 0 8px;
   }
 
-  .progress-dashboard-header .export-pdf-btn {
-    padding: 8px 14px;
-    font-size: 0.88rem;
-  }
-
-  .time-range-filter {
-    padding: 18px 18px 4px;
+  .progress-dashboard-content .pd-next {
     flex-wrap: wrap;
+    padding: 20px;
+    gap: 16px;
+  }
+  .progress-dashboard-content .pd-next-glyph {
+    inset-inline-end: 12px;
+    top: -28px;
+    bottom: auto;
+  }
+  .progress-dashboard-content .pd-next-body {
+    flex-basis: calc(100% - 68px);
+  }
+  .progress-dashboard-content .pd-next button.pd-next-btn {
+    width: 100%;
   }
 
-  .progress-dashboard-content {
-    padding: 16px 18px 32px;
+  .progress-dashboard-content .pd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .progress-dashboard-content .pd-stat,
+  .progress-dashboard-content .pd-stat:nth-child(-n + 3),
+  .progress-dashboard-content .pd-stat:not(:nth-child(3n + 1)) {
+    padding: 16px;
+    border-top: 1px solid var(--mz-border);
+    border-inline-start: 0;
+  }
+  .progress-dashboard-content .pd-stat:nth-child(-n + 2) {
+    border-top: 0;
+  }
+  .progress-dashboard-content .pd-stat:nth-child(even) {
+    border-inline-start: 1px solid var(--mz-border);
+  }
+  .progress-dashboard-content .pd-stat:last-child {
+    grid-column: 1 / -1;
+    border-inline-start: 0;
+  }
+  .progress-dashboard-content .pd-figure {
+    font-size: 1.5rem;
   }
 
-  .progress-dashboard-content .stats-grid {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 12px;
+  .progress-dashboard-container .pd-sky-bar button.pd-export span {
+    /* Icon-only on phones keeps the bar on one line; the label stays for
+       screen readers. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .progress-dashboard-container .pd-sky-bar button.pd-export {
+    width: 44px;
+    padding: 0;
   }
 
-  .progress-dashboard-content .stat-value {
-    font-size: 1.8rem;
-  }
-
-  .progress-dashboard-content .quiz-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .progress-dashboard-content .quiz-score-container {
-    text-align: left;
+  .progress-dashboard-content .pd-empty-actions button {
+    flex: 1 1 100%;
   }
 }
 
 /* ============================================================================
    PRINT — the "Export PDF" button prints this page; everything that is not
-   the report is hidden and the page goes white-on-paper.
+   the report is hidden and the page goes ink-on-paper. Browsers drop
+   background colours when printing, so the sky header turns into plain ink
+   text instead of white text on nothing.
    ============================================================================ */
 @media print {
   .platform-nav,
   .total-points-bar,
   .point-notifications-container,
   .time-range-filter,
-  .progress-dashboard-header .header-actions,
-  .progress-dashboard-header .back-button,
+  .progress-dashboard-container .pd-sky-bar,
+  .progress-dashboard-content .pd-next-btn,
+  .progress-dashboard-content .pd-insight-btn,
+  .progress-dashboard-content .pd-empty-actions,
+  .progress-dashboard-content .pd-quiz-empty button,
   .break-nudge,
   .comfort-panel {
     display: none !important;
@@ -479,10 +738,51 @@
     max-width: none !important;
   }
 
-  .stat-card,
+  .progress-dashboard-container .progress-dashboard-header.mz-sky {
+    background: none !important;
+    border: 0 !important;
+    padding: 0 0 8px !important;
+    margin-bottom: 16px !important;
+    color: #000 !important;
+  }
+  .progress-dashboard-container .progress-dashboard-header.mz-sky::before,
+  .progress-dashboard-container .progress-dashboard-header.mz-sky::after {
+    display: none !important;
+  }
+  .progress-dashboard-container .pd-title,
+  .progress-dashboard-container .pd-subtitle,
+  .progress-dashboard-container .pd-print-meta {
+    color: #000 !important;
+  }
+  .progress-dashboard-container .pd-print-meta {
+    display: block !important;
+    margin: 4px 0 0;
+    font-size: 0.875rem;
+  }
+
+  .pd-stats,
+  .pd-next,
   .insight-item,
   .quiz-item,
   section {
     break-inside: avoid;
   }
+}
+
+/* High contrast: the segmented control's well is a class-set background the
+   global strip removes; a border keeps it readable as one control. */
+:root.high-contrast .progress-dashboard-container .time-range-filter {
+  border: 1px solid #ffffff;
+}
+:root.high-contrast .progress-dashboard-content .pd-next-glyph {
+  display: none;
+}
+:root.high-contrast .progress-dashboard-content .pd-next-icon,
+:root.high-contrast .progress-dashboard-content .pd-next-track > span {
+  background: #00ff00 !important;
+  color: #000000 !important;
+}
+:root.high-contrast .progress-dashboard-content .pd-next-track {
+  background: #000000 !important;
+  border: 1px solid #ffffff;
 }

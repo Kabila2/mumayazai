@@ -1,227 +1,352 @@
+/* ============================================================================
+   COLLABORATIVE DRAWING BOARD
+   A whiteboard: quiet chrome around a white sheet. The colour swatches are
+   tools, so they keep their colours. Layout (flex column filling the view,
+   the canvas filling .canvas-container, the fullscreen mode) is unchanged —
+   the canvas measures its own layout box, see resizeCanvas(). Everything is
+   scoped under .collaborative-drawing-board.
+   ============================================================================ */
+
 .collaborative-drawing-board {
-  padding: 0.5rem;
-  max-width: 100%;
-  margin: 0 auto;
-  animation: fadeIn 0.5s ease-in;
-  height: calc(100vh - 60px);
   display: flex;
   flex-direction: column;
+  gap: 12px;
+  max-width: 1248px;
+  margin: 0 auto;
+  padding: 16px 24px 32px;
+  color: var(--mz-text);
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.drawing-header {
-  text-align: center;
-  margin-bottom: 0.5rem;
+/* Header */
+.collaborative-drawing-board .drawing-header {
   flex-shrink: 0;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-.drawing-title {
-  font-size: 1.8rem;
-  font-weight: 700;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin-bottom: 0.25rem;
+.collaborative-drawing-board .drawing-title {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--mz-text);
+  background: none;
 }
 
-.drawing-subtitle {
-  font-size: 0.95rem;
-  color: #666;
-  margin-bottom: 0;
+.collaborative-drawing-board .drawing-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--mz-text-2);
 }
 
-.drawing-toolbar {
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  border-radius: 12px;
-  padding: 1rem 1.5rem;
-  margin-bottom: 0.5rem;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+/* Name screen (only when the account has no name) */
+.collaborative-drawing-board .join-session-container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  max-width: 400px;
+  margin: 32px auto 0;
+  padding: 24px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  box-shadow: var(--mz-shadow-sm);
+}
+
+.collaborative-drawing-board .join-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+
+.collaborative-drawing-board .role-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--mz-surface-3);
+  border-radius: var(--mz-radius-md);
+}
+
+.collaborative-drawing-board button.role-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--mz-text-2);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.collaborative-drawing-board button.role-btn:hover {
+  color: var(--mz-text);
+}
+
+.collaborative-drawing-board button.role-btn.selected {
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  box-shadow: var(--mz-shadow-sm);
+}
+
+.collaborative-drawing-board .username-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  background: var(--mz-surface-2);
+  border: 1px solid var(--mz-border-strong);
+  border-radius: var(--mz-radius-md);
+  color: var(--mz-text);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.collaborative-drawing-board .username-input:focus {
+  outline: none;
+  border-color: var(--mz-accent);
+  box-shadow: 0 0 0 3px var(--mz-ring);
+}
+
+.collaborative-drawing-board button.join-btn {
+  min-height: 48px;
+  padding: 12px 20px;
+  background: var(--mz-accent);
+  border: none;
+  color: var(--mz-accent-contrast);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.collaborative-drawing-board button.join-btn:hover:not(:disabled) {
+  background: var(--mz-accent-hover);
+}
+
+.collaborative-drawing-board button.join-btn:disabled {
+  opacity: 0.45;
+}
+
+/* Who is here */
+.collaborative-drawing-board .user-presence {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+}
+
+.collaborative-drawing-board .presence-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.collaborative-drawing-board .presence-title {
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+
+.collaborative-drawing-board .users-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 2rem;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-shrink: 0;
+  gap: 8px;
 }
 
-.tool-section {
-  flex: 1;
-  min-width: 180px;
+.collaborative-drawing-board .user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--mz-radius-sm);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.875rem;
+}
+
+.collaborative-drawing-board .user-badge.teacher svg { color: var(--mz-accent-text); }
+.collaborative-drawing-board .user-badge.student svg { color: var(--mz-info); }
+
+.collaborative-drawing-board .connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+
+.collaborative-drawing-board .status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mz-success);
+}
+
+.collaborative-drawing-board .status-dot.disconnected {
+  background: var(--mz-text-3);
+}
+
+/* Toolbar */
+.collaborative-drawing-board .drawing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  flex-shrink: 0;
+  padding: 16px 20px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+}
+
+.collaborative-drawing-board .tool-section {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .collaborative-drawing-board .section-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 1rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-text-2);
+  text-transform: none;
+  letter-spacing: 0;
 }
 
-.tool-buttons {
+.collaborative-drawing-board .tool-buttons {
   display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--mz-surface-3);
+  border-radius: var(--mz-radius-md);
 }
 
-.tool-btn {
-  width: 65px;
-  height: 65px;
-  border: 3px solid #ddd;
-  border-radius: 12px;
-  background: white;
-  font-size: 2rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tool-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border-color: #667eea;
-}
-
-.tool-btn.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-color: #667eea;
-  color: white;
-  transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-}
-
-.color-palette {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  justify-content: flex-start;
-}
-
-.color-btn {
-  width: 45px;
-  height: 45px;
-  border: 4px solid transparent;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
-}
-
-.color-btn:hover {
-  transform: scale(1.15);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-.color-btn.active {
-  border-color: #667eea;
-  transform: scale(1.2);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
-}
-
-.width-slider {
-  width: 100%;
-  max-width: 200px;
-  height: 8px;
-  margin-bottom: 0.75rem;
-  cursor: pointer;
-}
-
-.width-value {
-  display: inline-block;
-  padding: 0.5rem 1rem;
-  background: white;
-  border-radius: 25px;
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: #667eea;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
-}
-
-.action-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  width: 100%;
-}
-
-.collaborative-drawing-board .action-btn {
-  padding: 1rem 2rem;
+.collaborative-drawing-board button.tool-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 12px;
+  gap: 6px;
+  background: transparent;
   border: none;
-  border-radius: 12px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.3s ease;
+  color: var(--mz-text-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.collaborative-drawing-board button.tool-btn:hover {
+  color: var(--mz-text);
+}
+
+.collaborative-drawing-board button.tool-btn.active {
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  box-shadow: var(--mz-shadow-sm);
+}
+
+/* Swatches: tools, they keep their colours */
+.collaborative-drawing-board .color-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 300px;
+}
+
+.collaborative-drawing-board .color-palette button.color-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid var(--mz-surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--mz-border-strong);
+}
+
+.collaborative-drawing-board .color-palette button.color-btn.active {
+  box-shadow: 0 0 0 2px var(--mz-text);
+}
+
+.collaborative-drawing-board .width-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
-  white-space: nowrap;
+  gap: 12px;
+  min-height: 44px;
 }
 
-.collaborative-drawing-board .clear-btn {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  color: white;
+.collaborative-drawing-board .width-slider {
+  width: 160px;
+  min-height: 44px;
+  accent-color: var(--mz-accent);
 }
 
-.collaborative-drawing-board .clear-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+/* The pen as it will draw: its size and colour. */
+.collaborative-drawing-board .width-preview {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--mz-border-strong);
 }
 
-.download-btn {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  color: white;
+.collaborative-drawing-board .width-value {
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+  font-variant-numeric: tabular-nums;
 }
 
-.download-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
-}
-
-.fullscreen-btn {
-  background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-  color: white;
-}
-
-.fullscreen-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(250, 112, 154, 0.4);
-}
-
-.canvas-container {
-  position: relative;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
-  margin-bottom: 0.5rem;
-  flex: 1;
-  min-height: 300px;
+.collaborative-drawing-board .action-buttons {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.collaborative-drawing-board button.action-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  gap: 6px;
+  background: var(--mz-surface-2);
+  border: 1px solid var(--mz-border-strong);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.collaborative-drawing-board button.action-btn:hover {
+  background: var(--mz-surface-3);
+}
+
+.collaborative-drawing-board button.clear-btn {
+  color: var(--mz-danger);
+}
+
+.collaborative-drawing-board button.action-btn:disabled {
+  opacity: 0.45;
+}
+
+[dir="rtl"] .collaborative-drawing-board .drawing-dir-icon {
+  transform: scaleX(-1);
+}
+
+/* The sheet — white in both themes, because the ink colours are absolute */
+.collaborative-drawing-board .canvas-container {
+  position: relative;
+  display: flex;
+  flex: 1;
   align-items: stretch;
   justify-content: stretch;
-  /* Touch support */
+  min-height: 420px;
+  height: 60vh;
+  padding: 0;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid var(--mz-border-strong);
+  border-radius: var(--mz-radius-lg);
+  box-shadow: var(--mz-shadow-sm);
   touch-action: none;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
 }
 
@@ -230,428 +355,195 @@
   width: 100%;
   height: 100%;
   touch-action: none;
-  /* Prevent selection and improve touch responsiveness */
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
-  /* Prevent tap highlight on mobile */
   -webkit-tap-highlight-color: transparent;
 }
 
-.text-input-popup {
+.collaborative-drawing-board .remote-cursor {
   position: absolute;
-  background: white;
-  padding: 1rem;
-  border-radius: 10px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  z-index: 2;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.collaborative-drawing-board .remote-cursor-label {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: #fff;
+  box-shadow: var(--mz-shadow-sm);
+}
+
+.collaborative-drawing-board .remote-cursor-label.is-teacher { background: var(--mz-accent); }
+.collaborative-drawing-board .remote-cursor-label.is-student { background: var(--mz-info); }
+
+/* Text popup */
+.collaborative-drawing-board .text-input-popup {
+  position: absolute;
   z-index: 1000;
-  min-width: 250px;
+  min-width: 240px;
+  margin-top: -8px;
+  padding: 12px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  box-shadow: var(--mz-shadow-lg);
   transform: translate(-50%, -100%);
-  margin-top: -10px;
 }
 
-.text-input {
+.collaborative-drawing-board .text-input-popup.is-below {
+  margin-top: 8px;
+  transform: translate(-50%, 0);
+}
+
+.collaborative-drawing-board .text-input {
   width: 100%;
-  padding: 0.75rem;
-  border: 2px solid #ddd;
-  border-radius: 8px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  background: var(--mz-surface-2);
+  border: 1px solid var(--mz-border-strong);
+  border-radius: var(--mz-radius-sm);
+  color: var(--mz-text);
   font-size: 1rem;
-  margin-bottom: 0.75rem;
-  transition: border-color 0.3s ease;
 }
 
-.text-input:focus {
+.collaborative-drawing-board .text-input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--mz-accent);
 }
 
-.text-input-buttons {
+.collaborative-drawing-board .text-input-buttons {
   display: flex;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
-.text-add-btn,
-.text-cancel-btn {
+.collaborative-drawing-board button.text-add-btn,
+.collaborative-drawing-board button.text-cancel-btn {
   flex: 1;
-  padding: 0.5rem 1rem;
+  min-height: 44px;
+  padding: 6px 12px;
+  gap: 6px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.collaborative-drawing-board button.text-add-btn {
+  background: var(--mz-accent);
   border: none;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
+  color: var(--mz-accent-contrast);
 }
 
-.text-add-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+.collaborative-drawing-board button.text-add-btn:disabled {
+  opacity: 0.45;
 }
 
-.text-add-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+.collaborative-drawing-board button.text-cancel-btn {
+  background: var(--mz-surface-2);
+  border: 1px solid var(--mz-border-strong);
+  color: var(--mz-text);
 }
 
-.text-cancel-btn {
-  background: #f5f5f5;
-  color: #666;
-}
-
-.text-cancel-btn:hover {
-  background: #e0e0e0;
-}
-
-.drawing-tips {
-  background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
-  border-radius: 12px;
-  padding: 0.75rem;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+/* Tips */
+.collaborative-drawing-board .drawing-tips {
   flex-shrink: 0;
+  padding: 16px 20px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
 }
 
-.user-presence {
-  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
-  border-radius: 12px;
-  padding: 1rem 1.5rem;
-  margin-bottom: 0.5rem;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
-  flex-shrink: 0;
-}
-
-.presence-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #333;
-  margin-bottom: 0.75rem;
-}
-
-.users-list {
+.collaborative-drawing-board .tips-title {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.user-badge {
-  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1.2rem;
-  background: white;
-  border-radius: 25px;
+  gap: 8px;
+  margin: 0 0 8px;
   font-size: 1rem;
   font-weight: 600;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+  color: var(--mz-text);
 }
 
-.user-badge.teacher {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-}
+.collaborative-drawing-board .tips-title svg { color: var(--mz-text-2); }
 
-.user-badge.student {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  color: white;
-}
-
-.connection-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 1.2rem;
-  background: white;
-  border-radius: 25px;
-  font-size: 1rem;
-  font-weight: 600;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-  margin-left: auto;
-}
-
-.status-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #10b981;
-  animation: pulse 2s infinite;
-}
-
-.status-dot.disconnected {
-  background: #ef4444;
-  animation: none;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
-.role-selector {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  justify-content: center;
-}
-
-.role-btn {
-  padding: 0.75rem 1.5rem;
-  border: 2px solid #ddd;
-  border-radius: 10px;
-  background: white;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.role-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.role-btn.selected {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-color: #667eea;
-}
-
-.username-input {
-  width: 100%;
-  max-width: 300px;
-  padding: 0.75rem;
-  border: 2px solid #ddd;
-  border-radius: 10px;
-  font-size: 1rem;
-  margin-bottom: 1rem;
-  transition: border-color 0.3s ease;
-}
-
-.username-input:focus {
-  outline: none;
-  border-color: #667eea;
-}
-
-.join-session-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 400px;
-  padding: 2rem;
-}
-
-.join-btn {
-  padding: 1rem 2rem;
-  border: none;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-}
-
-.join-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
-}
-
-.join-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.tips-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #333;
-  margin-bottom: 0.5rem;
-}
-
-.tips-list {
-  list-style: none;
-  padding: 0;
+.collaborative-drawing-board .tips-list {
   margin: 0;
+  padding-inline-start: 20px;
+  color: var(--mz-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.7;
 }
 
-.tips-list li {
-  padding: 0.3rem 0;
-  padding-left: 1.5rem;
-  position: relative;
-  color: #555;
-  font-size: 0.85rem;
-  line-height: 1.4;
-}
-
-.tips-list li::before {
-  content: '→';
-  position: absolute;
-  left: 0;
-  color: #764ba2;
-  font-weight: bold;
-}
-
-/* Fullscreen Mode */
+/* Fullscreen */
 .collaborative-drawing-board.fullscreen {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  padding: 0;
-  margin: 0;
-  background: #f5f5f5;
+  inset: 0;
   z-index: 9999;
+  height: 100vh;
+  padding: 16px;
+  background: var(--mz-bg);
 }
 
-.collaborative-drawing-board.fullscreen .drawing-header {
-  display: none;
-}
-
+.collaborative-drawing-board.fullscreen .drawing-header,
 .collaborative-drawing-board.fullscreen .drawing-tips {
   display: none;
 }
 
 .collaborative-drawing-board.fullscreen .user-presence {
-  margin: 0.5rem 1rem;
-  padding: 0.75rem 1.25rem;
-}
-
-.collaborative-drawing-board.fullscreen .drawing-toolbar {
-  margin: 0.5rem 1rem;
-  padding: 1rem 1.5rem;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: center;
-  justify-content: space-evenly;
-}
-
-.collaborative-drawing-board.fullscreen .tool-section {
-  min-width: auto;
-  flex: 0 1 auto;
-}
-
-.collaborative-drawing-board.fullscreen .section-title {
-  font-size: 0.9rem;
-  margin-bottom: 0.75rem;
-}
-
-.collaborative-drawing-board.fullscreen .tool-buttons {
-  gap: 0.5rem;
-}
-
-.collaborative-drawing-board.fullscreen .tool-btn {
-  width: 55px;
-  height: 55px;
-  font-size: 1.6rem;
-}
-
-.collaborative-drawing-board.fullscreen .color-palette {
-  gap: 0.5rem;
-}
-
-.collaborative-drawing-board.fullscreen .color-btn {
-  width: 38px;
-  height: 38px;
-}
-
-.collaborative-drawing-board.fullscreen .action-buttons {
-  flex-direction: row;
-  gap: 0.5rem;
-}
-
-.collaborative-drawing-board.fullscreen .action-btn {
-  padding: 0.75rem 1.25rem;
-  font-size: 1rem;
+  padding: 8px 12px;
 }
 
 .collaborative-drawing-board.fullscreen .canvas-container {
-  margin: 0 1rem 1rem 1rem;
   flex: 1;
-  border-radius: 12px;
+  height: auto;
   min-height: 0;
 }
 
-/* Responsive Design */
+/* Small screens */
 @media (max-width: 768px) {
-  .collaborative-drawing-board {
-    padding: 1rem;
+  .collaborative-drawing-board { padding: 16px 16px 64px; }
+  .collaborative-drawing-board .drawing-toolbar { gap: 16px; }
+  .collaborative-drawing-board .canvas-container { min-height: 360px; height: 55vh; }
+  .collaborative-drawing-board .tool-label { display: none; }
+  .collaborative-drawing-board .drawing-toolbar { padding: 12px; }
+}
+
+/* Phones: the sheet comes first, so the toolbar folds into two compact rows —
+   tools and actions as icon buttons (their names stay as labels), colours in
+   one row that scrolls sideways inside the toolbar. */
+@media (max-width: 600px) {
+  .collaborative-drawing-board .drawing-subtitle,
+  .collaborative-drawing-board .section-title,
+  .collaborative-drawing-board .drawing-tips { display: none; }
+  .collaborative-drawing-board .drawing-toolbar { gap: 10px 12px; }
+  .collaborative-drawing-board .tool-section { min-width: 0; max-width: 100%; }
+  .collaborative-drawing-board .tool-section:nth-child(2) { order: -1; width: 100%; }
+  .collaborative-drawing-board .color-palette {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 4px 2px;
+    scrollbar-width: none;
   }
-
-  .drawing-title {
-    font-size: 1.8rem;
-  }
-
-  .drawing-subtitle {
-    font-size: 0.95rem;
-  }
-
-  .drawing-toolbar {
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  .tool-section {
-    width: 100%;
-  }
-
-  .canvas-container {
-    min-height: 400px;
-  }
-
-  .text-input-popup {
-    min-width: 200px;
-  }
+  .collaborative-drawing-board .color-palette button.color-btn { flex-shrink: 0; }
+  .collaborative-drawing-board .action-label { display: none; }
+  .collaborative-drawing-board .action-buttons button.action-btn { min-width: 44px; padding: 8px 10px; }
+  .collaborative-drawing-board .width-slider { width: 110px; }
+  .collaborative-drawing-board .canvas-container { min-height: 320px; height: 60vh; }
 }
 
-/* High Contrast Mode */
-.high-contrast .collaborative-drawing-board {
-  background: #000;
-  color: #fff;
-}
+/* High contrast */
+.high-contrast .collaborative-drawing-board .drawing-toolbar { background: #000; border: 2px solid #fff; }
+.high-contrast .collaborative-drawing-board button.tool-btn.active { background: #fff; color: #000; }
+.high-contrast .collaborative-drawing-board .canvas-container { border: 3px solid #fff; }
+/* The sheet stays white paper in high contrast too: the inks are absolute
+   colours, and black ink on the black page would vanish. */
+:root.high-contrast .collaborative-drawing-board .canvas-container { background: #ffffff; }
 
-.high-contrast .drawing-toolbar {
-  background: #222;
-  border: 2px solid #fff;
-}
-
-.high-contrast .tool-btn {
-  background: #000;
-  border-color: #fff;
-  color: #fff;
-}
-
-.high-contrast .tool-btn.active {
-  background: #fff;
-  color: #000;
-}
-
-.high-contrast .canvas-container {
-  background: #fff;
-  border: 3px solid #fff;
-}
-
-.high-contrast .drawing-tips {
-  background: #222;
-  border: 2px solid #fff;
-  color: #fff;
-}
-
-/* Arabic RTL Support */
-[dir="rtl"] .tips-list li {
-  padding-left: 0;
-  padding-right: 1.5rem;
-}
-
-[dir="rtl"] .tips-list li::before {
-  left: auto;
-  right: 0;
-  content: '←';
+/* High contrast paints every button black; a colour swatch's colour IS its
+   label, so it keeps it (with the white ring the HC sheet adds). */
+:root.high-contrast .collaborative-drawing-board .color-palette button.color-btn,
+:root.high-contrast .collaborative-drawing-board .color-palette button.color-btn:hover {
+  background: var(--swatch) !important;
 }

@@ -1,5 +1,7 @@
 /* ============================================================================
-   REWARDS STORE — what points are for.
+   REWARDS — what points are for.
+   The total is earned progress, so it carries the star (gold). The items are
+   calm cards; a locked one is the same card, quieter, with "N to go".
    All selectors scoped under .rewards-store / .rewards-store-overlay; the
    generic names (.rewards-option, .swatch, .total) would otherwise collide with
    the learning and game stylesheets this sits on top of.
@@ -14,12 +16,10 @@
   justify-content: center;
   padding: 24px 16px;
   background: var(--mz-scrim, rgba(15, 12, 32, 0.5));
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   overflow-y: auto;
 }
 
-.rewards-store {
+.rewards-store-overlay .rewards-store {
   width: 100%;
   max-width: 720px;
   max-height: calc(100vh - 48px);
@@ -27,225 +27,435 @@
   flex-direction: column;
   background: var(--mz-surface);
   border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-xl);
+  border-radius: 20px;
   box-shadow: var(--mz-shadow-lg);
   overflow: hidden;
+  color: var(--mz-text);
 }
 
 /* ---------------------------------------------------------------- Header */
-.rewards-store-header {
+.rewards-store .rewards-store-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 24px 26px 18px;
-  border-bottom: 1px solid var(--mz-border);
+  padding: 24px 24px 16px;
 }
 
-.rewards-store-title {
-  margin: 0 0 6px;
+.rewards-store .rewards-store-title {
+  margin: 0 0 4px;
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 600;
+  line-height: 1.25;
   color: var(--mz-text);
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
-.rewards-store-subtitle {
+.rewards-store .rewards-store-subtitle {
   margin: 0;
   max-width: 48ch;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--mz-text-2);
 }
 
-.rewards-store-close {
+.rewards-store .rewards-store-header .rewards-store-close {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-md);
+  border-radius: 10px;
   background: var(--mz-surface-2);
   color: var(--mz-text);
-  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease);
 }
-
-.rewards-store-close:hover { background: var(--mz-surface-3); }
-.rewards-store-close:focus-visible {
-  outline: 3px solid var(--mz-ring);
-  outline-offset: 2px;
+.rewards-store .rewards-store-header .rewards-store-close:hover {
+  background: var(--mz-surface-3);
 }
 
 /* ----------------------------------------------------------------- Total */
-.rewards-total {
+/* The one earned figure on the screen: star gold, nothing louder. */
+.rewards-store .rewards-total {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 16px 26px;
-  background: var(--mz-accent-soft);
-  border-bottom: 1px solid var(--mz-border);
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 24px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mz-star-soft);
 }
 
-.rewards-total-value {
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--mz-accent-text);
+.rewards-store .rewards-total-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.rewards-total-label {
-  font-size: 0.9rem;
+.rewards-store .rewards-total-count {
+  margin-inline-start: auto;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mz-star-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The next goal: one line and a gold meter. */
+.rewards-store .rewards-next {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.rewards-store .rewards-next-text {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 0.9375rem;
+  color: var(--mz-text);
+}
+
+.rewards-store .rewards-next-text strong {
   font-weight: 600;
+}
+
+.rewards-store .rewards-next-gap {
+  color: var(--mz-star-text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.rewards-store .rewards-next-track {
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--mz-star) 18%, var(--mz-surface));
+  overflow: hidden;
+}
+
+.rewards-store .rewards-next-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mz-star);
+}
+
+.rewards-store .rewards-next--done {
+  font-size: 0.9375rem;
+  color: var(--mz-star-text);
+  font-weight: 500;
+}
+
+/* What just happened, or why a locked card did nothing. */
+.rewards-store .rewards-note {
+  min-height: 1.5em;
+  margin: 8px 24px 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
+}
+
+.rewards-store .rewards-total-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--mz-star-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rewards-store .rewards-total-label {
+  font-size: 0.9375rem;
   color: var(--mz-text-2);
 }
 
 /* ------------------------------------------------------------------ Body */
-.rewards-store-body {
-  padding: 8px 26px 26px;
+.rewards-store .rewards-store-body {
+  padding: 8px 24px 24px;
   overflow-y: auto;
 }
 
-.rewards-group {
+.rewards-store .rewards-group {
   padding: 20px 0;
   border-bottom: 1px solid var(--mz-border);
 }
+.rewards-store .rewards-group:last-child {
+  border-bottom: none;
+  padding-bottom: 4px;
+}
 
-.rewards-group:last-child { border-bottom: none; padding-bottom: 4px; }
-
-.rewards-group-title {
-  margin: 0 0 4px;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--mz-text);
+.rewards-store .rewards-group-title {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+.rewards-store .rewards-group-title svg {
+  color: var(--mz-text-2);
 }
 
-.rewards-group-blurb {
-  margin: 0 0 14px;
-  font-size: 0.86rem;
+.rewards-store .rewards-group-blurb {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--mz-text-2);
 }
 
-.rewards-options {
+.rewards-store .rewards-options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 12px;
 }
 
 /* --------------------------------------------------------------- Options */
-.rewards-option {
+.rewards-store .rewards-options .rewards-option {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
-  padding: 14px 10px 12px;
-  border: 2px solid var(--mz-border);
-  border-radius: var(--mz-radius-lg);
-  background: var(--mz-surface-2);
+  min-height: 132px;
+  padding: 16px 12px 12px;
+  border: 1px solid var(--mz-border);
+  border-radius: 16px;
+  background: var(--mz-surface);
   color: var(--mz-text);
   font-family: inherit;
-  cursor: pointer;
-  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+  transition: border-color var(--mz-fast) var(--mz-ease), background-color var(--mz-fast) var(--mz-ease);
 }
 
-.rewards-option:hover:not(:disabled) {
+.rewards-store .rewards-options .rewards-option:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--mz-accent);
-  transform: translateY(-2px);
 }
-
-.rewards-option:focus-visible {
+.rewards-store .rewards-options .rewards-option:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+.rewards-store .rewards-options .rewards-option:focus-visible {
   outline: 3px solid var(--mz-ring);
   outline-offset: 2px;
 }
 
-.rewards-option.is-active {
+.rewards-store .rewards-options .rewards-option.is-active {
   border-color: var(--mz-accent);
   background: var(--mz-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--mz-accent);
 }
 
-/* Locked rows read as a goal, not a dead control: still legible, clearly
-   unavailable, and they say how far away they are. */
-.rewards-option.is-locked {
-  cursor: not-allowed;
-  opacity: 0.72;
-  border-style: dashed;
+/* Locked: a goal, not a dead control. Same card, quieter, says how far. */
+.rewards-store .rewards-options .rewards-option.is-locked,
+.rewards-store .rewards-options .rewards-option:disabled {
+  opacity: 1;
+  cursor: default;
+  background: var(--mz-surface-2);
+}
+.rewards-store .rewards-option.is-locked .rewards-option-preview {
+  opacity: 0.55;
+}
+.rewards-store .rewards-option.is-locked .rewards-option-name {
+  color: var(--mz-text-2);
 }
 
-.rewards-option-name {
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-align: center;
+.rewards-store .rewards-option-name {
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.3;
+  text-align: center;
 }
 
-.rewards-option-preview {
+.rewards-store .rewards-option-preview {
   display: grid;
   place-items: center;
   height: 44px;
 }
 
-.rewards-swatch,
-.rewards-frame {
+.rewards-store .rewards-swatch,
+.rewards-store .rewards-frame {
   display: block;
   width: 40px;
   height: 40px;
   border-radius: 50%;
 }
-
-.rewards-frame {
+.rewards-store .rewards-frame {
+  box-shadow: inset 0 0 0 6px var(--mz-surface);
+}
+.rewards-store .rewards-option.is-locked .rewards-frame {
   box-shadow: inset 0 0 0 6px var(--mz-surface-2);
 }
 
-.rewards-emoji { font-size: 2rem; line-height: 1; }
+/* Backgrounds: a small tile of the real pattern on the page colour. The
+   pattern rules mirror rewards-effects.css at a smaller scale. */
+.rewards-store .rewards-bg-preview {
+  display: block;
+  width: 56px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--mz-border);
+  background-color: var(--mz-bg);
+  --rw-p-gold: rgba(201, 145, 0, 0.85);
+  --rw-p-ink: rgba(79, 70, 229, 0.6);
+}
+:root.dark-mode .rewards-store .rewards-bg-preview {
+  --rw-p-gold: rgba(242, 193, 78, 0.9);
+  --rw-p-ink: rgba(255, 255, 255, 0.85);
+}
+.rewards-store .rewards-bg-preview--sparkles {
+  background-image:
+    radial-gradient(2.5px 2.5px at 18% 30%, var(--rw-p-gold) 0, transparent 100%),
+    radial-gradient(2px 2px at 70% 22%, var(--rw-p-ink) 0, transparent 100%),
+    radial-gradient(2px 2px at 40% 72%, var(--rw-p-gold) 0, transparent 100%),
+    radial-gradient(2.5px 2.5px at 84% 70%, var(--rw-p-ink) 0, transparent 100%);
+}
+.rewards-store .rewards-bg-preview--stars {
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 20%, var(--rw-p-ink) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 34% 60%, var(--rw-p-ink) 0, transparent 100%),
+    radial-gradient(2px 2px at 52% 28%, var(--rw-p-gold) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 72% 74%, var(--rw-p-ink) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 88% 36%, var(--rw-p-ink) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 22% 84%, var(--rw-p-gold) 0, transparent 100%);
+}
+.rewards-store .rewards-bg-preview--bubbles {
+  background-image:
+    radial-gradient(circle at 24% 34%, rgba(14, 165, 233, 0.32) 0 7px, transparent 8px),
+    radial-gradient(circle at 70% 40%, rgba(236, 72, 153, 0.26) 0 9px, transparent 10px),
+    radial-gradient(circle at 46% 80%, rgba(16, 185, 129, 0.3) 0 5px, transparent 6px);
+}
+.rewards-store .rewards-bg-preview--confetti {
+  background-image:
+    linear-gradient(60deg, rgba(239, 68, 68, 0.6) 0 4px, transparent 4px 100%),
+    linear-gradient(-45deg, rgba(14, 165, 233, 0.6) 0 4px, transparent 4px 100%),
+    linear-gradient(20deg, rgba(16, 185, 129, 0.6) 0 4px, transparent 4px 100%),
+    linear-gradient(-70deg, rgba(245, 158, 11, 0.65) 0 4px, transparent 4px 100%);
+  background-size: 24px 24px, 30px 30px, 34px 34px, 26px 26px;
+  background-position: 0 0, 10px 12px, 20px 4px, 6px 18px;
+}
 
-.rewards-option-badge,
-.rewards-option-cost {
+/* Celebration styles: the gold star, with nothing (calm), a few chips
+   (cheerful) or a full ring of them (fireworks). Drawn still. */
+.rewards-store .rewards-cel-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  color: var(--mz-star);
+}
+.rewards-store .rewards-cel-preview i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  display: none;
+}
+.rewards-store .rewards-cel-preview i:nth-of-type(1) { top: 4px; left: 8px; background: #8b5cf6; transform: rotate(20deg); }
+.rewards-store .rewards-cel-preview i:nth-of-type(2) { top: 2px; right: 10px; background: #0ea5e9; transform: rotate(-30deg); }
+.rewards-store .rewards-cel-preview i:nth-of-type(3) { bottom: 6px; left: 4px; background: #10b981; transform: rotate(45deg); }
+.rewards-store .rewards-cel-preview i:nth-of-type(4) { bottom: 4px; right: 4px; background: #ec4899; transform: rotate(10deg); }
+.rewards-store .rewards-cel-preview i:nth-of-type(5) { top: 18px; left: 0; background: #f59e0b; border-radius: 50%; }
+.rewards-store .rewards-cel-preview i:nth-of-type(6) { top: 18px; right: 0; background: #14b8a6; border-radius: 50%; }
+.rewards-store .rewards-cel-preview--cheerful i:nth-of-type(-n+3) { display: block; }
+.rewards-store .rewards-cel-preview--fireworks i { display: block; }
+
+/* Unlocked and ready to pick. */
+.rewards-store .rewards-option-ready {
+  margin-top: auto;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mz-text-3);
+}
+
+/* "Try it" beside the celebration heading. */
+.rewards-store .rewards-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rewards-store .rewards-group-head button.rewards-try-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--mz-border-strong);
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rewards-store .rewards-group-head button.rewards-try-btn:hover {
+  background: var(--mz-surface-2);
+}
+
+.rewards-store-overlay .rewards-preview-host {
+  display: contents;
+}
+
+:root.high-contrast .rewards-store .rewards-bg-preview,
+:root.high-contrast .rewards-store .rewards-cel-preview i {
+  background-image: none;
+}
+
+.rewards-store .rewards-option-badge,
+.rewards-store .rewards-option-cost {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
-  border-radius: var(--mz-radius-pill);
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  margin-top: auto;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
-.rewards-option-badge {
-  background: var(--mz-accent);
-  color: var(--mz-accent-contrast);
+.rewards-store .rewards-option-badge {
+  color: var(--mz-accent-text);
 }
 
-.rewards-option-cost {
-  background: var(--mz-surface-3);
-  color: var(--mz-text-2);
-  text-transform: none;
-  letter-spacing: 0;
+.rewards-store .rewards-option-cost {
+  color: var(--mz-text-3);
 }
 
 /* ------------------------------------------------------------ Responsive */
 @media (max-width: 560px) {
-  .rewards-store-overlay { padding: 0; }
-  .rewards-store {
+  .rewards-store-overlay {
+    padding: 0;
+  }
+  .rewards-store-overlay .rewards-store {
     max-width: 100%;
     max-height: 100vh;
     border-radius: 0;
     border: none;
   }
-  .rewards-store-header,
-  .rewards-total { padding-inline: 18px; }
-  .rewards-store-body { padding-inline: 18px; }
-  .rewards-options { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .rewards-store .rewards-store-header {
+    padding: 16px 16px 12px;
+  }
+  .rewards-store .rewards-total {
+    margin: 0 16px;
+  }
+  .rewards-store .rewards-store-body {
+    padding-inline: 16px;
+  }
+  .rewards-store .rewards-options {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rewards-store-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .rewards-option:hover:not(:disabled) { transform: none; }
+  .rewards-store .rewards-options .rewards-option {
+    transition: none;
+  }
+}
+
+/* The star marks earned progress only, always in star gold. */
+.rewards-store .earned-star {
+  flex-shrink: 0;
+  color: var(--mz-star);
 }

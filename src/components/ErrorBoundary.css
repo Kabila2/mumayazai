@@ -1,196 +1,137 @@
+/* ============================================================================
+   ERROR BOUNDARY
+   A calm card on the page background: what happened, that nothing is lost,
+   and two plain actions. Scoped under .error-boundary-container: the old
+   global .primary-btn / .secondary-btn / .error-message rules leaked into
+   other screens.
+   ============================================================================ */
+
 .error-boundary-container {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  z-index: 100000;
+  min-height: 100vh;
+  padding: 24px 16px;
+  background: var(--mz-bg);
+  color: var(--mz-text);
 }
 
-.error-boundary-content {
-  background: white;
-  border-radius: 24px;
-  padding: 48px 40px;
-  max-width: 600px;
+.error-boundary-container .error-boundary-content {
   width: 100%;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  text-align: center;
+  max-width: 520px;
+  padding: 32px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  box-shadow: var(--mz-shadow-md);
+  text-align: start;
 }
 
-.error-icon {
-  font-size: 5rem;
-  margin-bottom: 24px;
-  animation: shake 0.5s ease-in-out;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-10px); }
-  75% { transform: translateX(10px); }
-}
-
-.error-title {
-  font-size: 2rem;
-  font-weight: 800;
-  color: #1f2937;
-  margin: 0 0 16px;
-}
-
-.error-message {
-  font-size: 1.1rem;
-  color: #6b7280;
-  line-height: 1.6;
-  margin: 0 0 32px;
-}
-
-.error-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.error-btn {
-  padding: 14px 28px;
-  border: none;
-  border-radius: 12px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
+.error-boundary-container .error-icon {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--mz-warning-soft);
+  color: var(--mz-warning);
+}
+
+.error-boundary-container .error-title {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
+}
+
+.error-boundary-container .error-message {
+  margin: 0 0 24px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+}
+
+.error-boundary-container .error-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.primary-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-}
-
-.primary-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
-}
-
-.secondary-btn {
-  background: #f3f4f6;
-  color: #374151;
-  border: 2px solid #e5e7eb;
-}
-
-.secondary-btn:hover {
-  background: #e5e7eb;
-  transform: translateY(-2px);
-}
-
-.error-details {
-  margin-top: 32px;
-  text-align: left;
-  background: #f9fafb;
-  border-radius: 12px;
-  padding: 16px;
-  border: 2px solid #e5e7eb;
-}
-
-.error-details summary {
+.error-boundary-container button.error-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 500;
   cursor: pointer;
-  font-weight: 600;
-  color: #374151;
-  padding: 8px;
-  user-select: none;
+  transition: background-color var(--mz-fast) var(--mz-ease);
 }
 
-.error-details summary:hover {
-  color: #667eea;
+.error-boundary-container button.primary-btn {
+  border: 1px solid var(--mz-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
 }
 
-.error-details-content {
-  margin-top: 16px;
-  max-height: 300px;
-  overflow-y: auto;
+.error-boundary-container button.primary-btn:hover {
+  background: var(--mz-accent-hover);
 }
 
-.error-details-content pre {
-  background: #1f2937;
-  color: #f3f4f6;
-  padding: 16px;
-  border-radius: 8px;
-  font-size: 0.85rem;
+.error-boundary-container button.secondary-btn {
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+}
+
+.error-boundary-container button.secondary-btn:hover {
+  background: var(--mz-surface-3);
+}
+
+.error-boundary-container .error-details {
+  margin-top: 24px;
+  padding: 12px 16px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+}
+
+.error-boundary-container .error-details summary {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-text-2);
+  cursor: pointer;
+}
+
+.error-boundary-container .error-details-content {
+  margin-top: 12px;
+}
+
+.error-boundary-container .error-details-content pre {
+  margin: 0 0 8px;
+  padding: 12px;
   overflow-x: auto;
-  margin: 8px 0;
+  border-radius: 8px;
+  background: var(--mz-surface-3);
+  color: var(--mz-text);
+  font-size: 0.75rem;
+  line-height: 1.5;
   white-space: pre-wrap;
-  word-wrap: break-word;
+  word-break: break-word;
 }
 
-/* Dark Mode Support */
-.dark-mode .error-boundary-content {
-  background: var(--bg-secondary);
-}
-
-.dark-mode .error-title {
-  color: var(--text-primary);
-}
-
-.dark-mode .error-message {
-  color: var(--text-secondary);
-}
-
-.dark-mode .secondary-btn {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border-color: var(--border-color);
-}
-
-.dark-mode .secondary-btn:hover {
-  background: var(--bg-primary);
-}
-
-.dark-mode .error-details {
-  background: var(--bg-primary);
-  border-color: var(--border-color);
-}
-
-.dark-mode .error-details summary {
-  color: var(--text-primary);
-}
-
-.dark-mode .error-details-content pre {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-}
-
-/* Mobile Responsive */
-@media (max-width: 768px) {
-  .error-boundary-content {
-    padding: 32px 24px;
+@media (max-width: 480px) {
+  .error-boundary-container .error-boundary-content {
+    padding: 24px 20px;
   }
 
-  .error-icon {
-    font-size: 4rem;
-  }
-
-  .error-title {
-    font-size: 1.5rem;
-  }
-
-  .error-message {
-    font-size: 1rem;
-  }
-
-  .error-actions {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .error-btn {
-    width: 100%;
-    justify-content: center;
+  .error-boundary-container button.error-btn {
+    flex: 1 1 100%;
   }
 }

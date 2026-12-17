@@ -6,7 +6,12 @@ import { awardPoints, POINT_VALUES } from '../utils/pointsUtils';
 import { checkAchievements } from '../utils/achievementsSystem';
 import { PASS_PERCENT } from '../utils/moduleUnlockUtils';
 import { learnedPhrase, moduleCompletePhrase } from '../utils/speechPhrasing';
+import { playClickSound, playCorrectSound } from '../utils/soundEffects';
+import { speakArabic } from './lessonSpeech';
 import CelebrationPopup from './CelebrationPopup';
+import LessonPicture from './LessonPicture';
+import StarMark from './StarMark';
+import { Hand, House, Smile, Footprints, MessageSquareText, Volume2, Check, ChevronLeft, ChevronRight, PlayCircle, Image as ImageIcon } from 'lucide-react';
 import './ArabicSentencesLearning.css';
 
 /**
@@ -14,6 +19,10 @@ import './ArabicSentencesLearning.css';
  * reason as WORD_CATEGORIES in ArabicWordsLearning: the Quiz Centre’s unit test
  * resolves `<category>_<index>` ids against this array.
  */
+// Line icons for the category tiles. The emoji in `icon` stay in the data;
+// the tiles draw these.
+const CATEGORY_ICONS = { greetings: Hand, daily: House, feelings: Smile, actions: Footprints };
+
 export const sentenceCategories = [
   {
     id: 'greetings',
@@ -241,16 +250,34 @@ export const sentenceCategories = [
 ];
 
 
-const ArabicSentencesLearning = ({ t, language, fontSize, highContrast, reducedMotion, speak }) => {
+const TOTAL_SENTENCES = sentenceCategories.reduce((sum, cat) => sum + cat.sentences.length, 0);
+
+/** A picture for each sentence, shown while (or instead of) the photo. */
+const SENTENCE_EMOJI = {
+  greetings: ['👋', '🌅', '💬', '😊'],
+  daily: ['🍲', '💧', '🏡', '👨‍👩‍👧‍👦'],
+  feelings: ['😄', '❤️', '🤝', '🙏'],
+  actions: ['🏫', '⚽', '📖', '✏️']
+};
+
+const ArabicSentencesLearning = ({ t, language, fontSize, highContrast, reducedMotion, speak, onNavigate }) => {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
-  const [showVideo, setShowVideo] = useState(true);
+  // The picture comes first; the explanation video is there on request. An
+  // embedded video at the top of every sentence pushed the sentence itself
+  // below the fold and put a busy thumbnail in front of the lesson.
+  const [showVideo, setShowVideo] = useState(false);
   const [learnedSentences, setLearnedSentences] = useState([]);
-  const [showCelebration, setShowCelebration] = useState(false);
+  const [celebration, setCelebration] = useState({ show: false, message: '' });
   const [userEmail, setUserEmail] = useState(null);
 
-  // Voice Over hook for Arabic pronunciation
+  // Announcements in the interface language; Arabic is said by speakArabic.
   const voiceOver = useVoiceOver(language, { autoPlayEnabled: true });
+  const ar = language === 'ar';
+
+  const autoSayArabic = (text) => {
+    if (voiceOver.isEnabled && voiceOver.settings?.autoPlay !== false) speakArabic(text);
+  };
 
   // Load user and restore previously learned sentences so progress persists
   useEffect(() => {
@@ -258,242 +285,290 @@ const ArabicSentencesLearning = ({ t, language, fontSize, highContrast, reducedM
       const session = JSON.parse(localStorage.getItem('stellar_session') || '{}');
       if (session.email) {
         setUserEmail(session.email);
-        setLearnedSentences(getLearnedItems(session.email, 'sentences'));
+        const learned = getLearnedItems(session.email, 'sentences');
+        setLearnedSentences(learned);
+        checkAchievements(session.email, 'module_progress', {
+          moduleId: 'sentences',
+          learnedCount: learned.length,
+          totalCount: TOTAL_SENTENCES,
+          passPercent: PASS_PERCENT
+        });
       }
     } catch (error) {
       console.error('Error loading user:', error);
     }
   }, []);
 
+  const isSentenceLearned = (list, categoryId, index) => list.includes(`${categoryId}_${index}`);
+  const categoryDone = (list, category) =>
+    category.sentences.every((_, index) => isSentenceLearned(list, category.id, index));
+
   // Mark sentence as learned
   const markSentenceAsLearned = (categoryId, sentenceIndex) => {
     const sentenceKey = `${categoryId}_${sentenceIndex}`;
-    if (!learnedSentences.includes(sentenceKey)) {
-      const newLearned = [...learnedSentences, sentenceKey];
-      setLearnedSentences(newLearned);
-      setShowCelebration(true);
-      // The popup closes itself after its own hold (see CelebrationPopup); a
-      // second timer here raced it and cut the exit animation short.
+    if (learnedSentences.includes(sentenceKey)) return;
 
-      // Track for the Progress Dashboard
-      const totalSentences = sentenceCategories.reduce((sum, cat) => sum + cat.sentences.length, 0);
-      recordModuleItemLearned(userEmail, 'sentences', sentenceKey, totalSentences);
+    const newLearned = [...learnedSentences, sentenceKey];
+    setLearnedSentences(newLearned);
+    const category = sentenceCategories.find((c) => c.id === categoryId);
+    const finishedCategory = category ? categoryDone(newLearned, category) : false;
+    const finishedAll = newLearned.length === TOTAL_SENTENCES;
 
-      // Award points, same as the alphabet module, so the progress dashboard
-      // and the Explore leaderboard both move when a sentence is learned.
-      if (userEmail) {
-        awardPoints(userEmail, 'SENTENCE_LEARNED');
+    // Track for the Progress Dashboard
+    recordModuleItemLearned(userEmail, 'sentences', sentenceKey, TOTAL_SENTENCES);
 
-        // Awards `sentences_complete`, the last badge on the learning path
-        // (moduleUnlockUtils.js).
-        checkAchievements(userEmail, 'module_progress', {
-          moduleId: 'sentences',
-          learnedCount: newLearned.length,
-          totalCount: totalSentences,
-          passPercent: PASS_PERCENT
-        });
+    if (userEmail) {
+      awardPoints(userEmail, 'SENTENCE_LEARNED');
 
-        if (newLearned.length === totalSentences) {
-          awardPoints(userEmail, 'MODULE_COMPLETED');
-        }
+      // Awards `sentences_complete`, the last badge on the learning path
+      // (moduleUnlockUtils.js).
+      checkAchievements(userEmail, 'module_progress', {
+        moduleId: 'sentences',
+        learnedCount: newLearned.length,
+        totalCount: TOTAL_SENTENCES,
+        passPercent: PASS_PERCENT
+      });
+
+      if (finishedAll) {
+        awardPoints(userEmail, 'MODULE_COMPLETED');
       }
+    }
 
-      const sentence = sentenceCategories
-        .find((c) => c.id === categoryId)?.sentences[sentenceIndex];
-      voiceOver.speak(
-        learnedPhrase({
-          language,
-          kind: 'sentence',
-          name: language === 'ar' ? sentence?.arabic : sentence?.english,
-          points: POINT_VALUES.SENTENCE_LEARNED
-        }),
-        true
-      );
+    // A soft chime per sentence; one popup per finished category.
+    if (finishedAll) {
+      setCelebration({ show: true, message: ar ? 'تعلّمت الجمل كلها' : 'You learned every sentence' });
+    } else if (finishedCategory) {
+      setCelebration({
+        show: true,
+        message: ar
+          ? `أنهيت فئة ${category.nameAr}`
+          : `You finished ${category.nameEn}: ${category.sentences.length} sentences`
+      });
+    } else {
+      playCorrectSound();
+    }
 
-      if (newLearned.length === totalSentences) {
-        setTimeout(() => {
-          voiceOver.speak(
-            moduleCompletePhrase({
-              language,
-              moduleName: language === 'ar' ? 'الجمل' : 'sentences lesson'
-            }),
-            true
-          );
-        }, 1500);
-      }
+    const sentence = category?.sentences[sentenceIndex];
+    voiceOver.speak(
+      learnedPhrase({
+        language,
+        kind: 'sentence',
+        name: ar ? sentence?.arabic : sentence?.english,
+        points: POINT_VALUES.SENTENCE_LEARNED
+      }),
+      true
+    );
+
+    if (finishedAll) {
+      setTimeout(() => {
+        voiceOver.speak(
+          moduleCompletePhrase({ language, moduleName: ar ? 'الجمل' : 'sentences lesson' }),
+          true
+        );
+      }, 1500);
     }
   };
 
-
   const handleCategorySelect = (category) => {
+    playClickSound();
     setSelectedCategory(category);
-    setCurrentSentenceIndex(0);
-    setShowVideo(true);
+    const firstOpen = category.sentences.findIndex((_, index) => !isSentenceLearned(learnedSentences, category.id, index));
+    const start = firstOpen >= 0 ? firstOpen : 0;
+    setCurrentSentenceIndex(start);
+    setShowVideo(false);
+    setTimeout(() => autoSayArabic(category.sentences[start].arabic), 600);
+  };
+
+  const nextOpenCategory = () => {
+    if (!selectedCategory) return null;
+    const from = sentenceCategories.findIndex((c) => c.id === selectedCategory.id);
+    for (let step = 1; step < sentenceCategories.length; step += 1) {
+      const candidate = sentenceCategories[(from + step) % sentenceCategories.length];
+      if (!categoryDone(learnedSentences, candidate)) return candidate;
+    }
+    return null;
+  };
+
+  const goToSentence = (index) => {
+    if (!selectedCategory) return;
+    playClickSound();
+    setCurrentSentenceIndex(index);
+    setShowVideo(false);
+    setTimeout(() => autoSayArabic(selectedCategory.sentences[index].arabic), 400);
   };
 
   const handleNextSentence = () => {
     if (selectedCategory && currentSentenceIndex < selectedCategory.sentences.length - 1) {
-      const nextIndex = currentSentenceIndex + 1;
-      setCurrentSentenceIndex(nextIndex);
-      setShowVideo(true);
-      // Speak the next sentence
-      setTimeout(() => {
-        voiceOver.speak(selectedCategory.sentences[nextIndex].arabic, true);
-      }, 500);
+      goToSentence(currentSentenceIndex + 1);
     }
   };
 
   const handlePreviousSentence = () => {
-    if (currentSentenceIndex > 0) {
-      const prevIndex = currentSentenceIndex - 1;
-      setCurrentSentenceIndex(prevIndex);
-      setShowVideo(true);
-      // Speak the previous sentence
-      setTimeout(() => {
-        voiceOver.speak(selectedCategory.sentences[prevIndex].arabic, true);
-      }, 500);
-    }
+    if (currentSentenceIndex > 0) goToSentence(currentSentenceIndex - 1);
   };
 
-  // Speak sentence when clicked
-  const handleSentenceClick = () => {
-    if (selectedCategory) {
-      const currentSentence = selectedCategory.sentences[currentSentenceIndex];
-      voiceOver.speak(currentSentence.arabic, true);
-    }
+  const sayCurrentSentence = () => {
+    if (!selectedCategory) return;
+    playClickSound();
+    speakArabic(selectedCategory.sentences[currentSentenceIndex].arabic, { rate: 0.75 });
   };
 
-  // Auto-speak sentence when category is first selected
-  useEffect(() => {
-    if (selectedCategory && currentSentenceIndex === 0) {
-      setTimeout(() => {
-        voiceOver.speak(selectedCategory.sentences[0].arabic, true);
-      }, 700);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory]);
+  const sayWord = (word) => {
+    playClickSound();
+    speakArabic(word.arabic, { rate: 0.75 });
+  };
 
   const renderCategorySelection = () => (
     <div className="sentences-categories">
       <h2 className="categories-title">
-        {language === 'ar' ? 'اختر فئة' : 'Choose a Category'}
+        {ar ? 'اختر فئة' : 'Choose a category'}
       </h2>
       <div className="categories-grid">
-        {sentenceCategories.map((category) => (
-          <motion.div
-            key={category.id}
-            className="category-card"
-            style={{ borderColor: category.color }}
-            onClick={() => handleCategorySelect(category)}
-            whileHover={{ scale: 1.05, y: -5 }}
-            whileTap={{ scale: 0.95 }}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <div className="category-icon" style={{ background: category.color }}>
-              {category.icon}
-            </div>
-            <h3 className="category-name">
-              {language === 'ar' ? category.nameAr : category.nameEn}
-            </h3>
-            <p className="category-count">
-              {category.sentences.length} {language === 'ar' ? 'جمل' : 'sentences'}
-            </p>
-          </motion.div>
-        ))}
+        {sentenceCategories.map((category) => {
+          const Icon = CATEGORY_ICONS[category.id] || MessageSquareText;
+          const learnedInCategory = category.sentences.filter((_, index) =>
+            isSentenceLearned(learnedSentences, category.id, index)).length;
+          const done = learnedInCategory === category.sentences.length;
+          return (
+            <motion.button
+              type="button"
+              key={category.id}
+              className={`category-card ${done ? 'is-done' : ''}`}
+              style={{ '--cat': category.color }}
+              onClick={() => handleCategorySelect(category)}
+              whileTap={{ scale: 0.98 }}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <span className="category-icon" aria-hidden="true">
+                <Icon size={22} strokeWidth={1.75} />
+              </span>
+              <span className="category-text">
+                <span className="category-name">
+                  {ar ? category.nameAr : category.nameEn}
+                </span>
+                <span className="category-count">
+                  {ar ? `${category.sentences.length} جمل` : `${category.sentences.length} sentences`}
+                  {learnedInCategory > 0 && (
+                    <span className="category-learned">
+                      <StarMark size={12} />
+                      {done
+                        ? (ar ? 'أكملتها' : 'All learned')
+                        : (ar ? `${learnedInCategory} تعلّمتها` : `${learnedInCategory} learned`)}
+                    </span>
+                  )}
+                </span>
+              </span>
+              <ChevronRight size={18} strokeWidth={1.75} className="category-chevron icon-directional" aria-hidden="true" />
+            </motion.button>
+          );
+        })}
       </div>
     </div>
   );
 
   const renderSentenceLearning = () => {
     const currentSentence = selectedCategory.sentences[currentSentenceIndex];
+    const isLearned = isSentenceLearned(learnedSentences, selectedCategory.id, currentSentenceIndex);
+    const isLast = currentSentenceIndex === selectedCategory.sentences.length - 1;
+    const nextCategory = isLast ? nextOpenCategory() : null;
+    const learnedHere = selectedCategory.sentences.filter((_, index) =>
+      isSentenceLearned(learnedSentences, selectedCategory.id, index)).length;
+    const Icon = CATEGORY_ICONS[selectedCategory.id] || MessageSquareText;
+    const emoji = SENTENCE_EMOJI[selectedCategory.id]?.[currentSentenceIndex];
 
     return (
-      <div className="sentence-learning">
+      <div className="sentence-learning" style={{ '--cat': selectedCategory.color }}>
         <div className="learning-navigation">
           <button
+            type="button"
             className="back-to-categories-btn"
-            onClick={() => setSelectedCategory(null)}
+            onClick={() => { playClickSound(); setSelectedCategory(null); }}
           >
-            ← {language === 'ar' ? 'عودة' : 'Back'}
+            <ChevronLeft size={18} strokeWidth={1.75} className="icon-directional" aria-hidden="true" />
+            {ar ? 'الفئات' : 'Categories'}
           </button>
-          <div className="category-badge" style={{ background: selectedCategory.color }}>
-            {selectedCategory.icon} {language === 'ar' ? selectedCategory.nameAr : selectedCategory.nameEn}
+          <div className="category-badge">
+            <span className="category-icon category-icon--small" aria-hidden="true">
+              <Icon size={16} strokeWidth={1.75} />
+            </span>
+            {ar ? selectedCategory.nameAr : selectedCategory.nameEn}
           </div>
         </div>
 
-        <div className="sentence-progress">
-          {selectedCategory.sentences.map((_, index) => (
-            <span
-              key={index}
-              className={`progress-dot ${index === currentSentenceIndex ? 'active' : ''}`}
-              style={{ background: index === currentSentenceIndex ? selectedCategory.color : '#d1d5db' }}
-            />
-          ))}
+        <div
+          className="sentence-progress"
+          role="group"
+          aria-label={ar
+            ? `الجملة ${currentSentenceIndex + 1} من ${selectedCategory.sentences.length}`
+            : `Sentence ${currentSentenceIndex + 1} of ${selectedCategory.sentences.length}`}
+        >
+          {selectedCategory.sentences.map((sentence, index) => {
+            const learned = isSentenceLearned(learnedSentences, selectedCategory.id, index);
+            return (
+              <button
+                type="button"
+                key={sentence.arabic}
+                className={`progress-dot ${index === currentSentenceIndex ? 'active' : ''} ${learned ? 'learned' : ''}`}
+                onClick={() => goToSentence(index)}
+                aria-current={index === currentSentenceIndex ? 'step' : undefined}
+                aria-label={`${ar ? 'الجملة' : 'Sentence'} ${index + 1}${learned ? (ar ? '، تعلّمتها' : ', learned') : ''}`}
+              >
+                <span className="progress-dot-mark" aria-hidden="true">
+                  {learned ? <StarMark size={14} /> : index + 1}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <motion.div
           key={currentSentenceIndex}
           className="sentence-card"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3 }}
-          onClick={handleSentenceClick}
-          style={{ cursor: 'pointer' }}
-          title={language === 'ar' ? 'انقر لسماع الجملة' : 'Click to hear the sentence'}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
         >
-          {currentSentence.video && (
-            <div className="video-section">
-              <div className="video-header">
-                <h3 className="video-title">
-                  📹 {language === 'ar' ? 'شاهد الفيديو التوضيحي' : 'Watch Explanation Video'}
-                </h3>
-                <p className="video-description">
-                  {language === 'ar' ? currentSentence.videoDescription?.ar : currentSentence.videoDescription?.en}
-                </p>
+          {/* The picture, or the video when asked for. */}
+          <div className="sentence-media">
+            {showVideo && currentSentence.video ? (
+              <iframe
+                key={currentSentence.video}
+                className="sentence-video"
+                src={currentSentence.video}
+                title={ar ? `فيديو: ${currentSentence.arabic}` : `Video: ${currentSentence.english}`}
+                frameBorder="0"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              ></iframe>
+            ) : (
+              <LessonPicture
+                src={currentSentence.image}
+                alt={currentSentence.english}
+                emoji={emoji}
+                caption={currentSentence.arabic}
+              />
+            )}
+            {isLearned && (
+              <div className="sentence-learned-badge">
+                <Check size={16} strokeWidth={2} aria-hidden="true" />
+                {ar ? 'تعلّمتها' : 'Learned'}
               </div>
-              {showVideo ? (
-                <div className="video-container">
-                  <iframe
-                    key={currentSentence.video}
-                    className="sentence-video"
-                    src={currentSentence.video}
-                    title={currentSentence.english}
-                    frameBorder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  ></iframe>
-                  <button
-                    className="toggle-media-btn"
-                    onClick={() => setShowVideo(false)}
-                  >
-                    {language === 'ar' ? 'إظهار الصورة بدلاً' : 'Show Image Instead'}
-                  </button>
-                </div>
-              ) : (
-                <div className="sentence-image-container">
-                  <img
-                    src={currentSentence.image}
-                    alt={currentSentence.english}
-                    className="sentence-image"
-                    loading="lazy"
-                  />
-                  <button
-                    className="toggle-media-btn"
-                    onClick={() => setShowVideo(true)}
-                  >
-                    {language === 'ar' ? 'إظهار الفيديو بدلاً' : 'Show Video Instead'}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
           <div className="sentence-main">
-            <div className="arabic-sentence">
+            <button
+              type="button"
+              className="arabic-sentence mz-arabic-display"
+              lang="ar"
+              dir="rtl"
+              onClick={sayCurrentSentence}
+              title={ar ? 'انقر لسماع الجملة' : 'Click to hear the sentence'}
+            >
               {currentSentence.arabic}
-            </div>
+            </button>
 
             <div className="sentence-translation">
               {currentSentence.english}
@@ -502,100 +577,170 @@ const ArabicSentencesLearning = ({ t, language, fontSize, highContrast, reducedM
             <div className="sentence-pronunciation">
               {currentSentence.pronunciation}
             </div>
+
+            <div className="sentence-tools">
+              <button
+                type="button"
+                className="sentence-listen-btn"
+                onClick={sayCurrentSentence}
+                aria-label={ar ? `استمع إلى الجملة ${currentSentence.arabic}` : `Listen to the sentence: ${currentSentence.english}`}
+              >
+                <Volume2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                {ar ? 'استمع' : 'Listen'}
+              </button>
+              {currentSentence.video && (
+                <button
+                  type="button"
+                  className="toggle-media-btn"
+                  aria-pressed={showVideo}
+                  onClick={() => { playClickSound(); setShowVideo((value) => !value); }}
+                >
+                  {showVideo
+                    ? <><ImageIcon size={18} strokeWidth={1.75} aria-hidden="true" />{ar ? 'اعرض الصورة' : 'Show the picture'}</>
+                    : <><PlayCircle size={18} strokeWidth={1.75} aria-hidden="true" />{ar ? 'شاهد فيديو قصيراً' : 'Watch a short video'}</>}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="word-breakdown">
             <h3 className="breakdown-title">
-              {language === 'ar' ? 'تفصيل الكلمات' : 'Word Breakdown'}
+              {ar ? 'كلمة كلمة — انقر لتسمع' : 'Word by word — tap to hear'}
             </h3>
-            <div className="words-grid">
-              {currentSentence.words.map((word, index) => (
-                <motion.div
-                  key={index}
+            {/* Words follow the sentence: right to left. */}
+            <div className="words-grid" dir="rtl">
+              {currentSentence.words.map((word) => (
+                <button
+                  type="button"
+                  key={word.arabic}
                   className="word-item"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
+                  onClick={() => sayWord(word)}
+                  aria-label={ar ? `استمع إلى ${word.arabic}` : `Listen to ${word.arabic}, ${word.english}`}
                 >
-                  <div className="word-arabic">{word.arabic}</div>
-                  <div className="word-english">{word.english}</div>
-                  <div className="word-pronunciation">{word.pronunciation}</div>
-                </motion.div>
+                  <span className="word-arabic mz-arabic-display" lang="ar">{word.arabic}</span>
+                  <span className="word-english" dir="ltr">{word.english}</span>
+                  <span className="word-pronunciation" dir="ltr">{word.pronunciation}</span>
+                </button>
               ))}
             </div>
           </div>
 
-          {/* I Got It Button */}
-          <motion.button
-            className={`got-it-btn ${learnedSentences.includes(`${selectedCategory.id}_${currentSentenceIndex}`) ? 'learned' : ''}`}
-            onClick={() => markSentenceAsLearned(selectedCategory.id, currentSentenceIndex)}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            style={{
-              background: learnedSentences.includes(`${selectedCategory.id}_${currentSentenceIndex}`)
-                ? '#10b981'
-                : selectedCategory.color
-            }}
-          >
-            {learnedSentences.includes(`${selectedCategory.id}_${currentSentenceIndex}`) ? (
-              <>
-                ✓ {language === 'ar' ? 'تم التعلم!' : 'Learned!'}
-              </>
-            ) : (
-              <>
-                ⭐ {language === 'ar' ? 'فهمت!' : 'I Got It!'}
-              </>
-            )}
-          </motion.button>
+          {/* I got it — the one primary action */}
+          {isLearned ? (
+            <div className="got-it-btn learned">
+              <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+              {ar ? 'فهمت هذه الجملة' : 'You learned this sentence'}
+            </div>
+          ) : (
+            <motion.button
+              type="button"
+              className="got-it-btn"
+              onClick={() => markSentenceAsLearned(selectedCategory.id, currentSentenceIndex)}
+              whileTap={{ scale: 0.97 }}
+            >
+              <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+              {ar ? 'فهمتها' : 'I got it'}
+              <span className="got-it-points">
+                <StarMark size={14} />
+                <bdi dir="ltr">+{POINT_VALUES.SENTENCE_LEARNED}</bdi>
+              </span>
+            </motion.button>
+          )}
         </motion.div>
-
-        {/* Celebration Popup */}
-        <CelebrationPopup
-          show={showCelebration}
-          language={language}
-          onClose={() => setShowCelebration(false)}
-        />
 
         <div className="sentence-navigation">
           <button
+            type="button"
             className="nav-btn-large nav-prev"
             onClick={handlePreviousSentence}
             disabled={currentSentenceIndex === 0}
           >
-            <span className="nav-icon">←</span>
-            <span className="nav-text">{language === 'ar' ? 'السابق' : 'Previous'}</span>
+            <ChevronLeft size={20} strokeWidth={1.75} className="nav-icon icon-directional" aria-hidden="true" />
+            <span className="nav-text">{ar ? 'السابق' : 'Previous'}</span>
           </button>
 
-          <button
-            className="nav-btn-large nav-next"
-            onClick={handleNextSentence}
-            disabled={currentSentenceIndex === selectedCategory.sentences.length - 1}
-          >
-            <span className="nav-text">{language === 'ar' ? 'التالي' : 'Next'}</span>
-            <span className="nav-icon">→</span>
-          </button>
+          {isLast ? (
+            <button
+              type="button"
+              className={`nav-btn-large nav-next ${isLearned ? 'is-primary' : ''}`}
+              onClick={() => {
+                if (nextCategory) {
+                  handleCategorySelect(nextCategory);
+                } else {
+                  playClickSound();
+                  setSelectedCategory(null);
+                }
+              }}
+            >
+              <span className="nav-text">
+                {nextCategory
+                  ? (ar ? `التالي: ${nextCategory.nameAr}` : `Next: ${nextCategory.nameEn}`)
+                  : (ar ? 'كل الفئات' : 'All categories')}
+              </span>
+              <ChevronRight size={20} strokeWidth={1.75} className="nav-icon icon-directional" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={`nav-btn-large nav-next ${isLearned ? 'is-primary' : ''}`}
+              onClick={handleNextSentence}
+            >
+              <span className="nav-text">{ar ? 'التالي' : 'Next'}</span>
+              <ChevronRight size={20} strokeWidth={1.75} className="nav-icon icon-directional" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div className="sentence-encouragement">
+          <StarMark size={16} className="sentence-encouragement-star" />
+          {learnedHere === selectedCategory.sentences.length
+            ? (ar ? 'أكملت هذه الفئة' : 'You finished this category')
+            : (ar
+                ? `${learnedHere} من ${selectedCategory.sentences.length} جمل تعلّمتها في هذه الفئة`
+                : `${learnedHere} of ${selectedCategory.sentences.length} sentences learned in this category`)}
         </div>
       </div>
     );
   };
 
+  const totalLearned = learnedSentences.length;
+
   return (
-    <div className="arabic-sentences-learning">
+    <div className={`arabic-sentences-learning ${selectedCategory ? 'is-sentence' : 'is-categories'}`}>
       <div className="sentences-header">
-        <h1 className="sentences-title">
-          {language === 'ar' ? 'تعلم الجمل العربية' : 'Learn Arabic Sentences'}
-        </h1>
-        <p className="sentences-subtitle">
-          {language === 'ar'
-            ? 'تعلم كيفية تكوين الجمل من الكلمات'
-            : 'Learn how to form sentences from words'
-          }
-        </p>
+        <div className="sentences-header-row">
+          <div>
+            <h1 className="sentences-title">
+              {ar ? 'الجمل العربية' : 'Arabic sentences'}
+            </h1>
+            <p className="sentences-subtitle">
+              {ar
+                ? 'جمل قصيرة، كلمة بكلمة'
+                : 'Short sentences, built word by word'}
+            </p>
+          </div>
+          {!selectedCategory && (
+            <div className="sentences-learned-summary">
+              <StarMark size={16} className="sentences-learned-star" />
+              <span className="sentences-learned-count">{totalLearned}/{TOTAL_SENTENCES}</span>
+              <span className="sentences-learned-label">{ar ? 'جملة تعلّمتها' : 'sentences learned'}</span>
+            </div>
+          )}
+        </div>
       </div>
 
       <AnimatePresence mode="wait">
         {!selectedCategory ? renderCategorySelection() : renderSentenceLearning()}
       </AnimatePresence>
+
+      {/* One celebration per finished category. Portals itself to <body>. */}
+      <CelebrationPopup
+        show={celebration.show}
+        message={celebration.message || undefined}
+        language={language}
+        userEmail={userEmail}
+        onClose={() => setCelebration((current) => ({ ...current, show: false }))}
+      />
     </div>
   );
 };

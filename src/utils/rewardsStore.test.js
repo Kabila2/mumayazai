@@ -27,7 +27,7 @@ const givePoints = (points) => {
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.style.cssText = '';
-  ['data-stellar-bg', 'data-stellar-celebration', 'data-stellar-frame']
+  ['data-stellar-bg', 'data-stellar-celebration', 'data-stellar-frame', 'data-stellar-accent']
     .forEach((attr) => document.documentElement.removeAttribute(attr));
 });
 
@@ -120,23 +120,68 @@ describe('applying to the document', () => {
   const ocean = ACCENT_THEMES.find((t) => t.id === 'ocean');
   const sparkles = BACKGROUNDS.find((b) => b.id === 'sparkles');
 
-  it('writes the accent variables onto <html>', () => {
+  it('marks the chosen app color on <html> for the stylesheet', () => {
     givePoints(ocean.cost);
     selectReward(LEARNER, 'accent', ocean.id);
     applyRewards(LEARNER);
 
-    expect(document.documentElement.style.getPropertyValue('--mz-accent'))
-      .toBe(ocean.vars['--mz-accent']);
+    expect(document.documentElement.getAttribute('data-stellar-accent')).toBe('ocean');
   });
 
-  it('clears the previous theme when switching, so nothing is inherited', () => {
+  it('never writes the colors as inline styles (they would beat dark mode)', () => {
+    givePoints(ocean.cost);
+    selectReward(LEARNER, 'accent', ocean.id);
+    applyRewards(LEARNER);
+
+    // Inline custom properties outrank :root.dark-mode, which left a light
+    // theme on a dark page. The stylesheet owns the colours now.
+    expect(document.documentElement.style.getPropertyValue('--mz-accent')).toBe('');
+    expect(document.documentElement.style.getPropertyValue('--mz-accent-soft')).toBe('');
+  });
+
+  it('clears inline accent values left by an older version', () => {
+    document.documentElement.style.setProperty('--mz-accent', '#0ea5e9');
+    document.documentElement.style.setProperty('--mz-accent-soft', '#e0f2fe');
+    applyRewards(LEARNER);
+
+    expect(document.documentElement.style.getPropertyValue('--mz-accent')).toBe('');
+    expect(document.documentElement.style.getPropertyValue('--mz-accent-soft')).toBe('');
+  });
+
+  it('switches back to the default color cleanly', () => {
     givePoints(99999);
     selectReward(LEARNER, 'accent', ocean.id);
     applyRewards(LEARNER);
     selectReward(LEARNER, 'accent', 'default');
     applyRewards(LEARNER);
 
-    expect(document.documentElement.style.getPropertyValue('--mz-accent')).toBe('');
+    expect(document.documentElement.getAttribute('data-stellar-accent')).toBe('default');
+  });
+
+  it('gives every app color a swatch dark enough for white text', () => {
+    // WCAG relative luminance; white on the swatch must reach 4.5:1.
+    const channel = (c) => {
+      const v = parseInt(c, 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex) => {
+      const [r, g, b] = [hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)].map(channel);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    ACCENT_THEMES.forEach((theme) => {
+      const ratio = 1.05 / (luminance(theme.swatch) + 0.05);
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it('does not show a frame that has not been earned', () => {
+    localStorage.setItem('stellar_rewards_selection', JSON.stringify({
+      [LEARNER]: { avatarFrame: 'gold' }
+    }));
+    applyRewards(LEARNER);
+
+    expect(document.documentElement.getAttribute('data-stellar-frame')).toBe('none');
+    expect(document.documentElement.style.getPropertyValue('--mz-avatar-ring')).toBe('');
   });
 
   it('sets the background attribute the stylesheet keys off', () => {
@@ -157,7 +202,7 @@ describe('applying to the document', () => {
     localStorage.removeItem('stellar_user_stats');
     applyRewards(LEARNER);
 
-    expect(document.documentElement.style.getPropertyValue('--mz-accent')).toBe('');
+    expect(document.documentElement.getAttribute('data-stellar-accent')).toBe('default');
     expect(document.documentElement.getAttribute('data-stellar-bg')).toBe('none');
     expect(getCelebrationStyle(LEARNER)).toBe('calm');
   });
@@ -165,7 +210,7 @@ describe('applying to the document', () => {
   it('applies nothing for a signed-out visitor', () => {
     applyRewards(null);
     expect(document.documentElement.getAttribute('data-stellar-bg')).toBe('none');
-    expect(document.documentElement.style.getPropertyValue('--mz-accent')).toBe('');
+    expect(document.documentElement.getAttribute('data-stellar-accent')).toBe('default');
   });
 });
 
@@ -177,6 +222,18 @@ describe('the overview the screen renders', () => {
 
     expect(overview.accent.find((r) => r.active).id).toBe('ocean');
     expect(overview.background.find((r) => r.active).id).toBe('none');
+  });
+
+  it('does not mark a saved choice "in use" once it is no longer earned', () => {
+    localStorage.setItem('stellar_rewards_selection', JSON.stringify({
+      [LEARNER]: { background: 'sparkles', accent: 'ocean' }
+    }));
+    givePoints(100);
+    const overview = getRewardsOverview(LEARNER);
+
+    expect(overview.background.find((r) => r.active).id).toBe('none');
+    expect(overview.accent.find((r) => r.active).id).toBe('default');
+    expect(overview.background.filter((r) => r.active)).toHaveLength(1);
   });
 
   it('returns every category', () => {

@@ -46,6 +46,37 @@ const splitIntoClauses = (text) =>
     .map((part) => part.trim())
     .filter(Boolean);
 
+const ARABIC_CHAR = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LATIN_CHAR = /[A-Za-z]/;
+
+/**
+ * Split text into runs of one script, so each run can be read by a voice
+ * that knows it. "أسد means lion" becomes [أسد (ar), means lion (en)].
+ * Words with neither script (numbers, punctuation) stay with the run they
+ * sit in. Exported for tests.
+ */
+export const splitByScript = (text, fallback = 'en') => {
+  const runs = [];
+  String(text).split(/(\s+)/).forEach((token) => {
+    if (!token) return;
+    const script = ARABIC_CHAR.test(token) ? 'ar' : LATIN_CHAR.test(token) ? 'en' : null;
+    const last = runs[runs.length - 1];
+    if (last && (script === null || script === last.lang)) {
+      last.text += token;
+    } else if (script === null && !last) {
+      runs.push({ text: token, lang: null });
+    } else if (last && last.lang === null) {
+      last.text += token;
+      last.lang = script;
+    } else {
+      runs.push({ text: token, lang: script });
+    }
+  });
+  return runs
+    .map((run) => ({ text: run.text.trim(), lang: run.lang || fallback }))
+    .filter((run) => run.text);
+};
+
 // Find the most natural sounding voices for Arabic and English
 const getNaturalVoices = (language, availableVoices) => {
   if (!availableVoices || availableVoices.length === 0) return [];
@@ -224,7 +255,10 @@ export const useVoiceOver = (language = 'en', options = {}) => {
     }
 
     isProcessingRef.current = true;
-    const nextText = queueRef.current.shift();
+    const next = queueRef.current.shift();
+    // Items are plain text, or a run already split by script ({ text, lang }).
+    const nextText = typeof next === 'string' ? next : next?.text;
+    const runLang = typeof next === 'string' ? null : next?.lang;
 
     // No text, or a browser without speech: release the lock so that the
     // queue is not left stuck
@@ -236,7 +270,23 @@ export const useVoiceOver = (language = 'en', options = {}) => {
     // speechFriendly replaces the emoji and markdown stripping that used to
     // be written out here. It does the same job and also spells out numbers
     // and turns dashes into pauses (see src/utils/speechPhrasing.js).
-    const cleanText = speechFriendly(nextText, language);
+    let cleanText = speechFriendly(nextText, runLang || language);
+    let textLang = runLang;
+
+    // Arabic inside English (or the other way round) is read by a voice for
+    // its own script. The first run is read now; the rest wait at the front
+    // of the queue, in order.
+    if (!runLang && cleanText) {
+      const runs = splitByScript(cleanText, language);
+      if (runs.length > 1) {
+        queueRef.current.unshift(...runs.slice(1));
+      }
+      if (runs.length > 0) {
+        cleanText = runs[0].text;
+        textLang = runs[0].lang;
+      }
+    }
+    const speakLang = textLang || language;
 
     // If nothing is left after cleaning (for example the text was only an
     // emoji) move on to the next item. Some browsers never fire onend for an
@@ -254,12 +304,20 @@ export const useVoiceOver = (language = 'en', options = {}) => {
     utterance.rate = settings.speed;
     utterance.pitch = settings.pitch;
     utterance.volume = settings.volume;
-    utterance.lang = language === 'ar' ? 'ar-SA' : 'en-US';
+    utterance.lang = speakLang === 'ar' ? 'ar-SA' : 'en-US';
 
-    // A voice chosen by the learner replaces the default for the language
-    if (selectedVoice) {
+    // The learner's chosen voice reads text in the interface language. Text
+    // in the other script gets the most natural voice for that script, so an
+    // English voice is never asked to read Arabic (or the reverse).
+    if (selectedVoice && speakLang === language) {
       utterance.voice = selectedVoice;
       utterance.lang = selectedVoice.lang;
+    } else {
+      const scriptVoice = getNaturalVoices(speakLang, voices)[0];
+      if (scriptVoice) {
+        utterance.voice = scriptVoice;
+        utterance.lang = scriptVoice.lang;
+      }
     }
 
     utterance.onstart = () => {
@@ -293,7 +351,7 @@ export const useVoiceOver = (language = 'en', options = {}) => {
 
     utteranceRef.current = utterance;
     window.speechSynthesis.speak(utterance);
-  }, [selectedVoice, settings, language, onStart, onEnd, onError]);
+  }, [selectedVoice, settings, language, voices, onStart, onEnd, onError]);
 
   // Stop speaking. This has to be declared before speak() because speak()
   // lists it as a dependency, and a const used before it is declared would

@@ -1,62 +1,46 @@
-/* Sits next to the dark-mode toggle in the platform nav, so it matches its
-   shape and padding. See DarkModeToggle.css. */
-.high-contrast-toggle {
-  display: flex;
+/* Sits next to the dark-mode toggle in the platform nav, so it matches it:
+   a 40px square ghost button. See DarkModeToggle.css. */
+button.high-contrast-toggle {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 10px 18px;
-  background: rgba(255, 255, 255, 0.95);
-  border: 2px solid rgba(139, 92, 246, 0.3);
-  border-radius: 50px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  color: var(--mz-text-2);
+  box-shadow: none;
   cursor: pointer;
-  transition: all 0.3s ease;
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: #374151;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  white-space: nowrap;
-  width: max-content;
+  transition: background-color var(--mz-fast) var(--mz-ease),
+    color var(--mz-fast) var(--mz-ease),
+    border-color var(--mz-fast) var(--mz-ease);
 }
 
-.high-contrast-toggle:hover {
-  background: rgba(139, 92, 246, 0.1);
-  border-color: #8b5cf6;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2);
+button.high-contrast-toggle:hover {
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  box-shadow: none;
+}
+
+button.high-contrast-toggle:focus-visible {
+  outline: 2px solid var(--mz-ring);
+  outline-offset: 2px;
 }
 
 .high-contrast-toggle .toggle-icon {
-  font-size: 1.2rem;
-  line-height: 1;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-/* On state, in the normal theme — the high-contrast theme restyles every
-   button, this toggle included, in high-contrast.css. */
-.high-contrast-toggle.is-on {
-  background: #111111;
-  border-color: #111111;
-  color: #ffffff;
-}
-
-.dark-mode .high-contrast-toggle {
-  background: rgba(30, 41, 59, 0.95);
-  border-color: rgba(139, 92, 246, 0.5);
-  color: var(--text-primary);
-}
-
-.dark-mode .high-contrast-toggle:hover {
-  background: rgba(51, 65, 85, 0.95);
-  border-color: #8b5cf6;
-}
-
-@media (max-width: 768px) {
-  .high-contrast-toggle {
-    padding: 10px;
-    min-width: 44px;
-  }
+/* On state in the normal theme; the high-contrast theme restyles it in
+   high-contrast.css. */
+button.high-contrast-toggle.is-on {
+  background: var(--mz-text);
+  border-color: var(--mz-text);
+  color: var(--mz-bg);
 }

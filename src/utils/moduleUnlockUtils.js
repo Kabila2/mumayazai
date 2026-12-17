@@ -160,6 +160,24 @@ export const lockReason = (userEmail, sectionId, language = 'en', role = 'studen
     : `Finish ${name} first (${PASS_PERCENT}% or more)`;
 };
 
+/**
+ * How many more items a learner needs in a module to reach the pass mark,
+ * using the same rounding getModulePercent uses (so the number a lesson
+ * shows is the number that actually opens the next lesson). 0 once passed.
+ *
+ *   itemsToPass(14, 28) === 6   // 20/28 = 71%
+ *   itemsToPass(8, 12)  === 1   //  9/12 = 75%
+ */
+export const itemsToPass = (learnedCount, totalCount, passPercent = PASS_PERCENT) => {
+  const total = Number(totalCount) || 0;
+  const learned = Math.max(0, Number(learnedCount) || 0);
+  if (!total || learned >= total) return 0;
+  for (let n = learned; n <= total; n += 1) {
+    if (Math.round((n / total) * 100) >= passPercent) return n - learned;
+  }
+  return Math.max(0, total - learned);
+};
+
 const moduleUnlockUtils = {
   PASS_PERCENT,
   CURRICULUM,
@@ -170,7 +188,8 @@ const moduleUnlockUtils = {
   isSectionUnlocked,
   isTopicUnlocked,
   getNextModule,
-  lockReason
+  lockReason,
+  itemsToPass
 };
 
 export default moduleUnlockUtils;

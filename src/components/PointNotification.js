@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import StarMark from './StarMark';
 import './PointNotification.css';
 import {
   getPendingNotifications,
@@ -74,153 +75,71 @@ const PointNotification = ({ userEmail, language = 'en' }) => {
     };
   }, [userEmail, language]);
 
+  const ar = language === 'ar';
+  // One short fade and rise for every card. No spin, no wiggle, no particles.
+  const enter = {
+    initial: { opacity: 0, y: -8 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0 },
+    transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+  };
+
   return (
-    <div className="point-notifications-container">
-      {/* Regular Point Notifications */}
+    <div className="point-notifications-container" aria-live="polite">
+      {/* Regular point notifications */}
       <AnimatePresence mode="popLayout">
         {notifications.map((notification) => (
-          <motion.div
-            key={notification.id}
-            className="point-notification"
-            initial={{ opacity: 0, x: 100, scale: 0.8 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -100, scale: 0.8 }}
-            transition={{ type: "spring", stiffness: 200, damping: 20 }}
-          >
-            <motion.div
-              className="notification-icon"
-              animate={{
-                rotate: [0, 10, -10, 10, 0],
-                scale: [1, 1.2, 1.2, 1.2, 1]
-              }}
-              transition={{ duration: 0.6, ease: "easeInOut" }}
-            >
-              🪙
-            </motion.div>
-
+          <motion.div key={notification.id} className="point-notification" {...enter}>
+            <span className="notification-icon" aria-hidden="true">
+              <StarMark size={18} />
+            </span>
             <div className="notification-content">
               <div className="notification-points">
-                +{notification.totalPoints} {language === 'ar' ? 'نقاط' : 'Points'}
+                <bdi dir="ltr">+{notification.totalPoints}</bdi> {ar ? 'نقطة' : (notification.totalPoints === 1 ? 'point' : 'points')}
               </div>
-
-              {notification.activities.length === 1 ? (
-                <div className="notification-description">
-                  {notification.activities[0].description}
-                </div>
-              ) : (
-                <div className="notification-description">
-                  {notification.activities.length} {language === 'ar' ? 'أنشطة' : 'Activities'}
-                </div>
-              )}
+              <div className="notification-description">
+                {notification.activities.length === 1
+                  ? notification.activities[0].description
+                  : (ar
+                      ? `${notification.activities.length} أنشطة`
+                      : `${notification.activities.length} activities`)}
+              </div>
             </div>
-
-            <motion.div
-              className="notification-sparkles"
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 0 }}
-              transition={{ duration: 2, ease: "easeOut" }}
-            >
-              ✨
-            </motion.div>
           </motion.div>
         ))}
       </AnimatePresence>
 
-      {/* Milestone Notification */}
+      {/* Milestone */}
       <AnimatePresence>
         {milestoneNotification && (
-          <motion.div
-            className="milestone-notification"
-            initial={{ opacity: 0, scale: 0.5, y: 50 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.5, y: -50 }}
-            transition={{ type: "spring", stiffness: 150, damping: 15 }}
-          >
-            <motion.div
-              className="milestone-icon"
-              animate={{
-                rotate: [0, 360],
-                scale: [1, 1.3, 1]
-              }}
-              transition={{ duration: 1, repeat: 2 }}
-            >
-              🎉
-            </motion.div>
-
+          <motion.div className="milestone-notification" {...enter}>
+            <span className="milestone-icon" aria-hidden="true">
+              <StarMark size={24} />
+            </span>
             <div className="milestone-content">
               <div className="milestone-title">
-                {language === 'ar' ? 'معلم بارز!' : 'Milestone Reached!'}
-              </div>
-              <div className="milestone-points">
-                {milestoneNotification.milestone} {language === 'ar' ? 'نقطة' : 'Points'}
+                {ar
+                  ? `وصلت إلى ${milestoneNotification.milestone} نقطة`
+                  : `You reached ${milestoneNotification.milestone} points`}
               </div>
               <div className="milestone-message">
-                {language === 'ar' ? 'عمل رائع!' : 'Amazing Progress!'}
+                {ar ? 'كل نشاط تكمله يضيف إليها' : 'Every activity you finish adds to it'}
               </div>
-            </div>
-
-            <div className="milestone-confetti">
-              {[...Array(20)].map((_, i) => (
-                <motion.div
-                  key={i}
-                  className="confetti-piece"
-                  initial={{
-                    x: 0,
-                    y: 0,
-                    opacity: 1,
-                    scale: 1,
-                    rotate: 0
-                  }}
-                  animate={{
-                    x: Math.random() * 200 - 100,
-                    y: Math.random() * 200 - 100,
-                    opacity: 0,
-                    scale: 0,
-                    rotate: Math.random() * 720 - 360
-                  }}
-                  transition={{
-                    duration: 1.5,
-                    delay: i * 0.05,
-                    ease: "easeOut"
-                  }}
-                  style={{
-                    background: `hsl(${Math.random() * 360}, 70%, 60%)`
-                  }}
-                />
-              ))}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Threshold Notification */}
+      {/* Threshold */}
       <AnimatePresence>
         {thresholdNotification && (
-          <motion.div
-            className="threshold-notification"
-            initial={{ opacity: 0, y: -50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -50 }}
-            transition={{ type: "spring", stiffness: 200, damping: 20 }}
-          >
-            <motion.div
-              className="threshold-icon"
-              animate={{
-                scale: [1, 1.2, 1],
-                rotate: [0, 15, -15, 0]
-              }}
-              transition={{ duration: 0.6, repeat: 2 }}
-            >
-              ⭐
-            </motion.div>
-
+          <motion.div className="threshold-notification" {...enter}>
+            <span className="threshold-icon" aria-hidden="true">
+              <StarMark size={18} />
+            </span>
             <div className="threshold-content">
-              <div className="threshold-text">
-                {language === 'ar' ? 'مجموع نقاطك' : 'Total Points'}
-              </div>
-              <div className="threshold-points">
-                {thresholdNotification.totalPoints}
-              </div>
+              <div className="threshold-text">{ar ? 'مجموع نقاطك' : 'Total points'}</div>
+              <div className="threshold-points">{thresholdNotification.totalPoints}</div>
             </div>
           </motion.div>
         )}

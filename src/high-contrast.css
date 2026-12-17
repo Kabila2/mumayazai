@@ -242,20 +242,22 @@
   opacity: 1 !important;
 }
 
-/* Buttons: black inside a white border, inverting on hover. Deliberately not
+/* Buttons: black inside a white border, inverting on hover. Buttons with an
+   inline background are colour swatches (the colour IS the content), so they
+   keep it, as in the STRIP rule above. Deliberately not
    [class*="button"] — that also matches wrappers like .action-buttons and
    would box in the whole group. */
-:root.high-contrast button,
-:root.high-contrast [role="button"],
-:root.high-contrast [class*="btn"] {
+:root.high-contrast button:not(:where([style*="background"])),
+:root.high-contrast [role="button"]:not(:where([style*="background"])),
+:root.high-contrast [class*="btn"]:not(:where([style*="background"])) {
   background: #000000 !important;
   color: #ffffff !important;
   border: 2px solid #ffffff !important;
 }
 
-:root.high-contrast button:hover,
-:root.high-contrast [role="button"]:hover,
-:root.high-contrast [class*="btn"]:hover,
+:root.high-contrast button:not(:where([style*="background"])):hover,
+:root.high-contrast [role="button"]:not(:where([style*="background"])):hover,
+:root.high-contrast [class*="btn"]:not(:where([style*="background"])):hover,
 :root.high-contrast button:hover *,
 :root.high-contrast [role="button"]:hover *,
 :root.high-contrast [class*="btn"]:hover * {

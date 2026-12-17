@@ -15,7 +15,8 @@ import {
   isTopicUnlocked,
   getNextModule,
   isModuleComplete,
-  lockReason
+  lockReason,
+  itemsToPass
 } from './moduleUnlockUtils';
 import { syncModuleLearned } from './progressUtils';
 
@@ -207,5 +208,29 @@ describe('lockReason names the real blocker', () => {
     expect(reason).toContain('Colors');
     expect(reason).not.toContain('Alphabet');
     expect(reason).not.toContain('Words');
+  });
+});
+
+describe('itemsToPass', () => {
+  it('counts what is left to the pass mark with the unlock rounding', () => {
+    expect(itemsToPass(0, 28)).toBe(20);   // 20/28 = 71%
+    expect(itemsToPass(19, 28)).toBe(1);   // 19/28 = 68%
+    expect(itemsToPass(20, 28)).toBe(0);
+    expect(itemsToPass(8, 12)).toBe(1);    // 9/12 = 75%
+    expect(itemsToPass(11, 16)).toBe(1);   // 11/16 = 69%, 12/16 = 75%
+  });
+
+  it('agrees with the unlock check at the boundary', () => {
+    const needed = itemsToPass(0, 28);
+    setProgress('alphabet', needed - 1, 28);
+    giveBadge('alphabet_intermediate');
+    expect(isSectionUnlocked(LEARNER, 'colors')).toBe(false);
+    setProgress('alphabet', needed, 28);
+    expect(isSectionUnlocked(LEARNER, 'colors')).toBe(true);
+  });
+
+  it('is 0 for an empty or finished module and never negative', () => {
+    expect(itemsToPass(0, 0)).toBe(0);
+    expect(itemsToPass(30, 28)).toBe(0);
   });
 });

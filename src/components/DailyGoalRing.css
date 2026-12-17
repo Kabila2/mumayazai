@@ -1,16 +1,19 @@
 /* ============================================================================
-   DAILY GOAL RING — "3 of 5 things today", on the home page hero.
-   Scoped under .daily-goal; token-driven so dark/high-contrast flow through.
+   DAILY GOAL RING: "3 of 5 things today", the home page's moment.
+   The ring is split into one segment per activity. Segments not done yet are
+   a faint ink; each one the learner earns turns star gold. Scoped under
+   .daily-goal and token-driven, so dark and high contrast flow through.
    ============================================================================ */
 
 .daily-goal {
   display: inline-flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 18px 12px 12px;
+  gap: 20px;
+  padding: 16px 24px 16px 16px;
+  padding-inline: 16px 24px;
   background: var(--mz-surface);
   border: 1px solid var(--mz-border);
-  border-radius: 20px;
+  border-radius: var(--mz-radius-lg);
   box-shadow: var(--mz-shadow-sm);
   text-align: start;
 }
@@ -22,74 +25,111 @@
   box-shadow: none;
 }
 
-.daily-goal-ring {
+.daily-goal .daily-goal-dial {
+  position: relative;
   flex-shrink: 0;
-  overflow: visible;
+  width: 96px;
+  height: 96px;
 }
 
-.daily-goal.is-compact .daily-goal-ring {
+.daily-goal.is-compact .daily-goal-dial {
   width: 56px;
   height: 56px;
 }
 
+.daily-goal .daily-goal-ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
 /* Named *-track / *-fill so high-contrast.css's progress rules pick them up. */
-.daily-goal-track {
-  stroke: var(--mz-surface-3);
+.daily-goal .daily-goal-track {
+  stroke: color-mix(in srgb, var(--mz-accent) 12%, var(--mz-surface-3));
 }
 
-.daily-goal-fill {
-  stroke: var(--mz-accent);
+.daily-goal .daily-goal-fill {
+  stroke: var(--mz-star);
+  transition: stroke var(--mz-slow) var(--mz-ease);
 }
 
-.daily-goal.is-reached .daily-goal-fill {
-  stroke: var(--mz-success);
+.daily-goal .daily-goal-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
 }
 
-.daily-goal-count {
-  fill: var(--mz-text);
-  font-size: 1.15rem;
-  font-weight: 800;
+.daily-goal .daily-goal-count {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--mz-text);
   font-variant-numeric: tabular-nums;
 }
 
 .daily-goal.is-compact .daily-goal-count {
-  font-size: 1rem;
+  font-size: 1.125rem;
 }
 
-.daily-goal.is-reached .daily-goal-count {
-  fill: var(--mz-success);
-  font-size: 1.6rem;
+.daily-goal .daily-goal-of {
+  font-size: 0.75rem;
+  color: var(--mz-text-3);
+  font-variant-numeric: tabular-nums;
 }
 
-.daily-goal-text {
+.daily-goal .daily-goal-star {
+  color: var(--mz-star);
+}
+
+.daily-goal .daily-goal-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 
-.daily-goal-title {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mz-text-3);
+.daily-goal .daily-goal-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-text-2);
 }
 
-.daily-goal-label {
-  font-size: 1.05rem;
-  font-weight: 800;
+.daily-goal .daily-goal-label {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .daily-goal.is-reached .daily-goal-label {
-  color: var(--mz-success);
+  color: var(--mz-star-text);
 }
 
-.daily-goal-hint {
-  font-size: 0.8rem;
-  font-weight: 500;
+.daily-goal .daily-goal-hint {
+  font-size: 0.875rem;
   color: var(--mz-text-2);
-  line-height: 1.4;
-  max-width: 26ch;
+  line-height: 1.45;
+  max-width: 28ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-goal .daily-goal-fill {
+    transition: none;
+  }
+}
+
+/* High contrast: the waiting segments as a plain grey that reads on black
+   (the accent-tinted track all but vanished), and the card keeps an edge
+   like the Continue card beside it. */
+:root.high-contrast .daily-goal .daily-goal-track {
+  stroke: #8a8a8a;
+}
+:root.high-contrast .daily-goal:not(.is-compact) {
+  border: 2px solid #ffffff;
 }

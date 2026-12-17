@@ -1,542 +1,453 @@
-/* Memory Game - Professional & Accessible Design */
+/* ============================================================================
+   MEMORY GAME
+   The pictures and words on the cards are the content; everything around them
+   is quiet. Scoped under .memory-game-container: .card-front, .stat-item,
+   .game-board and friends are generic names other sheets also use.
+   ============================================================================ */
 
 .memory-game-container {
-  position: relative;
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-6);
-  background: var(--bg-gradient);
-  overflow-y: auto;
-  overflow-x: hidden;
-  font-family: var(--font-family);
-  /* Hide scrollbar but keep functionality */
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  color: var(--mz-text);
 }
 
-/* RTL support for Arabic */
-.memory-game-container[dir="rtl"] {
-  font-family: 'OpenDyslexic', 'Cairo', sans-serif;
+/* ------------------------------------------------------------------ header */
+.memory-game-container .memory-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 16px 24px;
+  margin-bottom: 24px;
 }
 
-.memory-game-container[dir="rtl"] .card-word {
-  font-size: 1.3rem;
+.memory-game-container .memory-title {
+  margin: 0 0 4px;
+  font-size: 1.75rem;
   font-weight: 600;
+  line-height: 1.25;
+  color: var(--mz-text);
 }
 
-.memory-game-container::-webkit-scrollbar {
-  display: none;
-}
-
-/* Header */
-.memory-header {
-  width: 100%;
-  max-width: 1200px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--radius-xl);
-  padding: var(--space-6);
-  box-shadow: var(--mz-shadow-md);
-}
-
-.memory-title {
+.memory-game-container .memory-subtitle {
   margin: 0;
-  font-size: var(--font-size-2xl);
-  font-weight: 700;
-  color: var(--gray-800);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  text-align: center;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
 }
 
-.memory-game-container .title-icon {
-  font-size: 2rem;
+.memory-game-container .memory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
-.game-stats {
-  display: flex;
-  gap: var(--space-6);
-  align-items: center;
-}
-
-.stat-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  background: var(--mz-surface-2);
+/* Difficulty: one segmented control. */
+.memory-game-container .difficulty-selector {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
   border: 1px solid var(--mz-border);
-  border-radius: var(--radius-lg);
+  border-radius: 12px;
+  background: var(--mz-surface-2);
+}
+
+.memory-game-container .difficulty-selector .difficulty-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mz-text-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease), color var(--mz-fast) var(--mz-ease);
+}
+.memory-game-container .difficulty-selector .difficulty-btn:hover {
+  color: var(--mz-text);
+}
+.memory-game-container .difficulty-selector .difficulty-btn.active {
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  box-shadow: var(--mz-shadow-sm), inset 0 0 0 1px var(--mz-border);
+}
+
+.memory-game-container .memory-controls .reset-btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease);
+}
+.memory-game-container .memory-controls .reset-btn:hover {
+  background: var(--mz-surface-3);
+}
+
+/* Stats: quiet text, not cards. */
+.memory-game-container .game-stats {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+.memory-game-container .memory-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.memory-game-container .memory-stat dt {
+  font-size: 0.875rem;
+  color: var(--mz-text-3);
+}
+.memory-game-container .memory-stat dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------------- win */
+/* The end of a game: what happened, the words met, one next step. */
+.memory-game-container .memory-win {
+  margin-bottom: 16px;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--mz-success) 35%, var(--mz-border));
+  border-radius: 16px;
+  background: var(--mz-success-soft);
+}
+.memory-game-container .memory-win:focus {
+  outline: none;
+}
+.memory-game-container .memory-win:focus-visible {
+  outline: 3px solid var(--mz-ring);
+  outline-offset: 2px;
+}
+.memory-game-container .memory-win-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.memory-game-container .win-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+.memory-game-container .win-message {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--mz-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.memory-game-container .win-perfect {
+  color: var(--mz-star-text);
+  font-weight: 500;
+}
+.memory-game-container .win-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--mz-star-text);
+  font-variant-numeric: tabular-nums;
+}
+.memory-game-container .win-words-title {
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--mz-text-2);
+}
+.memory-game-container .win-words {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.memory-game-container .win-word {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-auto-rows: auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mz-surface);
+}
+.memory-game-container .win-word-emoji {
+  grid-row: 1 / 4;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.memory-game-container .win-word-arabic {
+  font-size: 1.375rem;
+  line-height: 1.35;
+  text-align: start;
+  color: var(--mz-text);
+}
+.memory-game-container .win-word-phonetic {
+  font-size: 0.8125rem;
+  color: var(--mz-text-2);
+}
+.memory-game-container .win-word-english {
+  font-size: 0.8125rem;
+  color: var(--mz-text-3);
+}
+.memory-game-container .win-next {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--mz-text);
+}
+.memory-game-container .win-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.memory-game-container .win-actions .play-again-btn,
+.memory-game-container .win-actions .win-secondary-btn {
+  min-height: 48px;
+  padding: 0 18px;
+  gap: 8px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease);
+}
+.memory-game-container .win-actions .win-secondary-btn:hover {
+  background: var(--mz-surface-2);
+}
+.memory-game-container .win-actions .play-again-btn {
+  border-color: var(--mz-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+.memory-game-container .win-actions .play-again-btn:hover {
+  background: var(--mz-accent-hover);
+}
+
+/* Back to Test Yourself. */
+div.memory-game-container button.memory-back {
+  min-height: 44px;
+  margin-bottom: 16px;
+  padding: 0 12px;
+  gap: 6px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+div.memory-game-container button.memory-back:hover {
+  background: var(--mz-surface-3);
+}
+
+.memory-game-container .earned-star {
+  flex-shrink: 0;
+  color: var(--mz-star);
+}
+
+/* ------------------------------------------------------------------ board */
+.memory-game-container .game-board {
+  display: grid;
+  grid-template-columns: repeat(var(--memory-cols, 6), minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--mz-border);
+  border-radius: 20px;
+  background: var(--mz-surface);
   box-shadow: var(--mz-shadow-sm);
 }
 
-.memory-game-container .stat-label {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--gray-600);
-}
-
-.memory-game-container .stat-value {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-  color: var(--primary);
-}
-
-/* Difficulty Selector */
-.difficulty-selector {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-}
-
-.difficulty-label {
-  font-size: var(--font-size-base);
-  font-weight: 600;
-  color: var(--gray-700);
-}
-
-.difficulty-buttons {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.difficulty-btn {
-  padding: var(--space-2) var(--space-4);
-  background: var(--mz-surface-2);
-  border: 2px solid var(--mz-border);
-  border-radius: var(--radius-lg);
-  color: var(--mz-text-2);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  font-family: var(--font-family);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  min-height: var(--mobile-button-height);
-  min-width: 90px;
-}
-
-.difficulty-btn:hover {
-  background: var(--mz-surface);
-  border-color: var(--mz-accent);
-  color: var(--mz-text);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.difficulty-btn.active {
-  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-  border-color: var(--primary);
-  color: white;
-  box-shadow: var(--shadow-md);
-}
-
-.difficulty-btn:active {
-  transform: translateY(0);
-}
-
-.memory-game-container .reset-btn {
-  padding: var(--space-3) var(--space-6);
-  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-  border: none;
-  border-radius: var(--radius-lg);
-  color: white;
-  font-size: var(--font-size-base);
-  font-weight: 600;
-  font-family: var(--font-family);
-  cursor: pointer;
-  transition: var(--transition);
-  box-shadow: var(--shadow-md);
-  min-height: var(--mobile-button-height);
-}
-
-.memory-game-container .reset-btn:hover {
-  background: linear-gradient(135deg, var(--primary-hover), var(--primary));
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-}
-
-.memory-game-container .reset-btn:active {
-  transform: translateY(0);
-}
-
-/* Game Board */
-.game-board {
-  width: 100%;
-  max-width: 1200px;
-  display: grid;
-  grid-template-columns: repeat(var(--memory-cols, 6), minmax(0, 1fr));
-  gap: var(--space-4);
-  padding: var(--space-4);
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--mz-shadow-md);
-}
-
-/* Memory Cards */
-.memory-card {
+.memory-game-container .memory-card {
   aspect-ratio: 1;
   cursor: pointer;
   perspective: 1000px;
-  transition: transform 0.2s ease;
+  border-radius: 12px;
 }
-
-.memory-card:hover {
-  transform: scale(1.05);
+.memory-game-container .memory-card:focus-visible {
+  outline: 3px solid var(--mz-ring);
+  outline-offset: 2px;
 }
-
-.memory-card.matched {
+.memory-game-container .memory-card.matched {
   cursor: default;
-  opacity: 0.6;
 }
 
-.memory-card.matched:hover {
-  transform: none;
-}
-
-.card-inner {
+/* The flip stays: it is what the game is. Short, one curve, no bounce. */
+.memory-game-container .card-inner {
   position: relative;
   width: 100%;
   height: 100%;
-  text-align: center;
-  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform var(--mz-slow) var(--mz-ease);
   transform-style: preserve-3d;
 }
-
-.memory-card.flipped .card-inner,
-.memory-card.matched .card-inner {
+.memory-game-container .memory-card.flipped .card-inner,
+.memory-game-container .memory-card.matched .card-inner {
   transform: rotateY(180deg);
 }
 
-.card-front,
-.card-back {
+.memory-game-container .card-front,
+.memory-game-container .card-back {
   position: absolute;
-  width: 100%;
-  height: 100%;
-  backface-visibility: hidden;
+  inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  font-weight: 700;
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  gap: 2px;
+  padding: 8px;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  text-align: center;
 }
 
-.card-front {
-  background: linear-gradient(135deg, var(--pastel-purple), var(--pastel-pink));
+/* Face down: the paper of the exercise book, a quiet mark in the middle. */
+.memory-game-container .card-front {
+  border: 1px solid var(--mz-border-strong);
+  background: var(--mz-surface-2);
+  transition: border-color var(--mz-fast) var(--mz-ease), background-color var(--mz-fast) var(--mz-ease);
+}
+.memory-game-container .memory-card:hover .card-front {
+  border-color: var(--mz-accent);
+  background: var(--mz-accent-soft);
+}
+.memory-game-container .card-question {
+  font-size: 1.75rem;
+  font-weight: 500;
+  color: var(--mz-text-3);
 }
 
-.card-question {
-  font-size: 3rem;
-  color: var(--gray-700);
-  font-weight: 900;
-}
-
-.card-back {
+/* Face up: plain card, the picture or word does the work. */
+.memory-game-container .card-back {
   transform: rotateY(180deg);
+  border: 1px solid var(--mz-border-strong);
+  background: var(--mz-surface);
+}
+.memory-game-container .memory-card.matched .card-back {
+  border-color: var(--mz-success);
+  background: var(--mz-success-soft);
 }
 
-.picture-card .card-back {
-  background: linear-gradient(135deg, var(--pastel-blue), var(--pastel-green));
-}
-
-.word-card .card-back {
-  background: linear-gradient(135deg, var(--pastel-yellow), var(--pastel-orange));
-}
-
-.card-emoji {
-  font-size: 4rem;
+.memory-game-container .card-emoji {
+  font-size: 3.5rem;
   line-height: 1;
 }
 
-.card-word {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--gray-800);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.memory-game-container .card-word {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--mz-text);
+  word-break: break-word;
 }
-
-/* Matched animation */
-.memory-card.matched .card-inner {
-  animation: matchPulse 0.6s ease;
-}
-
-@keyframes matchPulse {
-  0%, 100% {
-    transform: rotateY(180deg) scale(1);
-  }
-  50% {
-    transform: rotateY(180deg) scale(1.1);
-  }
-}
-
-/* Win Modal */
-.win-modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(10px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.win-content {
-  background: linear-gradient(135deg, var(--pastel-purple), var(--pastel-pink));
-  padding: var(--space-8);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
-  text-align: center;
-  max-width: 90vw;
-  animation: scaleIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-}
-
-@keyframes scaleIn {
-  from {
-    transform: scale(0.5);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.win-title {
-  margin: 0 0 var(--space-4) 0;
-  font-size: var(--font-size-2xl);
-  font-weight: 700;
-  color: var(--gray-800);
-}
-
-.win-message {
-  margin: 0 0 var(--space-6) 0;
-  font-size: var(--font-size-lg);
-  color: var(--gray-700);
-  font-weight: 600;
-}
-
-.memory-game-container .play-again-btn {
-  padding: var(--space-4) var(--space-8);
-  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-  border: none;
-  border-radius: var(--radius-lg);
-  color: white;
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-  font-family: var(--font-family);
-  cursor: pointer;
-  transition: var(--transition);
-  box-shadow: var(--shadow-lg);
-  min-height: var(--mobile-button-height);
-}
-
-.memory-game-container .play-again-btn:hover {
-  background: linear-gradient(135deg, var(--primary-hover), var(--primary));
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: var(--shadow-xl);
-}
-
-.memory-game-container .play-again-btn:active {
-  transform: translateY(0) scale(1);
-}
-
-/* Responsive Design */
-@media (max-width: 768px) {
-  .game-board {
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-3);
-  }
-
-  .card-emoji {
-    font-size: 2.5rem;
-  }
-
-  .card-word {
-    font-size: 1rem;
-  }
-
-  .card-question {
-    font-size: 2rem;
-  }
-
-  .game-stats {
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .difficulty-buttons {
-    gap: var(--space-2);
-  }
-
-  .difficulty-btn {
-    min-width: 70px;
-    font-size: 0.75rem;
-    padding: var(--space-2) var(--space-3);
-  }
-}
-
-@media (max-width: 480px) {
-  .memory-header {
-    padding: var(--space-4);
-  }
-
-  .memory-title {
-    font-size: var(--font-size-xl);
-  }
-
-  .game-board {
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-2);
-    padding: var(--space-3);
-  }
-
-  .card-emoji {
-    font-size: 2rem;
-  }
-
-  .card-word {
-    font-size: 0.875rem;
-  }
-
-  .win-content {
-    padding: var(--space-6);
-  }
-
-  .win-title {
-    font-size: var(--font-size-xl);
-  }
-
-  .win-message {
-    font-size: var(--font-size-base);
-  }
-}
-
-/* Dyslexia Support */
-.dyslexia-friendly .memory-card {
-  font-weight: 700 !important;
-}
-
-.dyslexia-friendly .card-word {
-  letter-spacing: 0.12em !important;
-  word-spacing: 0.16em !important;
-}
-
-/* High Contrast Mode */
-.high-contrast .card-front {
-  background: rgba(0, 0, 0, 0.8);
-  border: 2px solid #ffffff;
-}
-
-.high-contrast .card-question {
-  color: #ffffff;
-}
-
-.high-contrast .picture-card .card-back {
-  background: rgba(0, 102, 204, 0.8);
-  border: 2px solid #ffffff;
-}
-
-.high-contrast .word-card .card-back {
-  background: rgba(255, 153, 0, 0.8);
-  border: 2px solid #ffffff;
-}
-
-.high-contrast .card-word {
-  color: #ffffff;
-}
-
-/* Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-  .memory-card:hover {
-    transform: none;
-  }
-
-  .card-inner {
-    transition-duration: 0.01ms !important;
-  }
-
-  .memory-card.matched .card-inner {
-    animation: none;
-  }
-
-  .win-modal {
-    animation: none;
-  }
-
-  .win-content {
-    animation: none;
-  }
-
-  .difficulty-btn:hover,
-  .memory-game-container .reset-btn:hover,
-  .memory-game-container .play-again-btn:hover {
-    transform: none;
-  }
-}
-
-/* Focus Styles for Accessibility */
-.memory-card:focus-visible,
-.difficulty-btn:focus-visible,
-.memory-game-container .reset-btn:focus-visible,
-.memory-game-container .play-again-btn:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 2px;
-}
-
-/* ----------------------------------------------------------------------------
-   PHONETIC SPELLING ON WORD CARDS (added in this pass)
-   Matching a picture to a script you cannot read is shape-matching; the
-   phonetic line is what makes it reading. The card face is a fixed-size flip
-   target, so the two lines are stacked and centred rather than left to wrap.
-   ---------------------------------------------------------------------------- */
-.memory-game-container .card-back {
-  flex-direction: column;
-  gap: 2px;
+.memory-game-container .card-word.mz-arabic-display {
+  font-size: 1.75rem;
+  line-height: 1.4;
 }
 
 .memory-game-container .card-phonetic {
-  font-size: 0.72rem;
-  font-style: italic;
-  font-weight: 600;
-  line-height: 1.2;
-  opacity: 0.85;
-  /* Never let a long transliteration push the Arabic word off the card. */
   max-width: 100%;
   overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--mz-text-2);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-:root.high-contrast .memory-game-container .card-phonetic {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  opacity: 1 !important;
+.memory-game-container .card-check {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: inline-flex;
+  color: var(--mz-success);
+}
+
+/* ------------------------------------------------------------- responsive */
+@media (max-width: 768px) {
+  .memory-game-container {
+    padding: 24px 16px 48px;
+  }
+  .memory-game-container .memory-top {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  .memory-game-container .memory-controls {
+    justify-content: flex-start;
+  }
+  .memory-game-container .game-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+    border-radius: 16px;
+  }
+  .memory-game-container .card-emoji {
+    font-size: 2.25rem;
+  }
+  .memory-game-container .card-word {
+    font-size: 0.9375rem;
+  }
+  .memory-game-container .card-word.mz-arabic-display {
+    font-size: 1.25rem;
+  }
+  .memory-game-container .card-phonetic {
+    font-size: 0.6875rem;
+  }
+  .memory-game-container .card-question {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .memory-game-container .difficulty-selector .difficulty-btn {
+    padding: 0 10px;
+  }
+}
+
+/* --------------------------------------------------------------- dyslexia */
+.dyslexia-friendly .memory-game-container .card-word:not(.mz-arabic-display) {
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+
+/* ---------------------------------------------------------- high contrast */
+.high-contrast .memory-game-container .card-front,
+.high-contrast .memory-game-container .card-back {
+  background: #000;
+  border: 2px solid #fff;
+}
+.high-contrast .memory-game-container .card-question,
+.high-contrast .memory-game-container .card-word,
+.high-contrast .memory-game-container .card-phonetic {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+/* --------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .memory-game-container .card-inner {
+    transition-duration: 0.01ms !important;
+  }
 }

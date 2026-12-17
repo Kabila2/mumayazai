@@ -1,390 +1,507 @@
 /* ============================================================================
-   SENTENCE BUILDER — aligned to the unified --mz-* design system
+   SENTENCE BUILDER
+   The meaning, how it sounds, and Arabic word tiles to put in order. One
+   sentence at a time, a calm right/wrong state, no shaking. Scoped under
+   .sentence-builder (the letter builder uses the same class names).
    ============================================================================ */
 
 .sentence-builder {
-  padding: 2.5rem 2rem 4rem;
-  max-width: 1100px;
+  width: 100%;
+  max-width: 760px;
   margin: 0 auto;
-  min-height: calc(100vh - 140px);
+  padding: 40px 24px 64px;
+  color: var(--mz-text);
 }
 
-.builder-header {
-  text-align: center;
-  margin-bottom: 2rem;
+/* ------------------------------------------------------------------ header */
+.sentence-builder .builder-header {
+  margin-bottom: 24px;
+  text-align: start;
 }
-
-.builder-title {
-  font-size: clamp(1.8rem, 3vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  background: var(--mz-accent-grad);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin-bottom: 0.5rem;
-}
-
-.builder-subtitle {
-  font-size: 1.15rem;
-  color: var(--mz-text-2);
-  font-weight: 500;
-}
-
-/* Progress */
-.builder-progress {
-  background: var(--mz-surface-2);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-lg);
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-  box-shadow: var(--mz-shadow-sm);
-}
-
-.progress-info {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-}
-
-.sentence-builder .progress-label {
-  font-size: 1.05rem;
+.sentence-builder .builder-title {
+  margin: 0 0 4px;
+  font-size: 1.75rem;
   font-weight: 600;
+  line-height: 1.25;
+  color: var(--mz-text);
+}
+.sentence-builder .builder-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
   color: var(--mz-text-2);
 }
 
-.progress-count {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--mz-accent-text);
+/* ---------------------------------------------------------------- progress */
+.sentence-builder .builder-steps {
+  margin-bottom: 16px;
 }
-
+.sentence-builder .progress-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.sentence-builder .progress-label {
+  font-weight: 500;
+  color: var(--mz-text-2);
+}
+.sentence-builder .completed-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--mz-star-text);
+}
 .sentence-builder .progress-bar-container {
-  height: 10px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--mz-surface-3);
-  border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 1rem;
 }
-
 .sentence-builder .progress-bar-fill {
   height: 100%;
-  transition: width 0.3s ease;
-  border-radius: 999px;
-  background: var(--mz-accent-grad);
+  border-radius: 2px;
+  background: var(--mz-accent);
+  transition: width var(--mz-slow) var(--mz-ease);
 }
 
-.completed-count {
-  text-align: center;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--mz-success);
-}
-
-.category-badge-builder {
-  display: inline-block;
-  padding: 0.7rem 1.4rem;
-  border-radius: var(--mz-radius-md);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.1rem;
-  margin-bottom: 2rem;
-  box-shadow: var(--mz-shadow-sm);
-}
-
-/* Target Sentence */
-.target-sentence {
-  background: var(--mz-surface);
+/* -------------------------------------------------------------------- card */
+.sentence-builder .builder-card {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
   border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-lg);
-  padding: 2rem;
-  margin-bottom: 2rem;
-  box-shadow: var(--mz-shadow-sm);
-  text-align: center;
-}
-
-.target-label {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--mz-text-2);
-  margin-bottom: 1rem;
-}
-
-.target-english {
-  font-size: 1.85rem;
-  font-weight: 600;
-  color: var(--mz-accent-text);
-}
-
-/* Building Area */
-.building-area,
-.available-words-area {
-  margin-bottom: 2rem;
-}
-
-.area-label {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--mz-text);
-  margin-bottom: 1rem;
-  text-align: center;
-}
-
-.selected-words-container {
-  min-height: 120px;
+  border-radius: 20px;
   background: var(--mz-surface);
-  border: 2px dashed var(--mz-border-strong);
-  border-radius: var(--mz-radius-lg);
-  padding: 1.5rem;
+  box-shadow: var(--mz-shadow-sm);
+}
+.sentence-builder .builder-card-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
   align-items: center;
-  justify-content: center;
-  transition: border-color 0.3s ease, background 0.3s ease;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.selected-words-container.correct {
-  border-color: var(--mz-success);
-  background: var(--mz-success-soft);
-  animation: builderSuccessPulse 0.5s ease;
-}
-
-@keyframes builderSuccessPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.02); }
-}
-
-.placeholder-text {
-  color: var(--mz-text-3);
-  font-size: 1.2rem;
-  font-style: italic;
+.sentence-builder .category-badge-builder {
+  --tile-accent: var(--mz-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tile-accent) 12%, var(--mz-surface));
+  color: color-mix(in srgb, var(--tile-accent) 70%, var(--mz-text));
+  font-size: 0.875rem;
   font-weight: 500;
 }
+.sentence-builder .completed-this-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+.sentence-builder .completed-this-word svg {
+  color: var(--mz-success);
+}
 
-.available-words-container {
+/* ------------------------------------------------------------------ labels */
+.sentence-builder .area-label {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-text-3);
+  text-align: center;
+}
+
+/* The building strip: a well on the paper where the answer goes. */
+.sentence-builder .selected-letters-container,
+.sentence-builder .selected-words-container {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  align-items: center;
   justify-content: center;
-  padding: 1.5rem;
-  background: var(--mz-surface-2);
+  gap: 8px;
+  min-height: 80px;
+  padding: 8px;
   border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-lg);
+  border-radius: 16px;
+  background: var(--mz-surface-3);
+  transition: border-color var(--mz-fast) var(--mz-ease), background-color var(--mz-fast) var(--mz-ease);
+}
+.sentence-builder .selected-letters-container.correct,
+.sentence-builder .selected-words-container.correct {
+  border-color: var(--mz-success);
+  background: var(--mz-success-soft);
+}
+.sentence-builder .selected-letters-container.wrong,
+.sentence-builder .selected-words-container.wrong {
+  border-color: var(--mz-danger);
+}
+.sentence-builder .placeholder-text {
+  font-size: 0.9375rem;
+  color: var(--mz-text-3);
 }
 
-/* Word Chips (available chip background set inline = category color) */
-.word-chip {
-  padding: 1rem 2rem;
-  border-radius: var(--mz-radius-md);
-  font-size: 1.9rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-  box-shadow: var(--mz-shadow-sm);
-  font-family: 'Amiri', 'Traditional Arabic', serif;
-  user-select: none;
+.sentence-builder .available-letters-container,
+.sentence-builder .available-words-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 64px;
 }
 
-.word-chip.available {
-  color: #fff;
-  border: 2px solid transparent;
-}
-
-.word-chip.selected {
+/* --------------------------------------------------------------- the chips */
+/* The Arabic being taught: reading face, big, plain tiles. */
+.sentence-builder .letter-chip,
+.sentence-builder .sentence-chip {
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0 12px;
+  border: 1px solid var(--mz-border-strong);
+  border-radius: 10px;
   background: var(--mz-surface);
-  border: 2px solid var(--mz-accent);
+  color: var(--mz-text);
+  font-size: 1.875rem;
+  line-height: 1;
+  box-shadow: var(--mz-shadow-sm);
+  transition: background-color var(--mz-fast) var(--mz-ease), border-color var(--mz-fast) var(--mz-ease);
+}
+.sentence-builder .sentence-chip {
+  padding: 0 16px;
+  font-size: 1.75rem;
+  line-height: 1.4;
+}
+.sentence-builder .available-letters-container .letter-chip:hover,
+.sentence-builder .available-words-container .sentence-chip:hover,
+.sentence-builder .selected-letters-container .letter-chip:hover:not(:disabled),
+.sentence-builder .selected-words-container .sentence-chip:hover:not(:disabled) {
+  border-color: var(--mz-accent);
+  background: var(--mz-accent-soft);
+}
+.sentence-builder .selected-letters-container .letter-chip,
+.sentence-builder .selected-words-container .sentence-chip {
+  border-color: var(--mz-accent);
+  background: var(--mz-surface);
+  box-shadow: none;
+}
+.sentence-builder .selected-letters-container .letter-chip:disabled,
+.sentence-builder .selected-words-container .sentence-chip:disabled {
+  opacity: 1;
+  border-color: var(--mz-success);
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- feedback */
+.sentence-builder .builder-feedback {
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+.sentence-builder .builder-feedback-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 500;
   color: var(--mz-text);
 }
-
-.word-chip:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--mz-shadow-md);
+.sentence-builder .builder-feedback-msg.correct {
+  background: var(--mz-success-soft);
+}
+.sentence-builder .builder-feedback-msg.correct svg {
+  color: var(--mz-success);
+}
+.sentence-builder .builder-feedback-msg.wrong {
+  background: var(--mz-danger-soft);
+}
+.sentence-builder .builder-feedback-msg.wrong svg {
+  color: var(--mz-danger);
+}
+.sentence-builder .feedback-arabic {
+  font-size: 1.25rem;
+  line-height: 1.4;
 }
 
-/* Action Buttons */
-.builder-actions {
+/* ----------------------------------------------------------------- actions */
+.sentence-builder .builder-actions {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
   justify-content: center;
-  margin-bottom: 2rem;
+  gap: 12px;
 }
-
-.sentence-builder .action-btn {
-  padding: 0.95rem 2.25rem;
-  border: none;
-  border-radius: var(--mz-radius-md);
-  font-size: 1.2rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-  color: #fff;
-  box-shadow: var(--mz-shadow-sm);
+.sentence-builder .builder-actions .action-btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease);
 }
-
-.sentence-builder .reset-btn {
-  background: var(--mz-warning);
+.sentence-builder .builder-actions .action-btn:hover:not(:disabled) {
+  background: var(--mz-surface-3);
 }
-
-.check-btn {
-  background: var(--mz-success);
-}
-
-.sentence-builder .action-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none !important;
-}
-
-.sentence-builder .action-btn:hover:not(:disabled) {
-  transform: translateY(-3px);
-  box-shadow: var(--mz-shadow-md);
-}
-
-/* Navigation */
-.builder-navigation {
-  display: flex;
-  justify-content: space-between;
-  gap: 1.25rem;
-}
-
-.nav-btn-builder {
-  flex: 1;
-  padding: 1.1rem 2rem;
-  border: 2px solid var(--mz-accent);
-  border-radius: var(--mz-radius-md);
-  background: var(--mz-surface);
-  color: var(--mz-accent-text);
-  font-size: 1.1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
-}
-
-.nav-btn-builder:hover:not(:disabled) {
+.sentence-builder .builder-actions .check-btn {
+  border-color: var(--mz-accent);
   background: var(--mz-accent);
   color: var(--mz-accent-contrast);
-  transform: translateY(-2px);
-  box-shadow: var(--mz-shadow-accent);
+}
+.sentence-builder .builder-actions .check-btn:hover:not(:disabled) {
+  background: var(--mz-accent-hover);
+}
+.sentence-builder .builder-actions .check-btn:disabled {
+  border-color: var(--mz-border);
+  background: var(--mz-surface-3);
+  color: var(--mz-text-3);
+  opacity: 1;
+}
+.sentence-builder .check-points {
+  font-size: 0.875rem;
+  font-weight: 500;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
 }
 
-.nav-btn-builder:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Celebration */
-.celebration-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--mz-scrim);
+/* -------------------------------------------------------------- navigation */
+.sentence-builder .builder-navigation {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  backdrop-filter: blur(5px);
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
 }
-
-.celebration-content {
-  background: var(--mz-surface);
+.sentence-builder .builder-navigation .nav-btn-builder {
+  min-height: 48px;
+  padding: 0 16px;
   border: 1px solid var(--mz-border);
-  padding: 56px;
-  border-radius: var(--mz-radius-xl);
-  text-align: center;
-  box-shadow: var(--mz-shadow-lg);
-  max-width: 500px;
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease), border-color var(--mz-fast) var(--mz-ease);
+}
+.sentence-builder .builder-navigation .nav-btn-builder:hover:not(:disabled) {
+  background: var(--mz-surface-3);
+}
+/* After a correct answer, "Next" is the one clear next action. */
+.sentence-builder .builder-navigation .nav-btn-builder.is-next {
+  border-color: var(--mz-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+.sentence-builder .builder-navigation .nav-btn-builder.is-next:hover:not(:disabled) {
+  background: var(--mz-accent-hover);
 }
 
-.sentence-builder .celebration-emoji {
-  font-size: 4.5rem;
-  margin-bottom: 18px;
+/* -------------------------------------------------------------- responsive */
+@media (max-width: 768px) {
+  .sentence-builder {
+    padding: 24px 16px 48px;
+  }
+  .sentence-builder .builder-card {
+    padding: 16px;
+    gap: 20px;
+  }
+  .sentence-builder .builder-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .sentence-builder .letter-chip {
+    min-width: 52px;
+    min-height: 52px;
+    font-size: 1.625rem;
+  }
+  .sentence-builder .sentence-chip {
+    font-size: 1.5rem;
+  }
+}
+
+/* ----------------------------------------------------------- high contrast */
+.high-contrast .sentence-builder .builder-card,
+.high-contrast .sentence-builder .letter-chip,
+.high-contrast .sentence-builder .sentence-chip {
+  background: #000;
+  border: 2px solid #fff;
+  color: #fff;
+}
+
+/* ---------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .sentence-builder .progress-bar-fill,
+  .sentence-builder .letter-chip,
+  .sentence-builder .sentence-chip {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------- the target line */
+.sentence-builder .target-sentence {
+  text-align: center;
+}
+.sentence-builder .target-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  color: var(--mz-text-3);
+}
+.sentence-builder .target-english {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
+}
+.sentence-builder .target-phonetic {
+  margin-top: 4px;
+  font-size: 1.0625rem;
+  color: var(--mz-text-2);
+}
+
+/* The star marks earned progress only, always in star gold. */
+.sentence-builder .earned-star {
+  flex-shrink: 0;
+  color: var(--mz-star);
+}
+
+/* === round 2: listen, summary, what is left === */
+/* The phonetic line is a button: tap it to hear the Arabic. */
+.sentence-builder button.hint-listen {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 4px 12px;
+  gap: 8px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text-2);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+.sentence-builder button.hint-listen:hover {
+  border-color: var(--mz-accent);
+  background: var(--mz-accent-soft);
+  color: var(--mz-text);
+}
+.sentence-builder button.hint-listen svg {
+  flex-shrink: 0;
+  color: var(--mz-accent-text);
+}
+.sentence-builder button.hint-listen .hint-phonetic,
+.sentence-builder button.hint-listen .target-phonetic {
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+.sentence-builder .builder-actions .action-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.sentence-builder .builder-actions .check-btn:disabled {
+  opacity: 1;
+}
+
+/* How many are still to build, beside "Next" on the last one. */
+.sentence-builder .builder-navigation {
+  align-items: center;
+}
+.sentence-builder .builder-left {
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+  text-align: center;
+}
+
+/* The end: everything built, listed by category, and one next step. */
+.sentence-builder .builder-summary {
+  padding: 24px;
+  border: 1px solid var(--mz-border);
+  border-radius: 20px;
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-sm);
+}
+.sentence-builder .builder-summary:focus {
+  outline: none;
+}
+.sentence-builder .builder-summary-title {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: var(--mz-text);
 }
-
-.celebration-text {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: var(--mz-success);
+.sentence-builder .builder-summary-text {
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
+  color: var(--mz-star-text);
+  font-variant-numeric: tabular-nums;
+}
+.sentence-builder .builder-summary-group {
   margin-bottom: 12px;
 }
-
-.celebration-subtext {
-  font-size: 1.4rem;
+.sentence-builder .builder-summary-group-title {
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--mz-text-2);
-  font-weight: 600;
 }
-
-/* Responsive */
-@media (max-width: 768px) {
-  .sentence-builder { padding: 1.5rem 1rem 3rem; }
-  .target-english { font-size: 1.5rem; }
-  .word-chip { padding: 0.75rem 1.5rem; font-size: 1.5rem; }
-  .builder-actions { flex-direction: column; }
-  .sentence-builder .action-btn { width: 100%; }
-  .celebration-content { padding: 40px 30px; max-width: 90%; }
-  .sentence-builder .celebration-emoji { font-size: 3.5rem; }
-  .celebration-text { font-size: 2rem; }
-  .celebration-subtext { font-size: 1.1rem; }
+.sentence-builder .builder-summary-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .word-chip,
-  .sentence-builder .action-btn,
-  .nav-btn-builder { transition: none; }
-  .selected-words-container.correct { animation: none; }
+.sentence-builder .builder-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mz-surface-2);
 }
-
-/* ----------------------------------------------------------------------------
-   PHONETIC HINT (added in this pass)
-   Without it, assembling the letters or words is a shape puzzle: a learner can
-   place the pieces correctly without ever knowing what they just built says.
-   ---------------------------------------------------------------------------- */
-.sentence-builder .target-phonetic {
-  margin-top: 6px;
-  font-size: 1.1rem;
-  font-style: italic;
-  font-weight: 600;
+.sentence-builder .builder-summary-arabic {
+  font-size: 1.375rem;
   line-height: 1.4;
+  text-align: start;
+  color: var(--mz-text);
+}
+.sentence-builder .builder-summary-meta {
+  font-size: 0.8125rem;
   color: var(--mz-text-2);
 }
-
-:root.high-contrast .sentence-builder .target-phonetic {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
+.sentence-builder .builder-summary-next {
+  margin: 16px 0;
+  font-size: 1rem;
+  color: var(--mz-text);
 }
-
-/* "Not yet" feedback — a short sideways shake, and the points the next
-   sentence is worth on the Check button (added 2026-10-07). */
-.sentence-builder .selected-words-container.shake {
-  animation: sbShake 0.45s ease;
-  border-color: var(--mz-warning);
+:root.high-contrast .sentence-builder .builder-summary,
+:root.high-contrast .sentence-builder .builder-summary-item {
+  background: #000;
+  border: 2px solid #fff;
 }
-
-@keyframes sbShake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-8px); }
-  40% { transform: translateX(8px); }
-  60% { transform: translateX(-5px); }
-  80% { transform: translateX(5px); }
-}
-
-.sentence-builder .check-points {
-  margin-inline-start: 8px;
-  padding: 2px 10px;
-  border-radius: var(--mz-radius-pill);
-  background: rgba(255, 255, 255, 0.28);
-  font-size: 0.85rem;
-  font-weight: 800;
-}
-
-.sentence-builder .completed-this-word {
-  color: var(--mz-success);
-  font-weight: 700;
-}
-
-html.reduced-motion .sentence-builder .selected-words-container.shake {
-  animation: none;
+@media (max-width: 600px) {
+  .sentence-builder .builder-navigation {
+    flex-wrap: wrap;
+  }
+  .sentence-builder .builder-left {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .sentence-builder .builder-summary {
+    padding: 16px;
+  }
 }

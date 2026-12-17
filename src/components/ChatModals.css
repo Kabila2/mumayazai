@@ -1,0 +1,383 @@
+/* ============================================================================
+   ChatModals.css — Save chat, Save voice chat and Saved chats dialogs.
+   They open over the dark chat / voice surface, so they read the --mz-*
+   tokens that ChatInterface.css re-points to the ink ramp there (and the
+   normal paper tokens anywhere else). Scoped under .mz-modal.
+   ============================================================================ */
+
+.mz-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--mz-scrim);
+}
+
+.mz-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: var(--mz-radius-xl, 20px);
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  box-shadow: var(--mz-shadow-lg);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.mz-modal.is-wide {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.mz-modal .mz-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.mz-modal .mz-modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
+}
+
+.mz-modal .mz-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mz-modal button.mz-icon-btn,
+.mz-modal label.mz-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--mz-radius-md, 10px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mz-text-2);
+  cursor: pointer;
+  transition: background-color var(--mz-fast, 150ms) var(--mz-ease, ease),
+              color var(--mz-fast, 150ms) var(--mz-ease, ease);
+}
+.mz-modal button.mz-icon-btn:hover:not(:disabled),
+.mz-modal label.mz-icon-btn:hover {
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+}
+.mz-modal button.mz-icon-btn.is-on {
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
+}
+.mz-modal label.mz-icon-btn:focus-within {
+  outline: 3px solid var(--mz-ring);
+  outline-offset: 2px;
+}
+
+.mz-modal .mz-modal-info {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: var(--mz-radius-md, 10px);
+  background: var(--mz-surface-2);
+}
+.mz-modal .mz-modal-info p { margin: 0; color: var(--mz-text-2); font-size: 0.9375rem; }
+.mz-modal .mz-modal-info p + p { margin-top: 2px; color: var(--mz-text-3); font-size: 0.8125rem; }
+
+.mz-modal .mz-field { margin-bottom: 20px; }
+.mz-modal .mz-field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--mz-text);
+}
+.mz-modal .mz-optional {
+  margin-inline-start: 6px;
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--mz-text-3);
+}
+
+.mz-modal .mz-input,
+.mz-modal .mz-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--mz-radius-md, 10px);
+  border: 1px solid var(--mz-border-strong);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font: inherit;
+  outline: none;
+  transition: border-color var(--mz-fast, 150ms) var(--mz-ease, ease);
+}
+.mz-modal .mz-input::placeholder { color: var(--mz-text-3); }
+.mz-modal .mz-input:focus,
+.mz-modal .mz-select:focus { border-color: var(--mz-accent-text); }
+.mz-modal .mz-select option { background: var(--mz-surface); color: var(--mz-text); }
+
+.mz-modal .mz-row { display: flex; gap: 8px; }
+.mz-modal .mz-row .mz-input { flex: 1; min-width: 0; }
+
+.mz-modal .mz-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.mz-modal .mz-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding-inline: 10px 2px;
+  border-radius: 8px;
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
+  font-size: 0.875rem;
+}
+.mz-modal .mz-tag.is-static { padding-inline: 8px; min-height: 24px; font-size: 0.8125rem; }
+.mz-modal button.mz-tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+.mz-modal button.mz-tag-remove:hover:not(:disabled) { background: var(--mz-surface-2); }
+
+.mz-modal .mz-suggest-label {
+  margin: 12px 0 8px;
+  font-size: 0.8125rem;
+  color: var(--mz-text-3);
+}
+.mz-modal button.mz-chip-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--mz-border);
+  background: transparent;
+  color: var(--mz-text-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.mz-modal button.mz-chip-btn:hover:not(:disabled) { background: var(--mz-surface-2); color: var(--mz-text); }
+
+.mz-modal .mz-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.mz-modal button.mz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--mz-radius-md, 10px);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color var(--mz-fast, 150ms) var(--mz-ease, ease);
+}
+.mz-modal button.mz-btn.is-small { min-height: 44px; padding: 0 14px; font-size: 0.875rem; }
+.mz-modal button.mz-btn-primary {
+  border: none;
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+.mz-modal button.mz-btn-primary:hover:not(:disabled) { background: var(--mz-accent-hover); }
+.mz-modal button.mz-btn-secondary {
+  border: 1px solid var(--mz-border-strong);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+}
+.mz-modal button.mz-btn-secondary:hover:not(:disabled) { background: var(--mz-surface-3); }
+/* Text in the page colour: dark on the light coral of the dark surfaces,
+   light on the deeper orange of the paper theme (both above 4.5:1) */
+.mz-modal button.mz-btn.mz-btn-danger {
+  border: none;
+  background: var(--mz-danger);
+  color: var(--mz-bg);
+}
+.mz-modal button.mz-btn.mz-btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+.mz-modal button.mz-btn:disabled { opacity: 0.5; }
+
+/* A short confirmation (clear a conversation) */
+.mz-modal.mz-confirm { max-width: 420px; }
+.mz-modal.mz-confirm .mz-modal-title { margin-bottom: 8px; }
+.mz-modal .mz-confirm-body {
+  margin: 0;
+  color: var(--mz-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* Inline feedback inside a dialog, instead of a browser alert */
+.mz-modal .mz-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: var(--mz-radius-md, 10px);
+  border: 1px solid var(--mz-border-strong);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.mz-modal .mz-notice svg { flex: none; margin-top: 2px; }
+.mz-modal .mz-notice.is-success svg { color: var(--mz-success); }
+.mz-modal .mz-notice.is-error svg { color: var(--mz-danger); }
+.mz-modal .mz-notice > span { flex: 1; min-width: 0; }
+.mz-modal button.mz-notice-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mz-text-2);
+}
+.mz-modal button.mz-notice-close:hover { background: var(--mz-surface-3); color: var(--mz-text); }
+
+/* Delete, asked inline on the item itself */
+.mz-modal .mz-inline-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+
+/* Saved chats list */
+.mz-modal .mz-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--mz-radius-md, 10px);
+  background: var(--mz-surface-2);
+}
+.mz-modal .mz-stat-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
+}
+.mz-modal .mz-stat-label { font-size: 0.8125rem; color: var(--mz-text-3); }
+
+.mz-modal .mz-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mz-modal .mz-filters .mz-input { flex: 1 1 220px; }
+.mz-modal .mz-filters .mz-select { flex: 0 1 180px; width: auto; }
+
+.mz-modal .mz-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mz-modal .mz-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--mz-text-3);
+}
+
+.mz-modal .saved-chat-item {
+  padding: 16px;
+  border-radius: var(--mz-radius-lg, 16px);
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface-2);
+}
+.mz-modal .mz-item-title {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--mz-text);
+}
+.mz-modal .mz-item-summary {
+  margin: 0 0 8px;
+  /* dir="auto" for mixed text, but lined up with the dialog, not the text */
+  text-align: match-parent;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mz-modal .mz-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--mz-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.mz-modal .mz-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mz-modal .mz-item-actions .mz-icon-btn { width: 44px; height: 44px; }
+.mz-modal .mz-item-actions .mz-push { margin-inline-start: auto; }
+.mz-modal button.mz-icon-btn.is-danger:hover:not(:disabled) {
+  background: var(--mz-danger-soft);
+  color: var(--mz-danger);
+}
+
+.mz-modal .mz-spin { animation: spin 1s linear infinite; }
+
+@media (max-width: 640px) {
+  .mz-modal { padding: 20px 16px; }
+  .mz-modal .mz-actions { flex-direction: column-reverse; }
+  .mz-modal .mz-actions .mz-btn { width: 100%; }
+}
+
+.mz-modal[dir="rtl"] .mz-icon-dir { transform: scaleX(-1); }

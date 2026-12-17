@@ -1,13 +1,13 @@
 {
   "short_name": "Stellar",
-  "name": "Stellar — Arabic learning for every mind",
-  "description": "A calm, playful Arabic learning app built for neurodiverse learners.",
+  "name": "Stellar",
+  "description": "Arabic letters, words and sentences for neurodivergent children, with calm settings and a voice tutor.",
   "lang": "en",
   "dir": "auto",
   "icons": [
     {
       "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
+      "sizes": "48x48 32x32 16x16",
       "type": "image/x-icon"
     },
     {
@@ -23,6 +23,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#6366f1",
-  "background_color": "#eef1f8"
+  "theme_color": "#f3f4f9",
+  "background_color": "#f3f4f9"
 }

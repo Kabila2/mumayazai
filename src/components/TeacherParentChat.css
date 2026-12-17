@@ -11,9 +11,6 @@
    ============================================================================ */
 
 .teacher-parent-chat {
-  --tpc-teacher-grad: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  --tpc-parent-grad:  linear-gradient(135deg, #ec4899 0%, #f472b6 100%);
-  --tpc-other-grad:   linear-gradient(135deg, #64748b 0%, #94a3b8 100%);
   --tpc-teacher-soft: var(--mz-accent-soft);
   --tpc-teacher-text: var(--mz-accent-text);
   --tpc-parent-soft:  #fce7f3;
@@ -47,7 +44,7 @@
 .teacher-parent-chat .tpc-back-btn,
 .teacher-parent-chat .tpc-secondary-btn,
 .teacher-parent-chat .tpc-danger-btn {
-  height: 42px;
+  height: 44px;
   padding: 0 18px;
   font-size: 0.9rem;
   white-space: nowrap;
@@ -57,18 +54,17 @@
 
 .teacher-parent-chat .tpc-primary-btn {
   border: none;
-  background: var(--mz-accent-grad);
-  color: #fff;
-  box-shadow: var(--mz-shadow-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+  box-shadow: none;
 }
 
 .teacher-parent-chat .tpc-primary-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
+  background: var(--mz-accent-hover);
 }
 
 .teacher-parent-chat .tpc-primary-btn:active {
-  transform: translateY(0);
+  transform: scale(0.98);
 }
 
 .teacher-parent-chat .tpc-back-btn {
@@ -85,9 +81,9 @@
 }
 
 .teacher-parent-chat .tpc-back-btn:hover {
-  border-color: var(--mz-accent);
-  background: var(--mz-accent-soft);
-  color: var(--mz-accent-text);
+  border-color: var(--mz-border-strong);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
 }
 
 .teacher-parent-chat .tpc-back-btn:hover svg {
@@ -119,8 +115,8 @@
 }
 
 .teacher-parent-chat .tpc-icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   flex-shrink: 0;
   border: 1px solid var(--mz-border);
@@ -168,10 +164,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
-  background: var(--mz-accent-grad);
-  color: #fff;
-  box-shadow: var(--mz-shadow-accent);
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
 }
 
 .tpc-topbar-text {
@@ -180,9 +175,8 @@
 
 .teacher-parent-chat .tpc-title {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.01em;
   color: var(--mz-text);
   white-space: nowrap;
   overflow: hidden;
@@ -243,7 +237,7 @@
 
 .teacher-parent-chat .tpc-sidebar-heading h2 {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--mz-text);
 }
 
@@ -251,7 +245,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 42px;
+  height: 44px;
   padding-inline: 12px 6px;
   background: var(--mz-surface-2);
   border: 1px solid var(--mz-border);
@@ -288,8 +282,9 @@
 }
 
 .teacher-parent-chat .tpc-search-clear {
-  width: 26px;
-  height: 26px;
+  position: relative;
+  width: 30px;
+  height: 30px;
   padding: 0;
   flex-shrink: 0;
   border: none;
@@ -301,9 +296,22 @@
   color: var(--mz-text);
 }
 
+/* Small visual controls keep a 44px touch area */
+.teacher-parent-chat .tpc-search-clear::after,
+.teacher-parent-chat .tpc-file-chip-remove::after,
+.teacher-parent-chat .tpc-composer-error-close::after,
+.teacher-parent-chat .tpc-toast-close::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
 .tpc-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   background: var(--mz-surface-2);
@@ -312,8 +320,8 @@
 }
 
 .teacher-parent-chat .tpc-tab {
-  height: 34px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 8px;
   border: none;
   background: transparent;
   color: var(--mz-text-2);
@@ -342,7 +350,12 @@
   background: var(--mz-accent);
   color: #fff;
   font-size: 0.66rem;
-  font-weight: 700;
+  font-weight: 600;
+}
+
+.tpc-tab-count.is-quiet {
+  background: var(--mz-surface-3);
+  color: var(--mz-text-2);
 }
 
 .tpc-conv-list {
@@ -417,7 +430,7 @@
   flex: 1;
   min-width: 0;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--mz-text);
   white-space: nowrap;
   overflow: hidden;
@@ -446,7 +459,7 @@
 
 .tpc-conv.has-unread .tpc-conv-time {
   color: var(--mz-accent-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tpc-conv.has-unread .tpc-conv-preview {
@@ -457,9 +470,7 @@
 .tpc-role-dot {
   flex-shrink: 0;
   font-size: 0.66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
 }
 
 .tpc-role-dot::after {
@@ -488,7 +499,7 @@
   background: var(--mz-accent-grad);
   color: #fff;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tpc-list-empty {
@@ -517,7 +528,7 @@
 }
 
 .teacher-parent-chat .tpc-link-btn {
-  height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border: none;
   background: var(--mz-accent-soft);
@@ -537,9 +548,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 600;
   user-select: none;
 }
 
@@ -552,9 +561,9 @@
 .tpc-avatar--md { width: 44px; height: 44px; font-size: 0.85rem; }
 .tpc-avatar--lg { width: 46px; height: 46px; font-size: 0.9rem; }
 
-.tpc-avatar--teacher { background: var(--tpc-teacher-grad); }
-.tpc-avatar--parent  { background: var(--tpc-parent-grad); }
-.tpc-avatar--other   { background: var(--tpc-other-grad); }
+.tpc-avatar--teacher { background: var(--tpc-teacher-soft); color: var(--tpc-teacher-text); }
+.tpc-avatar--parent  { background: var(--tpc-parent-soft);  color: var(--tpc-parent-text); }
+.tpc-avatar--other   { background: var(--mz-surface-3);     color: var(--mz-text-2); }
 
 /* Thread -------------------------------------------------------------------- */
 .tpc-thread {
@@ -583,7 +592,7 @@
 
 .teacher-parent-chat .tpc-thread-name {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--mz-text);
   white-space: nowrap;
@@ -604,9 +613,7 @@
   padding: 2px 9px;
   border-radius: var(--mz-radius-pill);
   font-size: 0.66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
 }
 
 .tpc-role-chip--teacher { background: var(--tpc-teacher-soft); color: var(--tpc-teacher-text); }
@@ -622,6 +629,76 @@
   text-overflow: ellipsis;
 }
 
+/* Archived thread note */
+.tpc-archived-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--mz-border);
+  background: var(--mz-surface-2);
+  color: var(--mz-text-2);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.tpc-archived-banner > span {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.tpc-archived-banner svg {
+  flex-shrink: 0;
+}
+
+/* Archive / unarchive notice with Undo */
+/* Centred without transform: framer-motion owns the transform while it animates */
+.tpc-toast {
+  position: fixed;
+  bottom: 24px;
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 16px;
+  padding-inline: 16px 8px;
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-text);
+  color: var(--mz-bg);
+  box-shadow: var(--mz-shadow-lg);
+  font-size: 0.9rem;
+}
+
+.tpc-toast svg {
+  flex-shrink: 0;
+}
+
+.teacher-parent-chat .tpc-toast-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.teacher-parent-chat .tpc-toast-close {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+
 /* Messages ------------------------------------------------------------------ */
 .tpc-messages {
   flex: 1;
@@ -631,8 +708,6 @@
   flex-direction: column;
   padding: 18px 24px 14px;
   background-color: var(--mz-surface-2);
-  background-image: radial-gradient(var(--mz-border) 1px, transparent 1px);
-  background-size: 22px 22px;
 }
 
 .tpc-thread-empty {
@@ -658,10 +733,8 @@
   gap: 12px;
   margin: 18px 0 6px;
   color: var(--mz-text-3);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 .tpc-day-divider:first-child {
@@ -732,6 +805,11 @@
   white-space: pre-wrap;
 }
 
+.teacher-parent-chat .tpc-bubble-text p {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
 .tpc-bubble-meta {
   display: flex;
   align-items: center;
@@ -782,9 +860,7 @@
   transition: transform 0.2s ease;
 }
 
-.tpc-attachment-image:hover img {
-  transform: scale(1.02);
-}
+
 
 .tpc-attachment-file {
   display: flex;
@@ -869,6 +945,7 @@
 }
 
 .teacher-parent-chat .tpc-composer-error-close {
+  position: relative;
   width: 24px;
   height: 24px;
   padding: 0;
@@ -917,6 +994,7 @@
 }
 
 .teacher-parent-chat .tpc-file-chip-remove {
+  position: relative;
   width: 22px;
   height: 22px;
   padding: 0;
@@ -977,20 +1055,23 @@
 }
 
 .teacher-parent-chat .tpc-send-btn {
-  width: 42px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   flex-shrink: 0;
   border: none;
-  background: var(--mz-accent-grad);
-  color: #fff;
-  box-shadow: var(--mz-shadow-accent);
-  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+  box-shadow: none;
+  transition: background-color var(--mz-fast) var(--mz-ease), transform var(--mz-fast) var(--mz-ease);
 }
 
 .teacher-parent-chat .tpc-send-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
+  background: var(--mz-accent-hover);
+}
+
+.teacher-parent-chat .tpc-send-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .teacher-parent-chat .tpc-send-btn:disabled {
@@ -1030,9 +1111,7 @@
   gap: 10px;
   padding: 40px 24px;
   text-align: center;
-  background:
-    radial-gradient(circle at 50% 38%, var(--mz-accent-soft) 0%, transparent 55%),
-    var(--mz-surface);
+  background: var(--mz-surface);
 }
 
 .tpc-welcome-art {
@@ -1048,16 +1127,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 26px;
-  background: var(--mz-accent-grad);
-  color: #fff;
-  box-shadow: var(--mz-shadow-accent);
+  border-radius: var(--mz-radius-xl);
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
 }
 
+/* Decorative floating bubbles removed: they looped and added noise */
 .tpc-welcome-bubble {
-  position: absolute;
-  border-radius: 14px;
-  animation: tpc-float 4s ease-in-out infinite;
+  display: none;
 }
 
 .tpc-welcome-bubble--one {
@@ -1065,7 +1142,6 @@
   height: 30px;
   top: 0;
   inset-inline-end: 0;
-  background: var(--tpc-parent-grad);
   border-end-start-radius: 4px;
   opacity: 0.9;
 }
@@ -1081,14 +1157,10 @@
   animation-delay: -2s;
 }
 
-@keyframes tpc-float {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-6px); }
-}
 
 .teacher-parent-chat .tpc-welcome h2 {
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--mz-text);
 }
 
@@ -1140,7 +1212,7 @@
 .teacher-parent-chat .tpc-confirm-title {
   margin-bottom: 8px;
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--mz-text);
 }
 
@@ -1188,7 +1260,7 @@
   }
 
   .teacher-parent-chat .tpc-back-btn {
-    height: 40px;
+    height: 44px;
     padding-inline: 10px 12px;
   }
 
@@ -1209,9 +1281,17 @@
   }
 
   .teacher-parent-chat .tpc-new-btn {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     padding: 0;
+  }
+
+  .tpc-archived-banner {
+    padding: 8px 12px;
+  }
+
+  .tpc-toast {
+    bottom: 88px;
   }
 
   .tpc-shell {

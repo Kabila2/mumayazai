@@ -58,7 +58,7 @@ describe('resolving completed items', () => {
     expect(items.every((i) => i.moduleId === 'alphabet')).toBe(true);
   });
 
-  it('resolves colour ids, which are the English names', () => {
+  it('resolves color ids, which are the English names', () => {
     learnColors(2);
     const items = getCompletedItems(LEARNER);
 

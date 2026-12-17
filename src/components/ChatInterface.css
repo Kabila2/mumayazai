@@ -1,41 +1,23 @@
-/* Professional ChatInterface - Modern Design with Animations */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* ============================================================================
+   ChatInterface.css — text tutor + shared "ink" conversation surface
 
+   The text chat (.chat-container) and the voice tutor (.voice-area) are a
+   deliberate immersive DARK surface, in light mode too. Calm near-black ink,
+   hairlines, three text roles and one ink-indigo accent for the one primary
+   action (Send / the microphone). No gradients, glass, glows or loops.
+
+   VoiceInterface.js imports this file as well, so the surface tokens, header
+   buttons and message bubbles below are shared by both screens.
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   0. LEGACY GLOBALS — kept on purpose.
+   This sheet has always been loaded app-wide, and other screens rely on the
+   spacing / type / radius scales and the reset below. Colours were removed
+   (theme.css owns every colour alias). Do not delete without checking the
+   other screens.
+   ---------------------------------------------------------------------------- */
 :root {
-  /* Professional Color System */
-  --primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --primary-solid: #667eea;
-  --primary-hover: #5a67d8;
-  --secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  --accent: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  --success: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-  --warning: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-  --error: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
-
-  /* Glass Morphism Colors */
-  --glass-bg: rgba(255, 255, 255, 0.08);
-  --glass-border: rgba(255, 255, 255, 0.2);
-  --glass-hover: rgba(255, 255, 255, 0.15);
-  --glass-strong: rgba(255, 255, 255, 0.25);
-
-  /* Text Colors */
-  --text-primary: #1a202c;
-  --text-secondary: #4a5568;
-  --text-tertiary: #718096;
-  --text-light: #ffffff;
-
-  /* Background System */
-  --bg-main: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-  --bg-overlay: rgba(0, 0, 0, 0.03);
-
-  /* Shadows */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 16px 64px rgba(0, 0, 0, 0.16);
-  --shadow-xl: 0 24px 96px rgba(0, 0, 0, 0.2);
-
-  /* Typography */
-  --font-family: 'OpenDyslexic', 'Cairo', sans-serif;
   --font-size-xs: 0.875rem;
   --font-size-sm: 1rem;
   --font-size-base: 1.125rem;
@@ -44,7 +26,6 @@
   --font-size-2xl: 1.875rem;
   --font-size-3xl: 2.25rem;
 
-  /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -55,7 +36,6 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* Border Radius */
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
@@ -63,19 +43,16 @@
   --radius-2xl: 2rem;
   --radius-full: 9999px;
 
-  /* Transitions */
   --transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-smooth: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --transition-bounce: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
   --transition-elastic: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 
-  /* Animation Durations */
   --duration-fast: 0.2s;
   --duration-normal: 0.4s;
   --duration-slow: 0.6s;
 }
 
-/* Reset and Base Styles */
 * {
   margin: 0;
   padding: 0;
@@ -87,868 +64,595 @@ html, body {
   overflow: hidden;
 }
 
-/* Main Container with Dynamic Background */
+/* Several screens use `animation: spin` without defining it */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ----------------------------------------------------------------------------
+   1. INK SURFACE TOKENS
+   Doubled class (0,2,0) so these beat theme.css §7, which re-scopes the same
+   variables on .chat-container / .voice-area to translucent white glass.
+   High contrast (:root.high-contrast …, 0,3,0) still wins over these.
+   ---------------------------------------------------------------------------- */
+.chat-container.chat-container,
+.voice-area.voice-area {
+  --ink-page:          #111317;
+  --ink-panel:         #181a1f;
+  --ink-raised:        #1f2228;
+  --ink-well:          #282b33;
+  --ink-line:          rgba(255, 255, 255, 0.08);
+  --ink-line-strong:   rgba(255, 255, 255, 0.14);
+  --ink-text:          #eceef2;
+  --ink-text-2:        #b0b4bf;
+  --ink-text-3:        #8d929e;
+  --ink-accent:        #5b5bd6;
+  --ink-accent-hover:  #6a6ae0;
+  --ink-accent-press:  #5050c8;
+  --ink-accent-text:   #a9b0fb;
+  --ink-user-bubble:   #23244a;
+  --ink-user-line:     rgba(130, 130, 240, 0.28);
+  --ink-ring:          rgba(169, 176, 251, 0.6);
+
+  /* Canonical tokens, so anything rendered inside (modals, Explore) is dark */
+  --mz-bg: var(--ink-page);
+  --mz-bg-grad: var(--ink-page);
+  --mz-surface: var(--ink-panel);
+  --mz-surface-2: var(--ink-raised);
+  --mz-surface-3: var(--ink-well);
+  --mz-border: var(--ink-line);
+  --mz-border-strong: var(--ink-line-strong);
+  --mz-text: var(--ink-text);
+  --mz-text-2: var(--ink-text-2);
+  --mz-text-3: var(--ink-text-3);
+  --mz-accent: var(--ink-accent);
+  --mz-accent-2: var(--ink-accent);
+  --mz-accent-hover: var(--ink-accent-hover);
+  --mz-accent-press: var(--ink-accent-press);
+  --mz-accent-text: var(--ink-accent-text);
+  --mz-accent-contrast: #ffffff;
+  --mz-accent-soft: rgba(129, 140, 248, 0.14);
+  --mz-ring: var(--ink-ring);
+  --mz-success: #4cc38a; --mz-success-soft: rgba(76, 195, 138, 0.14);
+  --mz-warning: #f0b45b; --mz-warning-soft: rgba(240, 180, 91, 0.14);
+  --mz-danger:  #f08a6c; --mz-danger-soft:  rgba(240, 138, 108, 0.14);
+  --mz-info:    #7aa7f7; --mz-info-soft:    rgba(122, 167, 247, 0.14);
+  --mz-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --mz-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --mz-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --mz-scrim: rgba(5, 6, 9, 0.7);
+  /* Star gold for earned progress (Daily tasks, points) shown over the ink */
+  --mz-star: #f2c14e;
+  --mz-star-text: #f2c14e;
+  --mz-star-soft: rgba(242, 193, 78, 0.14);
+
+  /* Legacy aliases (resolved at :root, so they must be re-pointed here) */
+  --text-primary: var(--ink-text);
+  --text-main: var(--ink-text);
+  --text-secondary: var(--ink-text-2);
+  --text-tertiary: var(--ink-text-3);
+  --text-light: var(--ink-text);
+  --text-color: var(--ink-text);
+  --glass-bg: var(--ink-panel);
+  --bg-glass: var(--ink-panel);
+  --glass-border: var(--ink-line);
+  --glass-hover: var(--ink-raised);
+  --glass-strong: var(--ink-raised);
+  --card-bg: var(--ink-panel);
+  --bg-card: var(--ink-panel);
+  --bg-primary: var(--ink-page);
+  --bg-secondary: var(--ink-raised);
+  --bg-tertiary: var(--ink-well);
+  --hover-bg: var(--ink-raised);
+  --border-color: var(--ink-line);
+  --primary: var(--ink-accent);
+  --primary-solid: var(--ink-accent);
+  --primary-hover: var(--ink-accent-hover);
+
+  color-scheme: dark;
+  background: var(--ink-page);
+  color: var(--ink-text);
+}
+
+/* ----------------------------------------------------------------------------
+   2. TEXT CHAT LAYOUT
+   ---------------------------------------------------------------------------- */
 .chat-container {
-  height: 100vh;
-  /* Deep-indigo immersive conversation surface — matches the voice screen
-     and the entry hero (white chat text stays readable) */
-  background:
-    radial-gradient(1100px 760px at 50% 0%, #2a2570 0%, #161341 55%, #0e0c24 100%),
-    #0e0c24;
-  background-attachment: fixed;
   position: relative;
-  overflow-y: auto;
-  overflow-x: hidden;
-  font-family: var(--font-family);
+  height: 100vh;
   display: flex;
   flex-direction: column;
-  /* Hide scrollbar but keep functionality */
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
+  overflow: hidden;
+  font-family: var(--font-sans, inherit);
+  line-height: 1.5;
 }
 
-.chat-container::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
-}
-
-
-
-/* Animated Background Elements */
-.chat-container::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 40% 60%, rgba(255, 255, 255, 0.06) 0%, transparent 50%);
-  animation: floatingBg 20s ease-in-out infinite;
-  pointer-events: none;
-}
-
-/* Shimmer effect */
-.chat-shimmer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(45deg, transparent 49%, rgba(255, 255, 255, 0.02) 50%, transparent 51%);
-  animation: shimmer 15s linear infinite;
-  pointer-events: none;
-  z-index: 4;
-}
-
-@keyframes floatingBg {
-  0%, 100% { transform: translate(0, 0) scale(1); opacity: 1; }
-  33% { transform: translate(30px, -20px) scale(1.05); opacity: 0.8; }
-  66% { transform: translate(-20px, 30px) scale(0.95); opacity: 0.9; }
-}
-
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-/* Floating Particles */
-.floating-particles {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.particle {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.4);
-  border-radius: 50%;
-  animation: float 10s infinite linear;
-}
-
-.particle:nth-child(1) { left: 10%; animation-delay: 0s; animation-duration: 12s; }
-.particle:nth-child(2) { left: 20%; animation-delay: 2s; animation-duration: 15s; }
-.particle:nth-child(3) { left: 30%; animation-delay: 4s; animation-duration: 10s; }
-.particle:nth-child(4) { left: 40%; animation-delay: 6s; animation-duration: 18s; }
-.particle:nth-child(5) { left: 50%; animation-delay: 1s; animation-duration: 14s; }
-.particle:nth-child(6) { left: 60%; animation-delay: 3s; animation-duration: 11s; }
-.particle:nth-child(7) { left: 70%; animation-delay: 5s; animation-duration: 16s; }
-.particle:nth-child(8) { left: 80%; animation-delay: 7s; animation-duration: 13s; }
-.particle:nth-child(9) { left: 90%; animation-delay: 8s; animation-duration: 17s; }
-
-@keyframes float {
-  0% {
-    transform: translateY(100vh) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-10vh) rotate(360deg);
-    opacity: 0;
-  }
-}
-
-/* Professional Header */
-.chat-header {
-  height: 80px;
-  background: var(--glass-bg);
-  backdrop-filter: blur(40px) saturate(180%);
-  border-bottom: 1px solid var(--glass-border);
+.chat-container.chat-container .chat-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-6);
-  position: relative;
-  z-index: 100;
-  animation: slideDown 0.8s var(--transition-elastic) 0.2s both;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 24px;
+  background: var(--ink-page);
+  border-bottom: 1px solid var(--ink-line);
 }
 
-.chat-header::before {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--primary-solid), transparent);
-  animation: borderGlow 3s ease-in-out infinite;
-}
-
-@keyframes borderGlow {
-  0%, 100% { opacity: 0.3; transform: scaleX(0.5); }
-  50% { opacity: 1; transform: scaleX(1); }
-}
-
-@keyframes slideDown {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-/* Professional Title */
-.assistant-title {
+.chat-container .mz-conv-group {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  color: var(--text-light);
-  font-weight: 600;
-  font-size: var(--font-size-3xl);
-  animation: titleFade 1s var(--transition-smooth) 0.5s both;
+  gap: 8px;
 }
 
-/* Removed star from title */
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes sparkle {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.2) rotate(180deg); }
-}
-
-@keyframes titleFade {
-  0% {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-/* Action Buttons */
-.header-actions {
-  display: flex;
-  gap: var(--space-3);
-  animation: buttonsFade 1s var(--transition-smooth) 0.7s both;
-}
-
-.header-button {
-  padding: var(--space-3) var(--space-4);
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  color: var(--text-light);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  overflow: hidden;
-  min-height: 3rem;
-  height: 3rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-}
-
-.header-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
-  opacity: 0;
-  transition: var(--transition-fast);
-}
-
-.header-button:hover::before {
-  opacity: 1;
-}
-
-.header-button:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-}
-
-.header-button:active {
-  transform: translateY(-1px) scale(1.01);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-}
-
-.header-button.white {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.5));
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #1a1a2e;
-  font-weight: 700;
-  box-shadow: 0 4px 15px rgba(255, 255, 255, 0.15);
-}
-
-.header-button.white:hover {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.7));
-  border-color: rgba(255, 255, 255, 0.4);
-  box-shadow: 0 8px 25px rgba(255, 255, 255, 0.25);
-  transform: translateY(-3px) scale(1.05);
-  color: #0f3460;
-}
-
-.header-button.white:active {
-  transform: translateY(-1px) scale(1.02);
-  box-shadow: 0 4px 15px rgba(255, 255, 255, 0.2);
-}
-
-@keyframes buttonsFade {
-  0% {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-/* Messages Container */
-.chat-messages {
-  flex: 1;
-  padding: var(--space-6);
-  overflow-y: auto;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  position: relative;
-  z-index: 50;
-  scroll-behavior: smooth;
-  /* Hide scrollbar but keep functionality */
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
-}
-
-.chat-messages::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
-}
-
-/* Professional Message Bubbles */
-.message-container {
-  display: flex;
-  gap: var(--space-4);
-  animation: messageSlideIn 0.6s var(--transition-elastic);
-}
-
-.message-container.user {
-  flex-direction: row-reverse;
-}
-
-.message-container.assistant {
-  flex-direction: row;
-}
-
-@keyframes messageSlideIn {
-  0% {
-    opacity: 0;
-    transform: translateY(30px) scale(0.9);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Avatar */
-.message-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-full);
-  background: var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--font-size-lg);
-  font-weight: 600;
-  color: var(--text-light);
-  box-shadow: var(--shadow-md);
-  position: relative;
-  overflow: hidden;
-  animation: avatarPulse 2s ease-in-out infinite;
-}
-
-.message-avatar::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-  transform: translateX(-100%);
-  transition: var(--transition-smooth);
-}
-
-.message-avatar:hover::before {
-  transform: translateX(100%);
-}
-
-@keyframes avatarPulse {
-  0%, 100% { box-shadow: var(--shadow-md); }
-  50% { box-shadow: var(--shadow-lg); }
-}
-
-/* Message Bubble */
-.chat-bubble {
-  max-width: 70%;
-  padding: var(--space-6) var(--space-8);
-  background: var(--glass-strong);
-  backdrop-filter: blur(40px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-xl);
-  color: var(--text-light);
-  font-size: var(--font-size-lg);
+.chat-container .mz-conv-title {
+  margin: 0 8px;
+  font-size: 1rem;
   font-weight: 500;
-  line-height: 1.6;
-  position: relative;
+  color: var(--ink-text-2);
+  white-space: nowrap;
+}
+
+.mz-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  transition: var(--transition-smooth);
-  box-shadow: var(--shadow-sm);
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.message-container.user .chat-bubble {
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
-  border-color: rgba(102, 126, 234, 0.4);
+/* ----------------------------------------------------------------------------
+   3. HEADER BUTTONS (shared with voice) — quiet ghost, icon + short label.
+   (0,3,1) beats theme.css's base button rule (0,2,1) and §7 glass (0,2,0).
+   ---------------------------------------------------------------------------- */
+:is(.chat-container, .voice-area) button.header-button.mz-conv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: var(--mz-radius-md, 10px);
+  border: 1px solid var(--ink-line);
+  background: transparent;
+  color: var(--ink-text-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background-color var(--mz-fast, 150ms) var(--mz-ease, ease),
+              border-color var(--mz-fast, 150ms) var(--mz-ease, ease),
+              color var(--mz-fast, 150ms) var(--mz-ease, ease);
 }
 
-.message-container.assistant .chat-bubble {
-  background: linear-gradient(135deg, rgba(67, 233, 123, 0.2), rgba(56, 249, 215, 0.2));
-  border-color: rgba(67, 233, 123, 0.3);
+:is(.chat-container, .voice-area) button.header-button.mz-conv-btn:hover:not(:disabled) {
+  background: var(--ink-raised);
+  border-color: var(--ink-line-strong);
+  color: var(--ink-text);
+  box-shadow: none;
 }
 
-.chat-bubble:hover {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: var(--shadow-md);
+:is(.chat-container, .voice-area) button.header-button.mz-conv-btn:active:not(:disabled) {
+  background: var(--ink-well);
 }
 
-.chat-bubble::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
-  transform: translateX(-100%);
-  transition: var(--transition-smooth);
+:is(.chat-container, .voice-area) button.header-button.mz-conv-btn:disabled {
+  opacity: 0.45;
 }
 
-.chat-bubble:hover::before {
-  transform: translateX(100%);
+:is(.chat-container, .voice-area) button.header-button.mz-conv-btn svg {
+  flex: none;
+  color: currentColor;
 }
 
-/* Enhanced List Styling */
-.chat-bubble ul {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-4) 0;
+/* "Clear" is a quiet, destructive-ish action: text only turns warm on hover */
+:is(.chat-container, .voice-area) button.header-button.mz-conv-btn.is-quiet {
+  border-color: transparent;
+  color: var(--ink-text-3);
+}
+:is(.chat-container, .voice-area) button.header-button.mz-conv-btn.is-quiet:hover:not(:disabled) {
+  color: var(--mz-danger);
+  background: var(--mz-danger-soft);
+  border-color: transparent;
+}
+
+/* ----------------------------------------------------------------------------
+   4. MESSAGES (shared with voice)
+   ---------------------------------------------------------------------------- */
+.chat-container .chat-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 32px 24px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-well) transparent;
 }
 
-.chat-bubble ul li {
-  position: relative;
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-8);
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-md);
-  border-left: 3px solid var(--primary-solid);
-  transition: var(--transition-smooth);
-  animation: listItemSlide 0.4s var(--transition-smooth) calc(var(--index, 0) * 0.1s) both;
-}
-
-.chat-bubble ul li::before {
-  content: '→';
-  position: absolute;
-  left: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--primary-solid);
-  font-weight: 600;
-  font-size: var(--font-size-sm);
-  transition: var(--transition-smooth);
-}
-
-.chat-bubble ul li:hover {
-  background: rgba(255, 255, 255, 0.15);
-  transform: translateX(var(--space-2));
-}
-
-.chat-bubble ul li:hover::before {
-  transform: translateY(-50%) scale(1.2);
-}
-
-@keyframes listItemSlide {
-  0% {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-/* Professional Input Area */
-.chat-input-area {
-  padding: var(--space-6);
-  background: var(--glass-bg);
-  backdrop-filter: blur(40px) saturate(180%);
-  border-top: 1px solid var(--glass-border);
+:is(.chat-container, .voice-area) .message-container {
   display: flex;
-  gap: var(--space-4);
-  align-items: flex-end;
-  position: relative;
-  z-index: 100;
-  animation: slideUp 0.8s var(--transition-elastic) 0.4s both;
-}
-
-@keyframes slideUp {
-  0% {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.input-container {
-  flex: 1;
-  position: relative;
-}
-
-.chat-input {
   width: 100%;
-  padding: var(--space-4) var(--space-6);
-  background: var(--glass-strong);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-xl);
-  color: var(--text-light);
-  font-size: var(--font-size-base);
-  font-family: var(--font-family);
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+:is(.chat-container, .voice-area) .message-container.user {
+  justify-content: flex-end;
+}
+
+:is(.chat-container, .voice-area) .chat-bubble {
+  max-width: min(65ch, 88%);
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--ink-line);
+  background: var(--ink-panel);
+  color: var(--ink-text);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+:is(.chat-container, .voice-area) .message-container:not(.user) .chat-bubble {
+  border-end-start-radius: 6px;
+}
+
+:is(.chat-container, .voice-area) .message-container.user .chat-bubble {
+  background: var(--ink-user-bubble);
+  border-color: var(--ink-user-line);
+  border-end-end-radius: 6px;
+}
+
+:is(.chat-container, .voice-area) .chat-bubble strong { font-weight: 600; }
+:is(.chat-container, .voice-area) .chat-bubble em { font-style: normal; color: var(--ink-text); }
+:is(.chat-container, .voice-area) .chat-bubble code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--ink-well);
+}
+
+[dir="rtl"] :is(.chat-container, .voice-area) .chat-bubble { line-height: 1.8; }
+
+/* chatFormatting gives every line its own block with dir="auto"; each line
+   lines up with its own reading direction inside the bubble */
+:is(.chat-container, .voice-area) .chat-bubble div[dir="auto"] {
+  text-align: start;
+}
+
+:is(.chat-container, .voice-area) .mz-msg-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+:is(.chat-container, .voice-area) .mz-msg-images img {
+  width: 120px;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--ink-line);
+}
+
+:is(.chat-container, .voice-area) .mz-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink-text-3);
+  font-variant-numeric: tabular-nums;
+}
+:is(.chat-container, .voice-area) .message-container.user .mz-msg-meta {
+  justify-content: flex-end;
+}
+
+/* Thinking indicator — a real, static status (no bouncing dots) */
+:is(.chat-container, .voice-area) .mz-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-text-2);
+}
+
+/* After a long wait: a calm note and a Stop button */
+:is(.chat-container, .voice-area) .mz-thinking-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+:is(.chat-container, .voice-area) .mz-slow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
+  color: var(--ink-text-3);
+}
+
+/* "Can't connect" / "Stopped" notice, with Try again */
+:is(.chat-container, .voice-area) .chat-bubble.mz-error-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  border-color: var(--ink-line-strong);
+}
+:is(.chat-container, .voice-area) .mz-error-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  color: var(--ink-text);
+}
+:is(.chat-container, .voice-area) .mz-error-text svg {
+  flex: none;
+  margin-top: 0.3em;
+  color: var(--mz-warning);
+}
+:is(.chat-container, .voice-area) button.mz-retry-btn.mz-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--mz-radius-md, 10px);
+  border: 1px solid var(--ink-line-strong);
+  background: var(--ink-raised);
+  color: var(--ink-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  box-shadow: none;
+  transition: background-color var(--mz-fast, 150ms) var(--mz-ease, ease);
+}
+:is(.chat-container, .voice-area) button.mz-retry-btn.mz-retry-btn:hover {
+  background: var(--ink-well);
+}
+
+/* ----------------------------------------------------------------------------
+   4b. STARTER QUESTIONS — the empty conversation's way in. One tile per
+   lesson family in that lesson's colour (the home page's tile pattern).
+   ---------------------------------------------------------------------------- */
+.chat-container .mz-starters {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.chat-container .mz-starters .mz-starters-label {
+  margin: 4px 0 12px;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-text-2);
+}
+.chat-container .mz-starters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.chat-container .mz-starters-grid button.mz-starter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: var(--mz-radius-lg, 16px);
+  border: 1px solid var(--ink-line-strong);
+  background: var(--ink-panel);
+  color: var(--ink-text);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: start;
+  box-shadow: none;
+  transition: background-color var(--mz-fast, 150ms) var(--mz-ease, ease),
+              border-color var(--mz-fast, 150ms) var(--mz-ease, ease);
+}
+.chat-container .mz-starters-grid button.mz-starter:hover {
+  background: var(--ink-raised);
+  border-color: var(--ink-accent-text);
+}
+.chat-container .mz-starter-tile {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #ffffff;
+}
+.chat-container .mz-starter-text {
+  min-width: 0;
+}
+
+.mz-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* ----------------------------------------------------------------------------
+   5. INPUT AREA
+   ---------------------------------------------------------------------------- */
+.chat-container .chat-input-area {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  width: 100%;
+  max-width: 808px;
+  margin-inline: auto;
+  padding: 16px 24px 24px;
+}
+
+.chat-container .input-container {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-container .chat-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  max-height: 160px;
+  padding: 12px 16px;
+  resize: none;
+  border-radius: var(--mz-radius-md, 10px);
+  border: 1px solid var(--ink-line-strong);
+  background: var(--ink-panel);
+  color: var(--ink-text);
+  font-family: inherit;
+  font-size: 1rem;
   line-height: 1.5;
   outline: none;
-  resize: none;
-  min-height: 60px;
-  max-height: 160px;
-  transition: var(--transition-smooth);
-  overflow-y: auto;
+  transition: border-color var(--mz-fast, 150ms) var(--mz-ease, ease),
+              background-color var(--mz-fast, 150ms) var(--mz-ease, ease);
 }
 
-.chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
+.chat-container .chat-input::placeholder {
+  color: var(--ink-text-3);
 }
 
-.chat-input:focus {
-  border-color: var(--primary-solid);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
-  transform: scale(1.02);
+.chat-container .chat-input:focus {
+  border-color: var(--ink-accent-text);
+  background: var(--ink-raised);
 }
 
-.chat-input::-webkit-scrollbar {
-  width: 4px;
-}
-
-.chat-input::-webkit-scrollbar-thumb {
-  background: var(--glass-border);
-  border-radius: var(--radius-full);
-}
-
-/* Professional Send Button */
-.send-button {
-  padding: var(--space-4) var(--space-6);
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: 2px solid rgba(102, 126, 234, 0.3);
-  border-radius: var(--radius-md);
-  color: var(--text-light);
-  font-size: var(--font-size-base);
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  position: relative;
-  overflow: hidden;
-  min-height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  box-shadow: var(--shadow-sm);
-}
-
-.send-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
-  opacity: 0;
-  transition: var(--transition-fast);
-}
-
-.send-button:hover::before {
-  opacity: 1;
-}
-
-.send-button:hover {
-  background: linear-gradient(135deg, #5a67d8 0%, #667eea 100%);
-  border-color: rgba(102, 126, 234, 0.5);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
-
-.send-button:active {
-  transform: translateY(0);
-  box-shadow: var(--shadow-sm);
-}
-
-.send-button:disabled {
+.chat-container .chat-input:disabled {
   opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: var(--shadow-sm);
 }
 
-/* Action Buttons in Input Area */
-.action-buttons {
-  display: flex;
-  gap: var(--space-2);
+.chat-container .mz-char-count {
+  margin: 6px 4px 0;
+  font-size: 0.8125rem;
+  color: var(--ink-text-3);
+  text-align: end;
 }
 
-.action-button {
-  width: 48px;
-  height: 48px;
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  border: 2px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  color: var(--text-light);
-  cursor: pointer;
-  transition: var(--transition-fast);
-  display: flex;
+/* "Latest message" — shown when a reply arrives while reading further up */
+.chat-container button.mz-jump-btn.mz-jump-btn {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-line-strong);
+  background: var(--ink-raised);
+  color: var(--ink-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  box-shadow: var(--mz-shadow-md);
+}
+.chat-container button.mz-jump-btn.mz-jump-btn:hover {
+  background: var(--ink-well);
+}
+
+/* Send — the one filled control on the screen */
+.chat-container button.send-button.send-button {
+  flex: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--font-size-lg);
-  position: relative;
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: none;
+  border-radius: var(--mz-radius-md, 10px);
+  background: var(--ink-accent);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 500;
+  box-shadow: none;
+  transition: background-color var(--mz-fast, 150ms) var(--mz-ease, ease),
+              opacity var(--mz-fast, 150ms) var(--mz-ease, ease);
 }
-
-.action-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
-  opacity: 0;
-  transition: var(--transition-fast);
+.chat-container button.send-button.send-button:hover:not(:disabled) {
+  background: var(--ink-accent-hover);
 }
-
-.action-button:hover::before {
+.chat-container button.send-button.send-button:active:not(:disabled) {
+  background: var(--ink-accent-press);
+}
+.chat-container button.send-button.send-button:disabled {
   opacity: 1;
+  background: var(--ink-raised);
+  color: var(--ink-text-3);
 }
 
-.action-button:hover {
-  background: var(--glass-hover);
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
+[dir="rtl"] .chat-container .mz-icon-dir,
+.chat-container[dir="rtl"] .mz-icon-dir {
+  transform: scaleX(-1);
 }
 
-.action-button:active {
-  transform: translateY(0);
-  box-shadow: var(--shadow-sm);
-}
-
-/* Loading Animation */
-.loading-indicator {
+/* ----------------------------------------------------------------------------
+   6. TOASTS (shared with voice)
+   ---------------------------------------------------------------------------- */
+:is(.chat-container, .voice-area) .mz-conv-toast {
+  position: fixed;
+  top: 80px;
+  inset-inline-end: 24px;
+  z-index: 1001;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  color: var(--text-light);
-  font-size: var(--font-size-sm);
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: var(--mz-radius-md, 10px);
+  border: 1px solid var(--ink-line-strong);
+  background: var(--ink-raised);
+  color: var(--ink-text);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  box-shadow: var(--mz-shadow-md);
 }
+:is(.chat-container, .voice-area) .mz-conv-toast svg { flex: none; color: var(--ink-text-2); }
+:is(.chat-container, .voice-area) .mz-conv-toast.is-success svg { color: var(--mz-success); }
+:is(.chat-container, .voice-area) .mz-conv-toast.is-error svg { color: var(--mz-danger); }
 
-.loading-dots {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.loading-dots span {
-  width: 8px;
-  height: 8px;
-  background: var(--primary-solid);
-  border-radius: 50%;
-  animation: loadingBounce 1.4s ease-in-out infinite both;
-}
-
-.loading-dots span:nth-child(1) { animation-delay: -0.32s; }
-.loading-dots span:nth-child(2) { animation-delay: -0.16s; }
-.loading-dots span:nth-child(3) { animation-delay: 0; }
-
-@keyframes loadingBounce {
-  0%, 80%, 100% {
-    transform: scale(0.8);
-    opacity: 0.5;
-  }
-  40% {
-    transform: scale(1.2);
-    opacity: 1;
-  }
-}
-
-/* Scroll to Bottom Button */
-.scroll-to-bottom {
-  position: absolute;
-  bottom: 100px;
-  right: var(--space-6);
-  width: 48px;
-  height: 48px;
-  background: var(--primary);
-  border: none;
-  border-radius: var(--radius-full);
-  color: var(--text-light);
-  cursor: pointer;
-  transition: var(--transition-smooth);
-  box-shadow: var(--shadow-md);
-  z-index: 20;
-  animation: bounceIn 0.6s var(--transition-elastic);
-}
-
-.scroll-to-bottom:hover {
-  transform: translateY(-2px) scale(1.1);
-  box-shadow: var(--shadow-lg);
-}
-
-@keyframes bounceIn {
-  0% {
-    transform: scale(0) rotate(180deg);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.2) rotate(90deg);
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-    opacity: 1;
-  }
-}
-
-
-
-
-
-
-/* High Contrast Mode */
-@media (prefers-contrast: high) {
-  :root {
-    --glass-bg: rgba(0, 0, 0, 0.8);
-    --glass-border: rgba(255, 255, 255, 0.8);
-    --text-light: #ffffff;
-  }
-}
-
-/* Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Explore Button Special Styling */
-.header-button.explore-button {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: 2px solid rgba(102, 126, 234, 0.4);
-}
-
-.header-button.explore-button span:first-child {
-  animation: exploreGlow 2s infinite;
-}
-
-@keyframes exploreGlow {
-  0%, 100% {
-    text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
-  }
-  50% {
-    text-shadow: 0 0 15px rgba(255, 255, 255, 0.8), 0 0 25px rgba(255, 255, 255, 0.6);
-  }
-}
-
-.header-button.explore-button:hover {
-  background: linear-gradient(135deg, #5a67d8 0%, #667eea 100%);
-  border-color: rgba(102, 126, 234, 0.6);
-}
-
-/* Exit Fullscreen Button Special Styling */
-.header-button.exit-fullscreen-button {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  border: 2px solid rgba(239, 68, 68, 0.4);
-  color: white;
-}
-
-.header-button.exit-fullscreen-button:hover {
-  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-  border-color: rgba(239, 68, 68, 0.6);
-  transform: translateY(-3px) scale(1.05);
-}
-
-.header-button.exit-fullscreen-button:active {
-  transform: translateY(-1px) scale(1.02);
-}
-
-/* Print Styles */
-@media print {
-  .chat-header,
-  .chat-input-area,
-  .floating-particles,
-  .scroll-to-bottom {
-    display: none !important;
-  }
-
-  .chat-container {
-    background: white !important;
-    color: black !important;
-  }
-
-  .chat-bubble {
-    background: white !important;
-    color: black !important;
-    border: 1px solid black !important;
-    box-shadow: none !important;
-  }
-}
-
-/* Custom Selection */
-::selection {
-  background: rgba(102, 126, 234, 0.3);
-  color: var(--text-light);
-}
-
-/* Focus Styles */
-*:focus-visible {
-  outline: 2px solid var(--primary-solid);
+/* ----------------------------------------------------------------------------
+   7. FOCUS, MOBILE, PRINT
+   ---------------------------------------------------------------------------- */
+:is(.chat-container, .voice-area) :focus-visible {
+  outline: 3px solid var(--ink-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 
-/* Hide scrollbar for voice commands panel */
-.voice-commands-panel::-webkit-scrollbar {
-  display: none;
+@media (max-width: 640px) {
+  .chat-container.chat-container .chat-header {
+    min-height: 60px;
+    padding: 8px 12px;
+  }
+  .chat-container .mz-conv-group { gap: 4px; }
+  .chat-container .chat-messages { padding: 20px 16px; gap: 12px; }
+  .chat-container .chat-input-area { padding: 12px 16px 16px; gap: 8px; }
+  .chat-container button.send-button.send-button { padding: 0 14px; min-width: 48px; }
+  .chat-container button.send-button.send-button .mz-send-label { display: none; }
+  :is(.chat-container, .voice-area) .chat-bubble { max-width: 92%; font-size: 1rem; }
+  .chat-container .mz-starters-grid { grid-template-columns: minmax(0, 1fr); }
+  .chat-container .mz-starters-grid button.mz-starter { min-height: 56px; }
+  :is(.chat-container, .voice-area) .mz-conv-toast { top: 72px; inset-inline: 16px; max-width: none; }
 }
 
-/* Performance Optimizations */
-.chat-container,
-.chat-messages,
-.chat-bubble {
-  will-change: transform;
-  transform: translateZ(0);
-}
-
-/* Enhanced Button Shine Effects for Chat Interface */
-.header-button,
-.send-button {
-  position: relative;
-  overflow: hidden;
-}
-
-.header-button::before,
-.send-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-  transition: left 0.5s ease;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.header-button:hover::before,
-.send-button:hover::before {
-  left: 100%;
-}
-
-/* Ensure button content stays above shine effect */
-.header-button > *,
-.send-button > * {
-  position: relative;
-  z-index: 2;
+@media print {
+  .chat-container .chat-header,
+  .chat-container .chat-input-area { display: none !important; }
+  .chat-container.chat-container { background: #fff; color: #000; height: auto; overflow: visible; }
+  .chat-container .chat-bubble { background: #fff !important; color: #000 !important; border: 1px solid #000 !important; }
 }

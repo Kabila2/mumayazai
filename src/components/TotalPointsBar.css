@@ -1,112 +1,114 @@
 /* ============================================================================
    TOTAL POINTS BAR
    ----------------------------------------------------------------------------
-   Pinned readout shown on the learning and quiz screens only.
+   A quiet strip docked to the bottom edge on the learning and quiz screens.
+   It spans the viewport like a status bar instead of floating over a corner,
+   and .platform-content.has-points-bar reserves room for it, so the end of
+   every page scrolls clear of it.
 
-   Pinned bottom-LEFT in both directions on purpose: the point-notification
-   stack owns the top-right corner and the modules' scroll indicators own the
-   bottom-right, so a physical (not logical) left keeps it clear of both in
-   Arabic as well as English.
-
-   Colours come from --mz-* tokens only, so dark mode and high contrast pick it
-   up through the token layer without per-mode rules here. Every selector is
-   scoped under .total-points-bar — the learning and game stylesheets share
-   plenty of generic class names.
-
-   NOTE: the bar itself carries no role="status" / aria-live. The component
-   announces through a separate .tpb-announcement span that uses the global
-   .sr-only helper, so it needs no rule of its own.
+   Points are earned progress, so the star and the meter fill are star gold.
+   Colours come from --mz-* tokens only. Every selector is scoped under
+   .total-points-bar: the learning and game stylesheets share generic names.
    ========================================================================== */
 
 .total-points-bar {
   position: fixed;
-  left: 20px;
-  bottom: 20px;
+  inset-inline: 0;
+  bottom: 0;
   z-index: 900;
 
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 20px 10px 14px;
-
   background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-pill);
-  box-shadow: var(--mz-shadow-md);
-  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--mz-border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 
   /* Read-only: never swallow a click meant for the content underneath. */
   pointer-events: none;
   user-select: none;
 }
 
-.total-points-bar .tpb-coin {
-  font-size: 2rem;
-  line-height: 1;
-  flex-shrink: 0;
+.total-points-bar .tpb-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1200px;
+  height: 48px;
+  margin-inline: auto;
+  padding-inline: 24px;
 }
 
 .total-points-bar .tpb-readout {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
-.total-points-bar .tpb-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--mz-text-3);
-  white-space: nowrap;
+.total-points-bar .tpb-star {
+  color: var(--mz-star);
+  flex-shrink: 0;
 }
 
 .total-points-bar .tpb-value {
-  position: relative;
-  font-size: 1.6rem;
-  font-weight: 800;
+  font-size: 1.125rem;
+  font-weight: 600;
   line-height: 1;
   color: var(--mz-text);
   font-variant-numeric: tabular-nums;
 }
 
-/* The "+N" flash rides above the total rather than beside it, so the bar's
-   width does not jump every time points land. */
+.total-points-bar .tpb-unit {
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+
 .total-points-bar .tpb-delta {
-  position: absolute;
-  bottom: 100%;
-  inset-inline-start: 100%;
-  margin-inline-start: 6px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: var(--mz-success);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-star-text);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* "Today's goal reached": a small gold chip beside the total, for a few
+   seconds, then gone. Earned, so star gold. */
+.total-points-bar .tpb-goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--mz-radius-pill);
+  background: var(--mz-star-soft);
+  color: var(--mz-star-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.total-points-bar .tpb-goal-star {
+  color: var(--mz-star);
+  flex-shrink: 0;
+}
+
+:root.high-contrast .total-points-bar .tpb-goal {
+  border: 1px solid currentColor;
 }
 
 .total-points-bar .tpb-rank {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-inline-start: 16px;
-  border-inline-start: 1px solid var(--mz-border);
-}
-
-.total-points-bar .tpb-rank-top {
-  display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.total-points-bar .tpb-rank-icon {
-  font-size: 1rem;
-  line-height: 1;
+  gap: 12px;
+  min-width: 0;
 }
 
 .total-points-bar .tpb-rank-name {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--mz-text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-text);
   white-space: nowrap;
 }
 
@@ -116,43 +118,43 @@
 .total-points-bar .tpb-progress-track {
   width: 120px;
   height: 6px;
-  border-radius: var(--mz-radius-pill);
+  border-radius: 3px;
   background: var(--mz-surface-3);
   overflow: hidden;
 }
 
 .total-points-bar .tpb-progress-fill {
   height: 100%;
-  border-radius: var(--mz-radius-pill);
-  background: var(--mz-accent-grad);
-  transition: width 0.5s ease;
+  border-radius: inherit;
+  background: var(--mz-star);
+  transition: width var(--mz-slow) var(--mz-ease);
 }
 
 .total-points-bar .tpb-next {
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.8125rem;
   color: var(--mz-text-3);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Narrow screens: the rank column is the expendable half — keep the total. */
+/* Phones: the meter shortens and the "N to Silver" caption goes; the total
+   and the rank stay. */
 @media (max-width: 640px) {
-  .total-points-bar {
-    left: 12px;
-    bottom: 12px;
-    gap: 10px;
-    padding: 8px 16px 8px 12px;
+  .total-points-bar .tpb-inner {
+    height: 44px;
+    padding-inline: 16px;
   }
 
-  .total-points-bar .tpb-coin {
-    font-size: 1.5rem;
+  .total-points-bar .tpb-progress-track {
+    width: 64px;
   }
 
-  .total-points-bar .tpb-value {
-    font-size: 1.25rem;
+  .total-points-bar .tpb-next {
+    display: none;
   }
 
-  .total-points-bar .tpb-rank {
+  /* While the goal chip shows, it takes the rank's place on a narrow bar. */
+  .total-points-bar .tpb-inner:has(.tpb-goal) .tpb-rank {
     display: none;
   }
 }

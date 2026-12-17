@@ -227,11 +227,14 @@ export const initializeUserPoints = (userEmail) => {
  */
 export const addUserPoints = (userEmail, points, source = "general") => {
   try {
-    const allPoints = JSON.parse(localStorage.getItem(USER_POINTS_KEY)) || {};
+    let allPoints = JSON.parse(localStorage.getItem(USER_POINTS_KEY)) || {};
     const userKey = userEmail.toLowerCase();
 
+    // A new user's record is created and saved by initializeUserPoints; read
+    // it back, or the first award reads an undefined record and fails.
     if (!allPoints[userKey]) {
       initializeUserPoints(userEmail);
+      allPoints = JSON.parse(localStorage.getItem(USER_POINTS_KEY)) || {};
     }
 
     const userPoints = allPoints[userKey];

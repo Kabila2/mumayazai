@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, MessageCirclePlus, Search, SearchX, UsersRound, X } from 'lucide-react';
 import './NewConversationModal.css';
@@ -12,6 +12,7 @@ const NewConversationModal = ({ isOpen, onClose, currentUserEmail, currentUserRo
   const [selectedUser, setSelectedUser] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState('');
+  const returnFocusRef = useRef(null);
 
   const translations = {
     en: {
@@ -93,6 +94,16 @@ const NewConversationModal = ({ isOpen, onClose, currentUserEmail, currentUserRo
       loadAvailableUsers();
     }
   }, [isOpen, loadAvailableUsers]);
+
+  // Focus goes back to the button that opened the dialog when it closes
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    returnFocusRef.current = document.activeElement;
+    return () => {
+      const back = returnFocusRef.current;
+      if (back && typeof back.focus === 'function' && document.contains(back)) back.focus();
+    };
+  }, [isOpen]);
 
   const handleClose = useCallback(() => {
     setSelectedUser(null);

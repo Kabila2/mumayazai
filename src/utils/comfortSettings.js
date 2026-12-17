@@ -17,6 +17,8 @@
 //   quietCelebrations  the "Great job!" popup without confetti or fanfare
 //   focusMode          hides the leaderboard and ambient movement on the home
 //                      page, so the only thing on screen is the next step
+//   movingBackground   the flowing colour background behind the home page and
+//                      hubs (LivingSky); on by default, off in calm mode
 //
 // The existing storage keys are kept, so nothing that already reads them
 // breaks and an exported data file from before this change still restores.
@@ -36,7 +38,8 @@ const KEYS = {
   reducedMotion: 'reduced-motion',
   readingTint: 'stellar_reading_tint',
   quietCelebrations: 'stellar_quiet_celebrations',
-  focusMode: 'stellar_focus_mode'
+  focusMode: 'stellar_focus_mode',
+  movingBackground: 'stellar_moving_background'
 };
 
 export const READING_TINTS = [
@@ -89,7 +92,8 @@ export const getComfort = () => {
       ? read(KEYS.readingTint)
       : 'none',
     quietCelebrations: read(KEYS.quietCelebrations) === 'true',
-    focusMode: read(KEYS.focusMode) === 'true'
+    focusMode: read(KEYS.focusMode) === 'true',
+    movingBackground: read(KEYS.movingBackground) !== 'false'
   };
 };
 
@@ -110,6 +114,7 @@ export const applyComfort = (comfort = getComfort()) => {
   root.setAttribute('data-stellar-focus', comfort.focusMode ? 'true' : 'false');
   root.setAttribute('data-stellar-quiet', comfort.quietCelebrations ? 'true' : 'false');
   root.setAttribute('data-stellar-sounds', comfort.sounds ? 'true' : 'false');
+  root.setAttribute('data-stellar-motion-bg', comfort.movingBackground === false ? 'off' : 'on');
 
   return comfort;
 };
@@ -127,6 +132,7 @@ export const setComfort = (patch) => {
   if ('readingTint' in patch) write(KEYS.readingTint, next.readingTint || 'none');
   if ('quietCelebrations' in patch) write(KEYS.quietCelebrations, String(!!next.quietCelebrations));
   if ('focusMode' in patch) write(KEYS.focusMode, String(!!next.focusMode));
+  if ('movingBackground' in patch) write(KEYS.movingBackground, String(!!next.movingBackground));
 
   if ('readAloud' in patch) {
     // The voice settings object is owned by useVoiceOver; only its `enabled`
@@ -151,8 +157,8 @@ export const setComfort = (patch) => {
 export const setCalmMode = (on = true) =>
   setComfort(
     on
-      ? { sounds: false, reducedMotion: true, quietCelebrations: true, focusMode: true }
-      : { sounds: true, reducedMotion: false, quietCelebrations: false, focusMode: false }
+      ? { sounds: false, reducedMotion: true, quietCelebrations: true, focusMode: true, movingBackground: false }
+      : { sounds: true, reducedMotion: false, quietCelebrations: false, focusMode: false, movingBackground: true }
   );
 
 /** Whether every calm-mode setting is currently on. */

@@ -1,5 +1,5 @@
 /* ============================================================================
-   STELLAR — UNIFIED DESIGN SYSTEM  ("Calm Modern")
+   STELLAR — UNIFIED DESIGN SYSTEM  ("Exercise book")
    ----------------------------------------------------------------------------
    Single source of truth for the whole platform's look & feel.
    Imported LAST in index.js so it wins the cascade over the older, conflicting
@@ -17,115 +17,133 @@
    ============================================================================ */
 
 /* ----------------------------------------------------------------------------
-   1. CANONICAL TOKENS — LIGHT  (Calm Modern: soft off-white + indigo/violet)
+   1. CANONICAL TOKENS — LIGHT  ("Exercise book": moonlit paper + ink indigo)
+   Surfaces are a cool, moonlit paper neutral (less glare than pure white for
+   long reading). Ink indigo is the ONE accent and it is always solid — no
+   indigo→violet gradients. Star gold is reserved for things a child earned
+   (points, streaks, finished lessons) and nothing else.
    ---------------------------------------------------------------------------- */
 :root {
   /* Surfaces */
-  --mz-bg:            #eef1f8;                                   /* page */
-  --mz-bg-grad:       linear-gradient(160deg, #f4f6fc 0%, #e9edf8 55%, #eef1fb 100%);
-  --mz-surface:       #ffffff;                                   /* cards / panels */
-  --mz-surface-2:     #f4f6fc;                                   /* raised / inset */
-  --mz-surface-3:     #e9edf7;                                   /* tracks / wells */
-  --mz-border:        #e2e6f1;
-  --mz-border-strong: #cdd4e6;
+  --mz-bg:            #f3f4f9;                                   /* page: cool moonlit paper */
+  --mz-bg-grad:       #f3f4f9; /* page; the animated colour background is LivingSky */
+  --mz-surface:       #ffffff;                                   /* cards / panels: white, so they lift off the paper */
+  --mz-surface-2:     #eef0f7;                                   /* raised / inset */
+  --mz-surface-3:     #e3e6f0;                                   /* tracks / wells */
+  --mz-border:        #e1e4ee;
+  --mz-border-strong: #cbd0de;
 
-  /* Text */
-  --mz-text:          #1c2333;                                   /* primary */
-  --mz-text-2:        #515a70;                                   /* secondary */
-  --mz-text-3:        #8a93aa;                                   /* muted */
+  /* Text — three roles only */
+  --mz-text:          #161a2b;                                   /* primary */
+  --mz-text-2:        #4a5068;                                   /* secondary */
+  --mz-text-3:        #676d85;                                   /* muted (meta only) */
 
-  /* Brand accent (indigo → violet) */
-  --mz-accent:         #6366f1;                                  /* fills / buttons */
-  --mz-accent-2:       #8b5cf6;
-  --mz-accent-hover:   #4f46e5;
-  --mz-accent-press:   #4338ca;
-  --mz-accent-text:    #4f46e5;                                  /* accent used as text/icons on page */
+  /* Accent: ink indigo, solid */
+  --mz-accent:         #4f46e5;                                  /* fills / buttons */
+  --mz-accent-2:       #4f46e5;                                  /* same hue on purpose: legacy two-stop gradients collapse to solid */
+  --mz-accent-hover:   #4338ca;
+  --mz-accent-press:   #3730a3;
+  --mz-accent-text:    #4338ca;                                  /* accent used as text/icons on paper */
   --mz-accent-contrast:#ffffff;                                  /* text on top of accent */
-  --mz-accent-soft:    #eef2ff;                                  /* tinted background */
-  --mz-accent-grad:    linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  --mz-ring:           rgba(99, 102, 241, 0.40);
+  --mz-accent-soft:    #eceefb;                                  /* selected rows, tinted wells */
+  --mz-accent-grad:    linear-gradient(0deg, #4f46e5, #4f46e5);  /* legacy name; solid */
+  --mz-ring:           rgba(79, 70, 229, 0.45);
+
+  /* Star gold — earned progress only */
+  --mz-star:      #e0a100;
+  --mz-star-text: #8a6100;
+  --mz-star-soft: #fbf1d6;
 
   /* Semantic */
-  --mz-success: #16a34a; --mz-success-soft: #dcfce7;
-  --mz-warning: #d97706; --mz-warning-soft: #fef3c7;
-  --mz-danger:  #dc2626; --mz-danger-soft:  #fee2e2;
-  --mz-info:    #2563eb; --mz-info-soft:    #dbeafe;
+  --mz-success: #15803d; --mz-success-soft: #e3f3e8;
+  --mz-warning: #b45309; --mz-warning-soft: #fbefd9;
+  --mz-danger:  #c2410c; --mz-danger-soft:  #fbe6dc;          /* warm, not alarm red: gentler for anxious learners */
+  --mz-info:    #2563eb; --mz-info-soft:    #e3ecfb;
 
-  /* Elevation */
-  --mz-shadow-sm: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
-  --mz-shadow-md: 0 4px 12px rgba(16, 24, 40, .08), 0 2px 6px rgba(16, 24, 40, .06);
-  --mz-shadow-lg: 0 12px 32px rgba(16, 24, 40, .12), 0 4px 12px rgba(16, 24, 40, .08);
-  --mz-shadow-accent: 0 8px 22px rgba(99, 102, 241, .30);
+  /* Elevation — neutral, soft, small */
+  --mz-shadow-sm: 0 1px 2px rgba(22, 26, 43, .05);
+  --mz-shadow-md: 0 2px 8px rgba(22, 26, 43, .06);
+  --mz-shadow-lg: 0 12px 32px rgba(22, 26, 43, .10);
+  --mz-shadow-accent: 0 1px 2px rgba(22, 26, 43, .08);         /* legacy name; no colored glow */
 
-  /* Radius */
+  /* Radius: controls 10, cards 16, panels 20 */
   --mz-radius-sm: 8px;
-  --mz-radius-md: 12px;
-  --mz-radius-lg: 18px;
-  --mz-radius-xl: 24px;
+  --mz-radius-md: 10px;
+  --mz-radius-lg: 16px;
+  --mz-radius-xl: 20px;
   --mz-radius-pill: 999px;
 
+  /* Motion: one curve, a few durations */
+  --mz-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mz-fast: 150ms;
+  --mz-med: 200ms;
+  --mz-slow: 360ms;
+
   /* Modal scrim */
-  --mz-scrim: rgba(17, 22, 36, 0.55);
+  --mz-scrim: rgba(22, 26, 43, 0.45);
 
-  /* ---- Neutral gray scale (light) ---- */
-  --gray-50:#f8fafc; --gray-100:#f1f5f9; --gray-200:#e2e8f0; --gray-300:#cbd5e1;
-  --gray-400:#94a3b8; --gray-500:#64748b; --gray-600:#475569; --gray-700:#334155;
-  --gray-800:#1e293b; --gray-900:#0f172a;
+  /* ---- Neutral scale (light), warm paper ---- */
+  --gray-50:#f7f8fc; --gray-100:#eef0f7; --gray-200:#e3e6f0; --gray-300:#cbd0de;
+  --gray-400:#9aa0b5; --gray-500:#6f758c; --gray-600:#4a5068; --gray-700:#363b50;
+  --gray-800:#232738; --gray-900:#161a2b;
 
-  /* ---- Soft pastels (kept gentle for friendly learning cards) ---- */
-  --pastel-purple:#ede9fe; --pastel-pink:#fce7f3; --pastel-blue:#e0e7ff;
-  --pastel-green:#dcfce7;  --pastel-yellow:#fef9c3; --pastel-orange:#ffedd5;
+  /* ---- Category tints (kept so children can tell areas apart; quiet) ---- */
+  --pastel-purple:#efedfb; --pastel-pink:#fbecef; --pastel-blue:#e8eefb;
+  --pastel-green:#e5f3ea;  --pastel-yellow:#fbf3dc; --pastel-orange:#fcecdf;
 }
 
 /* ----------------------------------------------------------------------------
-   2. CANONICAL TOKENS — DARK  (deep slate + brighter indigo)
+   2. CANONICAL TOKENS — DARK  (night sky: near-black ink, no blue glow)
    Aliases below reference --mz-* so they flip automatically; only redefine the
    canonical tokens + the scales that aren't simple aliases.
    ---------------------------------------------------------------------------- */
 :root.dark-mode {
-  --mz-bg:            #0e1525;
-  --mz-bg-grad:       linear-gradient(160deg, #0e1525 0%, #121b30 60%, #0e1525 100%);
-  --mz-surface:       #18223a;
-  --mz-surface-2:     #1f2a45;
-  --mz-surface-3:     #263350;
-  --mz-border:        #2c3a58;
-  --mz-border-strong: #3a4a6e;
+  --mz-bg:            #10131c;
+  --mz-bg-grad:       #10131c;
+  --mz-surface:       #171a24;
+  --mz-surface-2:     #1e2230;
+  --mz-surface-3:     #272c3b;
+  --mz-border:        #2a2f3e;
+  --mz-border-strong: #3a4052;
 
-  --mz-text:          #eef2fb;
-  --mz-text-2:        #c2cbdd;
-  --mz-text-3:        #8b97b2;
+  --mz-text:          #eceef5;
+  --mz-text-2:        #aeb3c3;
+  --mz-text-3:        #8b91a3;
 
-  --mz-accent:         #6d74f4;
-  --mz-accent-2:       #9d7bf7;
-  --mz-accent-hover:   #818cf8;
-  --mz-accent-press:   #a5b4fc;
-  --mz-accent-text:    #a5b4fc;                                  /* readable accent on dark */
+  --mz-accent:         #5b5bd6;
+  --mz-accent-2:       #5b5bd6;
+  --mz-accent-hover:   #6e6ee0;
+  --mz-accent-press:   #8282e8;
+  --mz-accent-text:    #a9b0fb;
   --mz-accent-contrast:#ffffff;
-  --mz-accent-soft:    rgba(129, 140, 248, 0.16);
-  --mz-accent-grad:    linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  --mz-ring:           rgba(129, 140, 248, 0.55);
+  --mz-accent-soft:    rgba(129, 140, 248, 0.14);
+  --mz-accent-grad:    linear-gradient(0deg, #5b5bd6, #5b5bd6);
+  --mz-ring:           rgba(169, 176, 251, 0.55);
 
-  --mz-success: #34d399; --mz-success-soft: rgba(52, 211, 153, .16);
-  --mz-warning: #fbbf24; --mz-warning-soft: rgba(251, 191, 36, .16);
-  --mz-danger:  #f87171; --mz-danger-soft:  rgba(248, 113, 113, .16);
-  --mz-info:    #60a5fa; --mz-info-soft:    rgba(96, 165, 250, .16);
+  --mz-star:      #f2c14e;
+  --mz-star-text: #f2c14e;
+  --mz-star-soft: rgba(242, 193, 78, .14);
 
-  --mz-shadow-sm: 0 1px 2px rgba(0, 0, 0, .40);
-  --mz-shadow-md: 0 6px 18px rgba(0, 0, 0, .45);
-  --mz-shadow-lg: 0 16px 40px rgba(0, 0, 0, .55);
-  --mz-shadow-accent: 0 8px 24px rgba(99, 102, 241, .45);
+  --mz-success: #4cc38a; --mz-success-soft: rgba(76, 195, 138, .14);
+  --mz-warning: #f0b45b; --mz-warning-soft: rgba(240, 180, 91, .14);
+  --mz-danger:  #f08a6c; --mz-danger-soft:  rgba(240, 138, 108, .14);
+  --mz-info:    #7aa7f7; --mz-info-soft:    rgba(122, 167, 247, .14);
 
-  --mz-scrim: rgba(2, 6, 18, 0.72);
+  --mz-shadow-sm: 0 1px 2px rgba(0, 0, 0, .30);
+  --mz-shadow-md: 0 2px 8px rgba(0, 0, 0, .30);
+  --mz-shadow-lg: 0 16px 40px rgba(0, 0, 0, .45);
+  --mz-shadow-accent: 0 1px 2px rgba(0, 0, 0, .30);
 
-  /* ---- Neutral gray scale (dark) — inverted so gray-based text stays light
+  --mz-scrim: rgba(5, 6, 9, 0.70);
+
+  /* ---- Neutral scale (dark) — inverted so gray-based text stays light
      and gray-based fills stay dark ---- */
-  --gray-50:#0e1525; --gray-100:#16203a; --gray-200:#1f2940; --gray-300:#2c3a55;
-  --gray-400:#64748b; --gray-500:#94a3b8; --gray-600:#c2cbdd;
-  --gray-700:#d7deeb; --gray-800:#e8edf6; --gray-900:#f8fafc;
+  --gray-50:#111317; --gray-100:#181a1f; --gray-200:#1f2228; --gray-300:#2b2e36;
+  --gray-400:#6b707c; --gray-500:#8d929e; --gray-600:#b0b4bf;
+  --gray-700:#cfd2d9; --gray-800:#e3e5ea; --gray-900:#f5f6f8;
 
-  /* ---- Pastels (dark, faintly tinted surfaces) ---- */
-  --pastel-purple:#241f3a; --pastel-pink:#33203a; --pastel-blue:#1f2745;
-  --pastel-green:#13332a;  --pastel-yellow:#332f1c; --pastel-orange:#33271f;
+  --pastel-purple:#22213a; --pastel-pink:#2e1f26; --pastel-blue:#1d2436;
+  --pastel-green:#18291f;  --pastel-yellow:#2c2717; --pastel-orange:#2e2219;
 }
 
 /* ----------------------------------------------------------------------------
@@ -141,7 +159,7 @@
   --accent-dark:    var(--mz-accent-hover);
   --text-main:      var(--mz-text);
   --text-secondary: var(--mz-text-2);
-  --font-sans:      'OpenDyslexic', 'Cairo', 'Noto Kufi Arabic', sans-serif;
+  --font-sans:      'Readex Pro', 'Cairo', sans-serif;
 
   /* App.css */
   --primary:        var(--mz-accent);
@@ -152,7 +170,7 @@
   --bg-glass:       var(--mz-surface);
   --bg-card:        var(--mz-surface);
   --bg-overlay:     var(--mz-scrim);
-  --font-family:    'OpenDyslexic', 'Cairo', sans-serif;
+  --font-family:    var(--font-sans);
   --shadow-md:      var(--mz-shadow-md);
   --shadow-lg:      var(--mz-shadow-lg);
   --shadow-xl:      var(--mz-shadow-lg);
@@ -173,7 +191,7 @@
   --error:          var(--mz-danger);
   --shadow-sm:      var(--mz-shadow-sm);
 
-  /* DarkModeToggle.css contract (used by dark-mode-global.css) */
+  /* Older component names for the same surfaces */
   --bg-primary:     var(--mz-bg);
   --bg-secondary:   var(--mz-surface-2);
   --bg-tertiary:    var(--mz-surface-3);
@@ -226,7 +244,7 @@ button,
    "×"). Per-screen heights are set in the screens that need them. */
 button:not(.dock-btn):not([class*="Mui"]) {
   font-family: inherit;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
   display: inline-flex;
@@ -331,4 +349,311 @@ textarea::placeholder { color: var(--mz-text-3); }
   .voice-area .header-button .button-text {
     display: none;
   }
+}
+
+/* ----------------------------------------------------------------------------
+   8. CRAFT LAYER — site-wide normalisation (2026-12 "unslop" pass)
+   The ~65 component stylesheets were written at different times with their
+   own gradients, tracking and motion. Rather than hand-edit every rule, these
+   few global rules settle the things that should be the same everywhere.
+   They deliberately leave the Comfort settings in charge: the learner's font,
+   text size, reading tint, reduced motion and high contrast all still apply.
+   ---------------------------------------------------------------------------- */
+
+/* Type. Readex Pro (Lexend, extended to Arabic) is the default reading face;
+   it is loaded at 400/500/600 only, so no heading can render heavier than 600.
+   Tracking is near zero for Latin and exactly zero for Arabic, where any
+   letter-spacing pulls the joined letters apart. */
+html {
+  letter-spacing: 0.005em;
+  word-spacing: 0.02em;
+  line-height: 1.6;
+  font-feature-settings: "tnum" 0;
+}
+html[dir="rtl"],
+html[dir="rtl"] *,
+:lang(ar),
+:lang(ar) * {
+  letter-spacing: 0 !important;
+  word-spacing: normal !important;
+}
+
+/* Gradient text reads as decoration and halves contrast. Every heading keeps
+   its own color but paints it solid. */
+*:not(.keep-gradient-text) {
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* Uppercase, widely tracked labels ("TODAY'S GOAL") are harder to read,
+   especially for dyslexic learners. Sentence case everywhere. */
+*:not(.keep-case) {
+  text-transform: none !important;
+}
+
+/* Small labels never get wide tracking. */
+small, label, caption, th,
+[class*="label"], [class*="caption"], [class*="subtitle"],
+[class*="-tag"], [class*="badge"], [class*="meta"] {
+  letter-spacing: 0.01em !important;
+}
+
+/* Headings: hierarchy from size and color, not from heavy weight. */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-shadow: none;
+}
+
+/* Figures line up in columns. */
+[class*="stat"], [class*="score"], [class*="points"], [class*="count"],
+[class*="number"], [class*="value"], [class*="percent"], [class*="streak"],
+time, td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion. "transition: all" animates layout and stutters; every transition
+   is narrowed to paint-only properties on one calm curve. */
+*, *::before, *::after {
+  transition-property: color, background-color, border-color, opacity, transform, box-shadow, fill, stroke !important;
+  transition-timing-function: var(--mz-ease) !important;
+}
+
+/* Decorative text glows. */
+h1, h2, h3, [class*="title"], [class*="heading"], [class*="logo"] {
+  text-shadow: none !important;
+}
+
+/* Reduced motion (Comfort panel or OS) — stop everything, including loops. */
+html.reduced-motion *,
+html.reduced-motion *::before,
+html.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* A visible focus ring for keyboard users, on every surface. */
+:focus-visible {
+  outline: 2px solid var(--mz-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--mz-ring);
+}
+
+/* The Arabic letters and words being TAUGHT are set in Amiri, a Naskh face:
+   the school-book letterforms a child will meet in print and copy by hand.
+   Interface text stays in the learner's chosen face. Opt in per element with
+   .mz-arabic-display (exempted from the global font override in index.css). */
+.mz-arabic-display {
+  font-family: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', serif !important;
+  font-weight: 400;
+  letter-spacing: 0 !important;
+  line-height: 1.5;
+}
+
+/* Display face for headings: Fraunces, a warm serif with soft, rounded
+   terminals (the "SOFT" axis), set like the titles of a well-made picture book.
+   Arabic titles fall through to Noto Naskh Arabic, the printed-book Naskh.
+   Only while the default font is in use: the moment a learner picks their own
+   font in Comfort (it lands as an inline --font-sans on <html>), headings
+   follow that choice too. */
+:root {
+  --font-display: 'Fraunces', 'Noto Naskh Arabic', var(--font-sans);
+}
+html[style*="--font-sans"]:not([style*="Readex"]) {
+  --font-display: var(--font-sans);
+}
+
+/* ----------------------------------------------------------------------------
+   9. THE STELLAR SKY — a shared page header
+   The night sky is Stellar's own world. Home, the entry page and the main
+   section pages (Learn, Test Yourself) open with a band of it, so every page
+   has one bright, still anchor at the top and the content below stays calm.
+   Add class="mz-sky" to a page header. Nothing in it moves.
+   ---------------------------------------------------------------------------- */
+.mz-sky.mz-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 32px;
+  padding: 32px 36px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 120% at 88% 0%, #3a3593 0%, transparent 62%),
+    linear-gradient(180deg, #27237a 0%, #17154a 100%);
+  color: #ffffff;
+  text-align: start;
+}
+.mz-sky.mz-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 52% 24%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1px 1px at 61% 70%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1.5px 1.5px at 70% 40%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 79% 82%, rgba(255, 255, 255, 0.4), transparent 60%),
+    radial-gradient(1px 1px at 84% 18%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(1.5px 1.5px at 93% 58%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 97% 30%, rgba(255, 255, 255, 0.45), transparent 60%);
+}
+/* One gold four-point star — the same mark as the logo. */
+.mz-sky.mz-sky::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: 8%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  background: #ffd66b;
+  clip-path: path("M14 0C14.6 5.4 17 11.4 28 14C17 16.6 14.6 22.6 14 28C13.4 22.6 11 16.6 0 14C11 11.4 13.4 5.4 14 0Z");
+  pointer-events: none;
+}
+.mz-sky.mz-sky :is(h1, h2) {
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+.mz-sky.mz-sky :is(p) {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+}
+html.dark-mode .mz-sky.mz-sky {
+  background:
+    radial-gradient(120% 120% at 88% 0%, #2c2878 0%, transparent 62%),
+    linear-gradient(180deg, #1d1a5c 0%, #0f0e30 100%);
+}
+:root.high-contrast .mz-sky.mz-sky {
+  background: #000000;
+  border: 2px solid #ffffff;
+}
+:root.high-contrast .mz-sky.mz-sky::before,
+:root.high-contrast .mz-sky.mz-sky::after {
+  display: none;
+}
+@media (max-width: 560px) {
+  .mz-sky.mz-sky {
+    padding: 24px 20px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+  .mz-sky.mz-sky::after {
+    display: none;
+  }
+}
+
+/* Fraunces at its softest, with optical sizing, wherever it is the face. */
+:is(h1, .mz-sky h2, .platform-title, .category-title, .card-title, .home-continue-title, .mz-display) {
+  font-variation-settings: "SOFT" 100;
+  font-optical-sizing: auto;
+}
+
+/* ----------------------------------------------------------------------------
+   10. THE SKY, DRAWN — rooftops and a crescent
+   A picture-book skyline along the bottom of every Stellar sky: flat roofs, a
+   dome with a crescent finial, a minaret, a palm and a few warm lit windows
+   (somebody up late, reading). One 640x72 tile, repeated. Still.
+   ---------------------------------------------------------------------------- */
+:root {
+  --mz-skyline: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%2072%22%20width%3D%22640%22%20height%3D%2272%22%3E%3Cpath%20fill%3D%22%23110e36%22%20d%3D%22M0%2072V50h34v-8h30v12h22V38h34v12h28v-4h44v26zM150%2046h46v26h-46z%22%2F%3E%3Cpath%20fill%3D%22%23110e36%22%20d%3D%22M154%2046a19%2019%200%200%201%2038%200z%22%2F%3E%3Cpath%20fill%3D%22%23110e36%22%20d%3D%22M172%2027h2v8h-2z%22%2F%3E%3Ccircle%20cx%3D%22173%22%20cy%3D%2224%22%20r%3D%223%22%20fill%3D%22%23110e36%22%2F%3E%3Cpath%20fill%3D%22%23110e36%22%20d%3D%22M204%2072V26l4-8%204%208v46z%22%2F%3E%3Cpath%20fill%3D%22%23110e36%22%20d%3D%22M212%2072V52h30V40h36v14h30V42h32V30h28v18h26v24z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23110e36%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20d%3D%22M432%2072c1-14%202-26%206-38%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23110e36%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20d%3D%22M438%2034c-8-6-18-6-24-2M438%2034c6-8%2016-10%2024-6M438%2034c-4-8-2-16%204-20M438%2034c8-2%2016%202%2020%208M438%2034c-8%202-14%208-16%2014%22%2F%3E%3Cpath%20fill%3D%22%23110e36%22%20d%3D%22M452%2072V48h24V36h36v14h28V40h34v12h30v-8h36v28z%22%2F%3E%3Crect%20x%3D%2244%22%20y%3D%2250%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd66b%22%2F%3E%3Crect%20x%3D%2298%22%20y%3D%2244%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd66b%22%20opacity%3D%22.7%22%2F%3E%3Crect%20x%3D%22290%22%20y%3D%2248%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd66b%22%2F%3E%3Crect%20x%3D%22350%22%20y%3D%2238%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd66b%22%20opacity%3D%22.6%22%2F%3E%3Crect%20x%3D%22520%22%20y%3D%2256%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd66b%22%2F%3E%3Crect%20x%3D%22584%22%20y%3D%2258%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd66b%22%20opacity%3D%22.7%22%2F%3E%3C%2Fsvg%3E");
+}
+html.dark-mode {
+  --mz-skyline: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%2072%22%20width%3D%22640%22%20height%3D%2272%22%3E%3Cpath%20fill%3D%22%230b0a26%22%20d%3D%22M0%2072V50h34v-8h30v12h22V38h34v12h28v-4h44v26zM150%2046h46v26h-46z%22%2F%3E%3Cpath%20fill%3D%22%230b0a26%22%20d%3D%22M154%2046a19%2019%200%200%201%2038%200z%22%2F%3E%3Cpath%20fill%3D%22%230b0a26%22%20d%3D%22M172%2027h2v8h-2z%22%2F%3E%3Ccircle%20cx%3D%22173%22%20cy%3D%2224%22%20r%3D%223%22%20fill%3D%22%230b0a26%22%2F%3E%3Cpath%20fill%3D%22%230b0a26%22%20d%3D%22M204%2072V26l4-8%204%208v46z%22%2F%3E%3Cpath%20fill%3D%22%230b0a26%22%20d%3D%22M212%2072V52h30V40h36v14h30V42h32V30h28v18h26v24z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%230b0a26%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20d%3D%22M432%2072c1-14%202-26%206-38%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%230b0a26%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20d%3D%22M438%2034c-8-6-18-6-24-2M438%2034c6-8%2016-10%2024-6M438%2034c-4-8-2-16%204-20M438%2034c8-2%2016%202%2020%208M438%2034c-8%202-14%208-16%2014%22%2F%3E%3Cpath%20fill%3D%22%230b0a26%22%20d%3D%22M452%2072V48h24V36h36v14h28V40h34v12h30v-8h36v28z%22%2F%3E%3Crect%20x%3D%2244%22%20y%3D%2250%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23e9bd52%22%2F%3E%3Crect%20x%3D%2298%22%20y%3D%2244%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23e9bd52%22%20opacity%3D%22.7%22%2F%3E%3Crect%20x%3D%22290%22%20y%3D%2248%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23e9bd52%22%2F%3E%3Crect%20x%3D%22350%22%20y%3D%2238%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23e9bd52%22%20opacity%3D%22.6%22%2F%3E%3Crect%20x%3D%22520%22%20y%3D%2256%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23e9bd52%22%2F%3E%3Crect%20x%3D%22584%22%20y%3D%2258%22%20width%3D%225%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23e9bd52%22%20opacity%3D%22.7%22%2F%3E%3C%2Fsvg%3E");
+}
+
+.mz-sky.mz-sky {
+  padding-bottom: 72px;
+  background:
+    var(--mz-skyline) repeat-x left bottom / 640px 72px,
+    radial-gradient(120% 120% at 88% 0%, #3a3593 0%, transparent 62%),
+    linear-gradient(180deg, #27237a 0%, #17154a 100%);
+}
+html.dark-mode .mz-sky.mz-sky {
+  background:
+    var(--mz-skyline) repeat-x left bottom / 640px 72px,
+    radial-gradient(120% 120% at 88% 0%, #2c2878 0%, transparent 62%),
+    linear-gradient(180deg, #1d1a5c 0%, #0f0e30 100%);
+}
+:root.high-contrast .mz-sky.mz-sky {
+  padding-bottom: 32px;
+}
+
+/* A crescent moon: a circle whose lit edge is its own shadow. Add
+   <span class="mz-moon" aria-hidden="true"></span> inside a sky. */
+.mz-moon {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  box-shadow: inset -9px 4px 0 0 #fbe7b0;
+  transform: rotate(-20deg);
+  pointer-events: none;
+}
+:root.high-contrast .mz-moon {
+  display: none;
+}
+
+/* The signature: a hand-drawn ink underline beneath the one thing the child
+   is on right now (the next lesson, the letter in front of them). Used
+   sparingly — one per screen. */
+.mz-ink-underline {
+  padding-bottom: 6px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%208%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M2%205.5C20%202.5%2034%206.5%2052%204.2S88%202%20118%204.6%22%20fill%3D%22none%22%20stroke%3D%22%23e0a100%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0 bottom 0;
+  background-size: 100% 8px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+:root.high-contrast .mz-ink-underline {
+  background: none;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+/* ----------------------------------------------------------------------------
+   11. PAGE BACKGROUND
+   The page itself is a plain moonlit colour; the moving colour background is
+   components/LivingSky (a fixed layer under the content), so it can pause in
+   lessons and follow the Comfort settings.
+   ---------------------------------------------------------------------------- */
+
+/* Locked tiles already have their own quiet styling. App.css fades anything
+   aria-disabled to 60%, which on the star-tile page let the pattern show
+   through their text; they stay solid. */
+.quiz-center .quiz-tile.is-locked,
+.learn-hub-container .learn-card.learn-card--locked,
+.arabic-learning-platform .section-card.section-card--locked {
+  opacity: 1;
+}
+
+/* ----------------------------------------------------------------------------
+   12. THE TWILIGHT PALETTE — one colour family for everything that moves
+   The animated background (LivingSky), the toolbar band and the night-sky
+   panels all draw from these, so they always belong together: indigo,
+   violet, orchid, rose and periwinkle — the colours of the sky just after
+   sunset. Gold stays reserved for stars and earned things.
+   Lesson colours keep their own hue so children can tell lessons apart, but
+   are pulled 20% toward violet (--mz-harmonize) so they sit in the family.
+   ---------------------------------------------------------------------------- */
+:root {
+  --mz-tw-indigo: 99, 102, 241;
+  --mz-tw-violet: 139, 92, 246;
+  --mz-tw-orchid: 217, 70, 239;
+  --mz-tw-rose: 244, 114, 182;
+  --mz-tw-periwinkle: 96, 165, 250;
+  --mz-tw-lavender: 167, 139, 250;
+  --mz-harmonize: #6d28d9;
 }

@@ -1,480 +1,313 @@
-/* ExploreModal.css - Modern Explore Interface */
+/* ============================================================================
+   EXPLORE (modal, opened from chat and voice)
+   A token surface with three plain rows (line icon, title, one line, chevron)
+   and a quiet footer. No gradients per item, no 3D entrance, no glow.
+   Scoped under .explore-overlay / .confirm-overlay.
+   ============================================================================ */
 
-.explore-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  padding: 1rem;
-  perspective: 1500px;
-  perspective-origin: center center;
-}
-
-.explore-modal {
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 24px;
-  width: 95%;
-  max-width: 1200px;
-  max-height: 95vh;
-  overflow: hidden;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  transform-origin: center center;
-  will-change: transform, opacity, filter;
-}
-
-@keyframes modalSlideIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9) translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.explore-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2rem 2rem 1rem 2rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.explore-title {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.explore-icon {
-  font-size: 2rem;
-  animation: sparkle 2s infinite;
-}
-
-@keyframes sparkle {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.1); }
-}
-
-.explore-title h2 {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 700;
-  background: linear-gradient(135deg, #fff 0%, #e0e0e0 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.explore-close {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-
-.explore-close:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: scale(1.1);
-}
-
-.explore-content {
-  padding: 1rem 2rem 2rem 2rem;
-  overflow-y: auto;
-  max-height: calc(95vh - 140px);
-  /* Hide scrollbar but keep functionality */
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
-}
-
-.explore-content::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
-}
-
-.explore-subtitle {
-  text-align: center;
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 1.1rem;
-  margin: 0 0 2rem 0;
-  line-height: 1.5;
-}
-
-.explore-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.explore-item {
-  background: var(--item-color, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
-  border-radius: 16px;
-  padding: 1.5rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  will-change: transform, opacity, filter;
-}
-
-.explore-item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-  transition: left 0.5s ease;
-}
-
-.explore-item:hover::before {
-  left: 100%;
-}
-
-.explore-item-icon {
-  font-size: 3rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 60px;
-  height: 60px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.explore-item-content {
-  flex: 1;
-  z-index: 1;
-}
-
-.explore-item-title {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: white;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.explore-item-description {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 1rem;
-  line-height: 1.4;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.explore-item-arrow {
-  font-size: 1.5rem;
-  color: white;
-  opacity: 0.7;
-  transition: all 0.3s ease;
-  z-index: 1;
-}
-
-.explore-item:hover .explore-item-arrow {
-  opacity: 1;
-  transform: translateX(5px);
-}
-
-.explore-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.user-info {
-  flex: 1;
-}
-
-.current-user {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 0.9rem;
-}
-
-.user-icon {
-  font-size: 1.2rem;
-}
-
-.user-email {
-  font-weight: 500;
-}
-
-.explore-actions {
-  display: flex;
-  gap: 1rem;
-}
-
-.sign-out-button {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
-  padding: 0.75rem 1.5rem;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 1rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  transition: all 0.2s ease;
-}
-
-.sign-out-button:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-}
-
-.sign-out-icon {
-  font-size: 1.1rem;
-}
-
-
-
-/* Sign Out Confirmation Dialog */
+.explore-overlay,
 .confirm-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(12px);
+  inset: 0;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 20000;
-  padding: 1rem;
+  padding: 16px;
+  background: var(--mz-scrim);
 }
 
-.confirm-dialog {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(25px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 20px;
-  width: 100%;
-  max-width: 420px;
-  padding: 0;
-  overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+.confirm-overlay {
+  z-index: 1100;
 }
 
-.confirm-header {
-  text-align: center;
-  padding: 2rem 2rem 1rem 2rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.confirm-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-}
-
-.confirm-title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: white;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.confirm-content {
-  padding: 1.5rem 2rem;
-  text-align: center;
-}
-
-.confirm-message {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 1.1rem;
-  line-height: 1.6;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.confirm-actions {
+.explore-overlay .explore-modal {
   display: flex;
-  gap: 1rem;
-  padding: 1.5rem 2rem 2rem 2rem;
-  justify-content: center;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow: hidden;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  box-shadow: var(--mz-shadow-lg);
+  color: var(--mz-text);
+  text-align: start;
 }
 
-.confirm-button {
-  flex: 1;
-  max-width: 150px;
-  padding: 1rem 1.5rem;
-  border: none;
-  border-radius: 12px;
-  font-size: 1rem;
+/* Header */
+.explore-overlay .explore-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+  padding-inline: 24px 12px;
+  border-bottom: 1px solid var(--mz-border);
+}
+
+.explore-overlay .explore-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.explore-overlay .explore-icon {
+  display: inline-flex;
+  color: var(--mz-text-2);
+}
+
+.explore-overlay .explore-title h2 {
+  margin: 0;
+  font-size: 1.25rem;
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
+  color: var(--mz-text);
+}
+
+.explore-overlay button.explore-close {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mz-text-2);
+  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease);
 }
 
-.confirm-button.cancel {
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: white;
+.explore-overlay button.explore-close:hover {
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
 }
 
-.confirm-button.cancel:hover {
-  background: rgba(255, 255, 255, 0.25);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+/* Content */
+.explore-overlay .explore-content {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
 }
 
-.confirm-button.confirm {
-  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
+.explore-overlay .explore-subtitle {
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
 }
 
-.confirm-button.confirm:hover {
-  background: linear-gradient(135deg, #c0392b 0%, #a93226 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
+.explore-overlay .explore-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.confirm-icon-small {
-  font-size: 1.1rem;
-}
-
-/* High contrast mode support */
-@media (prefers-contrast: high) {
-  .explore-modal {
-    background: rgba(0, 0, 0, 0.95);
-    border: 2px solid white;
-  }
-
-  .explore-item {
-    border: 2px solid white;
-  }
-
-  .sign-out-button {
-    border: 2px solid white;
-  }
-
-  .confirm-dialog {
-    background: rgba(0, 0, 0, 0.95);
-    border: 2px solid white;
-  }
-
-  .confirm-button {
-    border: 2px solid white;
-  }
-}
-
-/* Reduced motion support */
-@media (prefers-reduced-motion: reduce) {
-  .explore-modal {
-    animation: none;
-  }
-
-  .explore-icon {
-    animation: none;
-  }
-
-  .explore-item::before {
-    display: none;
-  }
-
-  .explore-item,
-  .explore-close,
-  .sign-out-button {
-    transition: none;
-  }
-
-  .confirm-icon {
-    animation: none;
-  }
-
-  .confirm-button {
-    transition: none;
-  }
-}
-
-/* Enhanced Button Shine Effects for Explore Modal */
-.explore-close,
-.sign-out-button,
-.confirm-button,
-.explore-item {
-  position: relative;
-  overflow: hidden;
-}
-
-.explore-close::before,
-.sign-out-button::before,
-.confirm-button::before,
-.explore-item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
+.explore-overlay button.explore-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
   width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-  transition: left 0.6s ease;
-  pointer-events: none;
-  z-index: 1;
+  min-height: 72px;
+  padding: 12px 16px;
+  border: 1px solid var(--mz-border);
+  border-radius: 12px;
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  text-align: start;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease), border-color var(--mz-fast) var(--mz-ease);
 }
 
-.explore-close:hover::before,
-.sign-out-button:hover::before,
-.confirm-button:hover::before,
-.explore-item:hover::before {
-  left: 100%;
+.explore-overlay button.explore-item:hover {
+  background: var(--mz-surface-2);
+  border-color: var(--mz-border-strong);
 }
 
-/* Ensure button content stays above shine effect */
-.explore-close > *,
-.sign-out-button > *,
-.confirm-button > *,
-.explore-item > * {
-  position: relative;
-  z-index: 2;
+.explore-overlay button.explore-item:focus-visible {
+  outline: 3px solid var(--mz-ring);
+  outline-offset: 2px;
+}
+
+.explore-overlay .explore-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
+}
+
+.explore-overlay .explore-item-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.explore-overlay .explore-item-title {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--mz-text);
+}
+
+.explore-overlay .explore-item-description {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--mz-text-2);
+}
+
+.explore-overlay .explore-item-arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--mz-text-3);
+}
+
+/* Footer */
+.explore-overlay .explore-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mz-border);
+}
+
+.explore-overlay .current-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+
+.explore-overlay .user-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.explore-overlay button.sign-out-button,
+.confirm-overlay button.confirm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease);
+}
+
+.explore-overlay button.sign-out-button,
+.confirm-overlay button.confirm-button.cancel {
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+}
+
+.explore-overlay button.sign-out-button:hover,
+.confirm-overlay button.confirm-button.cancel:hover {
+  background: var(--mz-surface-3);
+}
+
+/* Sign-out confirmation */
+.confirm-overlay .confirm-dialog {
+  width: 100%;
+  max-width: 400px;
+  padding: 24px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  box-shadow: var(--mz-shadow-lg);
+  color: var(--mz-text);
+  text-align: start;
+}
+
+.confirm-overlay .confirm-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.confirm-overlay .confirm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text-2);
+}
+
+.confirm-overlay .confirm-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+
+.confirm-overlay .confirm-message {
+  margin: 0 0 24px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--mz-text-2);
+}
+
+.confirm-overlay .confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-overlay button.confirm-button.confirm {
+  border: 1px solid var(--mz-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+
+.confirm-overlay button.confirm-button.confirm:hover {
+  background: var(--mz-accent-hover);
+}
+
+@media (max-width: 480px) {
+  .explore-overlay .explore-content {
+    padding: 16px;
+  }
+
+  .explore-overlay .explore-header {
+    padding-inline: 16px 8px;
+  }
+
+  .confirm-overlay .confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .confirm-overlay button.confirm-button {
+    width: 100%;
+  }
+}
+
+/* Same as DailyTasksModal.css: the chat and voice screens re-point surface
+   and text tokens to ink but not the star tokens. */
+:root:not(.high-contrast) .chat-container .explore-overlay,
+:root:not(.high-contrast) .voice-area .explore-overlay {
+  --mz-star: #f2c14e;
+  --mz-star-text: #f2c14e;
+  --mz-star-soft: rgba(242, 193, 78, 0.14);
 }

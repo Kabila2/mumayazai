@@ -19,20 +19,14 @@
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: rgba(15, 12, 32, 0.42);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: var(--mz-scrim);
   z-index: 10000;
   overflow: hidden;
 }
 
-/* The louder styles earn a slightly deeper scrim, so their extra particles
-   still read against the page behind them. */
-.celebration-popup-overlay--fireworks { background: rgba(15, 12, 32, 0.55); }
-
 /* ----------------------------------------------------------------------------
-   Particles. All three are inert decoration: aria-hidden on the overlay's
-   children is unnecessary because they carry no text, but they must never
+   Particles: only for the louder styles a learner chooses as a reward
+   (rewardsStore). They fall or fade once and never loop, and they must never
    intercept the click that closes the popup.
    ---------------------------------------------------------------------------- */
 .celebration-confetti,
@@ -44,112 +38,89 @@
 
 .celebration-confetti {
   width: 8px;
-  height: 14px;
+  height: 12px;
   border-radius: 2px;
   opacity: 0.9;
 }
 
 .celebration-balloon {
-  width: 34px;
-  height: 44px;
+  width: 32px;
+  height: 40px;
   border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
   opacity: 0.85;
 }
 
 .celebration-star {
-  font-size: 1.5rem;
   line-height: 1;
+  color: var(--mz-star);
 }
 
 /* ----------------------------------------------------------------------------
    Message box
    ---------------------------------------------------------------------------- */
-.celebration-message-box {
+.celebration-popup-overlay .celebration-message-box {
   position: relative;
   z-index: 10;
-  max-width: 420px;
   width: 100%;
-  padding: 36px 40px 32px;
+  max-width: 400px;
+  padding: 32px 24px 24px;
   text-align: center;
-  background: var(--mz-surface, #ffffff);
-  border: 1px solid var(--mz-border, rgba(0, 0, 0, 0.08));
-  border-radius: var(--mz-radius-xl, 24px);
-  box-shadow: var(--mz-shadow-lg, 0 18px 50px rgba(15, 12, 32, 0.22));
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  box-shadow: var(--mz-shadow-lg);
 }
 
-/* A single accent hairline along the top: enough to feel celebratory without
-   the full-bleed gradient the old box used, which fought every theme. */
-.celebration-message-box::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 4px;
-  border-radius: var(--mz-radius-xl, 24px) var(--mz-radius-xl, 24px) 0 0;
-  background: var(--mz-accent-grad, linear-gradient(135deg, #8b5cf6, #ec4899));
+.celebration-popup-overlay .celebration-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: var(--mz-star-soft);
+  color: var(--mz-star);
 }
 
-.celebration-icon {
-  font-size: 3.5rem;
-  line-height: 1;
-  margin-bottom: 12px;
-}
-
-.celebration-message {
+.celebration-popup-overlay .celebration-message {
   margin: 0 0 24px;
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  color: var(--mz-text, #1f2937);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
 }
 
-.celebration-close-btn {
+.celebration-popup-overlay button.celebration-close-btn {
   min-width: 160px;
-  padding: 14px 32px;
+  min-height: 44px;
+  padding: 0 24px;
   border: none;
-  border-radius: var(--mz-radius-pill, 999px);
-  background: var(--mz-accent, #8b5cf6);
-  color: var(--mz-accent-contrast, #ffffff);
-  font-size: 1.05rem;
-  font-weight: 700;
+  border-radius: 10px;
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+  font-size: 1rem;
+  font-weight: 500;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background-color var(--mz-fast) var(--mz-ease);
 }
 
-.celebration-close-btn:hover {
-  background: var(--mz-accent-hover, #7c3aed);
+.celebration-popup-overlay button.celebration-close-btn:hover {
+  background: var(--mz-accent-hover);
 }
 
-.celebration-close-btn:focus-visible {
-  outline: 3px solid var(--mz-ring, #8b5cf6);
+.celebration-popup-overlay button.celebration-close-btn:focus-visible {
+  outline: 3px solid var(--mz-ring);
   outline-offset: 3px;
 }
 
-/* ----------------------------------------------------------------------------
-   Responsive
-   ---------------------------------------------------------------------------- */
 @media (max-width: 600px) {
-  .celebration-message-box {
-    padding: 28px 24px 24px;
-    max-width: 100%;
-  }
-
-  .celebration-icon { font-size: 2.75rem; }
-  .celebration-message { font-size: 1.6rem; }
-  .celebration-close-btn { width: 100%; }
+  .celebration-popup-overlay button.celebration-close-btn { width: 100%; }
 }
 
-/* ----------------------------------------------------------------------------
-   Reduced motion — the component already skips generating particles, so this
-   only needs to stop the transitions on what remains.
-   ---------------------------------------------------------------------------- */
+/* Reduced motion: the component already skips generating particles. */
 @media (prefers-reduced-motion: reduce) {
-  .celebration-popup-overlay {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
   .celebration-confetti,
   .celebration-balloon,
   .celebration-star {
@@ -157,5 +128,10 @@
   }
 }
 
-/* RTL */
+.reduced-motion .celebration-confetti,
+.reduced-motion .celebration-balloon,
+.reduced-motion .celebration-star {
+  display: none;
+}
+
 [dir="rtl"] .celebration-message-box { direction: rtl; }

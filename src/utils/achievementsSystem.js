@@ -103,8 +103,8 @@ export const ACHIEVEMENTS = {
   // path would have advanced on coverage alone.
   colors_complete: {
     id: 'colors_complete',
-    name: { en: 'Colour Collector', ar: 'جامع الألوان' },
-    description: { en: 'Learn most of the Arabic colours', ar: 'تعلم معظم الألوان العربية' },
+    name: { en: 'Color Collector', ar: 'جامع الألوان' },
+    description: { en: 'Learn most of the Arabic colors', ar: 'تعلم معظم الألوان العربية' },
     icon: '🌈',
     points: 100,
     category: 'learning',

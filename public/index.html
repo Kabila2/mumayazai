@@ -9,7 +9,7 @@
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <!-- public/index.html -->
-    <meta name="theme-color" content="#6366f1" />
+    <meta name="theme-color" content="#f3f4f9" />
     <meta name="description" content="Stellar — a calm, playful Arabic learning app built for neurodiverse learners." />
 
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,8 +21,14 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/icon?family=Material+Icons"
     />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&family=Noto+Kufi+Arabic:wght@700&display=swap" rel="stylesheet">
-    <!-- Inter removed; OpenDyslexic used instead for dyslexia-friendly text -->
+    <!-- Readex Pro is the default reading face: Lexend (designed to reduce
+         reading effort) extended to Arabic, so both scripts share one texture.
+         Only 400/500/600 are loaded, which caps every heading at 600.
+         Fraunces (a warm picture-book serif) with Noto Naskh Arabic is the display face
+         for headings when the learner has not picked their own font.
+         Amiri is the reading face for the Arabic letters and words being taught.
+         OpenDyslexic stays available in the Comfort panel (bundled via fontsource). -->
+    <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&family=Fraunces:opsz,wght,SOFT@9..144,400..600,100&family=Noto+Naskh+Arabic:wght@500;600&family=Amiri:wght@400;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet">
     
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />

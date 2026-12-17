@@ -1,7 +1,7 @@
 /* Professional App.css - Modern, Accessible Application Layout */
 
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap');
-/* OpenDyslexic loaded via CDN in public/index.html */
+/* Fonts are loaded in public/index.html (Readex Pro, Amiri, Cairo) and via
+   fontsource in index.js (OpenDyslexic). */
 
 :root {
   /* Soft Pastel Color System - Eye-friendly for learning */
@@ -37,8 +37,8 @@
   --pastel-yellow: #fef3c7;
   --pastel-orange: #fed7aa;
   
-  /* Typography — dyslexia-friendly */
-  --font-family: 'OpenDyslexic', 'Cairo', sans-serif;
+  /* Typography — the learner's chosen face (Comfort panel), Readex Pro by default */
+  --font-family: var(--font-sans, 'Readex Pro', 'Cairo', sans-serif);
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
   --font-size-lg: 1.125rem;
@@ -46,8 +46,8 @@
   --font-size-2xl: 1.5rem;
   --line-height-normal: 1.7;
   --line-height-relaxed: 1.85;
-  --letter-spacing: 0.05em;
-  --word-spacing: 0.12em;
+  --letter-spacing: 0.005em;
+  --word-spacing: 0.02em;
   
   /* Spacing */
   --space-2: 0.5rem;
@@ -169,17 +169,11 @@ body {
   display: none; /* Chrome, Safari, Opera */
 }
 
+/* (2026-12) The app-wide radial colour wash that drifted on a 15s loop was
+   removed: a background that never stops moving competes for attention on
+   every screen, which is exactly what an ADHD learner cannot spare. */
 .app-container::before {
-  /* Animated background overlay */
-  content: '';
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(circle at 25% 25%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 75% 75%, rgba(236, 72, 153, 0.1) 0%, transparent 50%);
-  animation: backgroundShift 15s ease-in-out infinite;
-  pointer-events: none;
-  z-index: 0;
+  content: none;
 }
 
 .app-container {
@@ -190,16 +184,6 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
-@keyframes backgroundShift {
-  0%, 100% { 
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% { 
-    opacity: 0.7;
-    transform: scale(1.05);
-  }
-}
 
 /* Main Content Area */
 .main-content {

@@ -1,5 +1,7 @@
 // src/utils/savedVoiceChatsUtils.js - Saved Voice Chats Management Utilities
 
+import { readChatList, importChatList } from './savedChatsUtils';
+
 const SAVED_VOICE_CHATS_KEY = "stellar_saved_voice_chats";
 const MAX_SAVED_VOICE_CHATS = 50; // Limit to prevent storage overflow
 
@@ -13,15 +15,21 @@ const generateVoiceChatId = () => {
 /**
  * Get all saved voice chats from localStorage
  */
-export const getSavedVoiceChats = () => {
-  try {
-    const saved = localStorage.getItem(SAVED_VOICE_CHATS_KEY);
-    return saved ? JSON.parse(saved) : [];
-  } catch (error) {
-    console.error("Error loading saved voice chats:", error);
-    return [];
-  }
-};
+export const getSavedVoiceChats = () => readChatList(SAVED_VOICE_CHATS_KEY);
+
+/**
+ * Import saved voice chats from an export file. A voice export
+ * ({ voiceChats }) and a text export ({ chats }) are both accepted, since the
+ * conversations have the same shape. Imported chats join the voice list.
+ */
+export const importSavedVoiceChats = (jsonData, mergeMode = true) =>
+  importChatList(jsonData, {
+    key: SAVED_VOICE_CHATS_KEY,
+    max: MAX_SAVED_VOICE_CHATS,
+    assistantSender: 'assistant',
+    makeId: generateVoiceChatId,
+    extra: { type: 'voice' }
+  }, mergeMode);
 
 /**
  * Save a voice chat conversation

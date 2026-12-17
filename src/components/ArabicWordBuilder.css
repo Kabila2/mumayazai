@@ -1,700 +1,742 @@
 /* ============================================================================
-   ARABIC WORD BUILDER — aligned to the unified --mz-* design system
-   Generic class names (.back-button, .stat-item, .word-card, .reset-btn,
-   .control-btn, .area-title, .word-hint, .empty-state) are scoped under the
-   component root to avoid global collisions with other modules.
+   WORD BUILDER (picture + Arabic letter tiles)
+   The picture and the Arabic letters are the content. Tiles for level and
+   category follow the home page's lesson tiles. Everything is scoped under
+   .arabic-word-builder: .word-card, .stat-item, .back-button, .wb-letter and
+   .category-card are generic names other sheets also use.
    ============================================================================ */
 
 .arabic-word-builder {
-  position: relative;
   width: 100%;
-  margin: 0;
-  padding: 40px 24px 64px;
-  background: transparent;            /* inherits the platform's calm gradient */
-  min-height: calc(100vh - 140px);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  font-family: 'OpenDyslexic', 'Cairo', sans-serif;
-}
-
-.arabic-word-builder::-webkit-scrollbar {
-  display: none;
-}
-
-/* Header */
-.word-builder-header {
-  text-align: center;
-  margin-bottom: 40px;
-}
-
-.word-builder-title {
-  font-size: clamp(1.8rem, 3vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--mz-text);
-  margin: 0 0 12px;
-  text-align: center;
-}
-
-.word-builder-subtitle {
-  font-size: 1.2rem;
-  color: var(--mz-text-2);
-  margin: 0;
-  font-weight: 500;
-}
-
-/* Categories / difficulty wrappers */
-.word-builder-categories,
-.word-builder-difficulty {
-  max-width: 1180px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 0 8px;
+  padding: 40px 24px 64px;
+  color: var(--mz-text);
 }
 
-/* Player stats banner */
-.player-stats-banner {
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-xl);
-  padding: 28px;
-  margin-bottom: 36px;
-  box-shadow: var(--mz-shadow-sm);
+/* ------------------------------------------------------------------ header */
+.arabic-word-builder .word-builder-header {
+  margin-bottom: 32px;
+  text-align: start;
 }
-
-.stats-banner-content {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
-}
-
-.banner-stat {
-  text-align: center;
-  background: var(--mz-surface-2);
-  border: 1px solid var(--mz-border);
-  padding: 20px;
-  border-radius: var(--mz-radius-lg);
-}
-
-.banner-icon {
-  font-size: 2.6rem;
-  margin-bottom: 8px;
-}
-
-.banner-label {
-  font-size: 0.9rem;
-  color: var(--mz-text-2);
+.arabic-word-builder .word-builder-title {
+  margin: 0 0 4px;
+  font-size: 1.75rem;
   font-weight: 600;
-  margin-bottom: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.banner-value {
-  font-size: 2.2rem;
-  font-weight: 800;
+  line-height: 1.25;
   color: var(--mz-text);
 }
-
-.categories-title {
-  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
-  font-weight: 800;
-  color: var(--mz-text);
-  text-align: center;
-  margin-bottom: 36px;
-}
-
-/* Difficulty Selection */
-.difficulty-subtitle {
-  font-size: 1.2rem;
+.arabic-word-builder .word-builder-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
   color: var(--mz-text-2);
-  text-align: center;
-  margin: -16px 0 36px 0;
-  font-weight: 500;
 }
 
-.difficulty-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 24px;
-  margin-bottom: 44px;
-}
-
-.difficulty-card {
-  background: var(--mz-surface);
-  border: 2px solid var(--mz-border);
-  border-radius: var(--mz-radius-xl);
-  padding: 38px 28px;
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-  box-shadow: var(--mz-shadow-sm);
-  text-align: center;
-}
-
-.difficulty-card:hover {
-  box-shadow: var(--mz-shadow-lg);
-  transform: translateY(-5px);
-  border-color: var(--mz-border-strong);
-}
-
-/* icon background color set inline (difficulty identity) */
-.difficulty-icon {
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
+.arabic-word-builder .section-heading-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  font-size: 2.8rem;
-  margin: 0 auto 20px;
-  color: #fff;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+.arabic-word-builder .section-heading {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+.arabic-word-builder .section-heading-row .section-heading {
+  margin: 0;
+}
+.arabic-word-builder .section-subheading {
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
+  color: var(--mz-text-2);
+}
+
+/* ------------------------------------------------------------ earned stats */
+.arabic-word-builder .player-stats-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0 0 32px;
+  padding: 16px 20px;
+  border: 1px solid var(--mz-border);
+  border-radius: 16px;
+  background: var(--mz-surface);
+}
+.arabic-word-builder .banner-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.arabic-word-builder .banner-label {
+  font-size: 0.8125rem;
+  color: var(--mz-text-3);
+}
+.arabic-word-builder .banner-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
+}
+.arabic-word-builder .banner-value--earned {
+  color: var(--mz-star-text);
+}
+
+/* ------------------------------------------------------------------- tiles */
+.arabic-word-builder .wb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+.arabic-word-builder .wb-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.arabic-word-builder .wb-tile {
+  --tile-accent: var(--mz-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px;
+  border: 1px solid var(--mz-border);
+  border-radius: 16px;
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-sm);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--mz-fast) var(--mz-ease), box-shadow var(--mz-fast) var(--mz-ease);
+}
+.arabic-word-builder .wb-tile:hover {
+  border-color: color-mix(in srgb, var(--tile-accent) 55%, var(--mz-border));
   box-shadow: var(--mz-shadow-md);
 }
-
-.difficulty-name {
-  font-size: 1.8rem;
-  font-weight: 800;
+.arabic-word-builder .wb-tile:focus-visible {
+  outline: 3px solid var(--mz-ring);
+  outline-offset: 2px;
+}
+.arabic-word-builder .wb-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tile-accent) 12%, var(--mz-surface));
+  color: color-mix(in srgb, var(--tile-accent) 78%, var(--mz-text));
+}
+.arabic-word-builder .wb-tile-name {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+  font-weight: 600;
   color: var(--mz-text);
-  margin: 0 0 12px;
+}
+.arabic-word-builder .wb-tile-description {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--mz-text-2);
+  font-variant-numeric: tabular-nums;
 }
 
-.difficulty-description {
-  font-size: 1.1rem;
-  color: var(--mz-text-2);
-  margin: 0;
+/* Small tinted markers for the chosen level and category. */
+.arabic-word-builder .difficulty-badge,
+.arabic-word-builder .category-badge {
+  --tile-accent: var(--mz-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tile-accent) 12%, var(--mz-surface));
+  color: color-mix(in srgb, var(--tile-accent) 70%, var(--mz-text));
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
-.arabic-word-builder .back-button {
-  background: var(--mz-accent-grad);
-  color: var(--mz-accent-contrast);
-  border: none;
-  padding: 12px 24px;
-  border-radius: var(--mz-radius-md);
-  font-size: 1.05rem;
-  font-weight: 600;
-  cursor: pointer;
-  margin-bottom: 28px;
-  box-shadow: var(--mz-shadow-accent);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+/* -------------------------------------------------------------- back button */
+.arabic-word-builder .word-builder-categories .wb-back,
+.arabic-word-builder .game-header .wb-back {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease);
+}
+.arabic-word-builder .word-builder-categories .wb-back {
+  margin-bottom: 24px;
+}
+.arabic-word-builder .word-builder-categories .wb-back:hover,
+.arabic-word-builder .game-header .wb-back:hover {
+  background: var(--mz-surface-3);
 }
 
-.arabic-word-builder .back-button:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--mz-shadow-lg);
+/* ------------------------------------------------------------------- game */
+.arabic-word-builder .game-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.arabic-word-builder .stats-container {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-inline-start: auto;
+  font-size: 0.9375rem;
+  color: var(--mz-text-2);
+}
+.arabic-word-builder .wb-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.arabic-word-builder .wb-stat strong {
+  font-weight: 500;
+  color: var(--mz-text);
+}
+.arabic-word-builder .wb-stat--earned strong {
+  color: var(--mz-star-text);
 }
 
-/* badge background set inline (difficulty identity) */
-.arabic-word-builder .difficulty-badge {
-  display: inline-block;
-  padding: 14px 28px;
-  border-radius: var(--mz-radius-pill);
-  color: #fff;
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 0 auto 28px;
-  box-shadow: var(--mz-shadow-sm);
-  text-align: center;
+.arabic-word-builder .wb-progress {
+  margin-bottom: 16px;
+}
+.arabic-word-builder .wb-step {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--mz-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.arabic-word-builder .wb-progress-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mz-surface-3);
+  overflow: hidden;
+}
+.arabic-word-builder .wb-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--mz-accent);
+  transition: width var(--mz-slow) var(--mz-ease);
 }
 
-.categories-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 24px;
-  margin-bottom: 36px;
-}
-
-/* category-card border + icon background colors are set inline (category identity) */
-.category-card {
+.arabic-word-builder .word-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--mz-border);
+  border-radius: 20px;
   background: var(--mz-surface);
-  border: 2px solid var(--mz-border);
-  border-radius: var(--mz-radius-xl);
-  padding: 36px;
-  text-align: center;
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
   box-shadow: var(--mz-shadow-sm);
 }
 
-.category-card:hover {
-  box-shadow: var(--mz-shadow-lg);
-  transform: translateY(-5px);
+/* The picture is content: shown plainly, with a quiet frame. */
+.arabic-word-builder .word-image-container {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--mz-surface-3);
+}
+.arabic-word-builder .word-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.arabic-word-builder .category-icon {
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
+.arabic-word-builder .word-hint-container {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.arabic-word-builder .word-hint-container .hint-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease), color var(--mz-fast) var(--mz-ease);
+}
+.arabic-word-builder .word-hint-container .hint-btn:hover {
+  background: var(--mz-surface-3);
+  color: var(--mz-text);
+}
+.arabic-word-builder .word-hint {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--mz-text);
+}
+
+.arabic-word-builder .selected-letters-area,
+.arabic-word-builder .available-letters-area {
+  width: 100%;
+  text-align: center;
+}
+.arabic-word-builder .area-title {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-text-3);
+}
+
+.arabic-word-builder .letters-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 72px;
+  padding: 8px;
+}
+.arabic-word-builder .letters-container.selected {
+  border: 1px solid var(--mz-border);
+  border-radius: 16px;
+  background: var(--mz-surface-3);
+  align-items: center;
+}
+.arabic-word-builder .empty-state {
+  font-size: 0.9375rem;
+  color: var(--mz-text-3);
+}
+
+/* Letter tiles: the Arabic letters being taught, in the reading face. */
+.arabic-word-builder .letters-container .wb-letter {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid var(--mz-border-strong);
+  border-radius: 10px;
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  font-size: 2rem;
+  line-height: 1;
+  box-shadow: var(--mz-shadow-sm);
+  transition: background-color var(--mz-fast) var(--mz-ease), border-color var(--mz-fast) var(--mz-ease);
+}
+.arabic-word-builder .letters-container .wb-letter:hover {
+  border-color: var(--mz-accent);
+  background: var(--mz-accent-soft);
+}
+.arabic-word-builder .letters-container .wb-letter.selected {
+  border-color: var(--mz-accent);
+  background: var(--mz-accent-soft);
+  box-shadow: none;
+}
+
+.arabic-word-builder .wb-wrong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--mz-danger-soft);
+  font-size: 0.9375rem;
+  color: var(--mz-text);
+}
+.arabic-word-builder .wb-wrong svg {
+  flex-shrink: 0;
+  color: var(--mz-danger);
+}
+
+.arabic-word-builder .game-controls .control-btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease);
+}
+.arabic-word-builder .game-controls .control-btn:hover {
+  background: var(--mz-surface-3);
+}
+
+/* Correct: inline, soft green, the word in the reading face. */
+.arabic-word-builder .wb-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--mz-success-soft);
+  text-align: center;
+}
+.arabic-word-builder .wb-success-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--mz-text);
+}
+.arabic-word-builder .wb-success-label svg {
+  color: var(--mz-success);
+}
+.arabic-word-builder .wb-success-word {
+  font-size: 3rem;
+  line-height: 1.5;
+  color: var(--mz-text);
+}
+.arabic-word-builder .wb-success-meaning {
+  font-size: 1rem;
+  color: var(--mz-text-2);
+}
+.arabic-word-builder .wb-success-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--mz-star-text);
+  font-variant-numeric: tabular-nums;
+}
+.arabic-word-builder .wb-success-streak {
+  font-weight: 400;
+  color: var(--mz-text-2);
+}
+
+/* -------------------------------------------------------------- responsive */
+@media (max-width: 768px) {
+  .arabic-word-builder {
+    padding: 24px 16px 48px;
+  }
+  .arabic-word-builder .wb-grid,
+  .arabic-word-builder .wb-grid--3 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .arabic-word-builder .wb-tile {
+    padding: 16px;
+  }
+  .arabic-word-builder .wb-tile-icon {
+    margin-bottom: 12px;
+  }
+  .arabic-word-builder .word-card {
+    padding: 16px;
+    gap: 16px;
+  }
+  .arabic-word-builder .letters-container .wb-letter {
+    width: 56px;
+    height: 56px;
+    font-size: 1.75rem;
+  }
+  .arabic-word-builder .stats-container {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+}
+
+/* ----------------------------------------------------------- high contrast */
+.high-contrast .arabic-word-builder .word-card,
+.high-contrast .arabic-word-builder .wb-tile,
+.high-contrast .arabic-word-builder .letters-container .wb-letter {
+  background: #000;
+  border: 2px solid #fff;
+  color: #fff;
+}
+
+/* ---------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .arabic-word-builder .wb-progress-fill,
+  .arabic-word-builder .wb-tile,
+  .arabic-word-builder .letters-container .wb-letter {
+    transition: none;
+  }
+}
+
+/* The star marks earned progress only, always in star gold. */
+.arabic-word-builder .earned-star {
+  flex-shrink: 0;
+  color: var(--mz-star);
+}
+
+/* === round 2: slots, progress, completion === */
+/* The answer strip: one dashed slot per letter, a wider gap between words.
+   The next slot to fill is marked, so it is clear where a letter will go. */
+.arabic-word-builder .letters-container.selected {
+  gap: 20px;
+}
+.arabic-word-builder .wb-slot-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.arabic-word-builder .wb-slot {
+  display: inline-block;
+  width: 64px;
+  height: 64px;
+  border: 2px dashed var(--mz-border-strong);
+  border-radius: 10px;
+  background: var(--mz-surface);
+}
+.arabic-word-builder .wb-slot.is-next {
+  border-color: var(--mz-accent);
+}
+.arabic-word-builder .selected-letters-area .empty-state {
+  margin: 8px 0 0;
+}
+
+/* The picture's English name (English interface) beside the hint. */
+.arabic-word-builder .word-hint-container {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+}
+.arabic-word-builder .word-meaning {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+.arabic-word-builder .word-hint-container .hint-btn {
+  gap: 8px;
+}
+.arabic-word-builder .word-hint-container .hint-btn.is-open {
+  color: var(--mz-accent-text);
+}
+.arabic-word-builder .word-hint-phonetic {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+/* When the photo cannot load, the word's picture is its emoji on the paper. */
+.arabic-word-builder .word-picture-emoji {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.8rem;
-  margin: 0 auto 18px;
+  width: 100%;
+  height: 100%;
+  font-size: 6rem;
+  line-height: 1;
 }
 
-.arabic-word-builder .category-name {
-  font-size: 1.8rem;
-  font-weight: 800;
-  color: var(--mz-text);
-  margin: 0 0 8px;
+/* The one next action after a word, and on the completion screen. */
+.arabic-word-builder .wb-success .wb-next-btn,
+.arabic-word-builder .wb-complete-actions .wb-next-btn {
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 0 20px;
+  gap: 8px;
+  border: 1px solid var(--mz-accent);
+  border-radius: 10px;
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.arabic-word-builder .wb-success .wb-next-btn:hover,
+.arabic-word-builder .wb-complete-actions .wb-next-btn:hover {
+  background: var(--mz-accent-hover);
+}
+.arabic-word-builder .wb-success .wb-next-btn:focus-visible,
+.arabic-word-builder .wb-complete-actions .wb-next-btn:focus-visible {
+  outline: 3px solid var(--mz-ring);
+  outline-offset: 2px;
 }
 
-.category-count {
-  font-size: 1.2rem;
+/* Built so far, on level and category tiles. */
+.arabic-word-builder .wb-tile-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--mz-text-2);
-  margin: 0;
-  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.arabic-word-builder .wb-tile-progress.is-done {
+  color: var(--mz-star-text);
 }
 
-/* Game */
-.word-builder-game {
-  max-width: 880px;
+/* The end of a category. */
+.arabic-word-builder .wb-complete {
+  max-width: 640px;
   margin: 0 auto;
-  padding: 0 8px;
-}
-
-.game-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 28px;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.arabic-word-builder .back-to-categories-btn {
-  padding: 12px 24px;
+  padding: 24px;
   border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-md);
+  border-radius: 20px;
   background: var(--mz-surface);
-  color: var(--mz-text-2);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-  font-size: 1.05rem;
+  box-shadow: var(--mz-shadow-sm);
 }
-
-.arabic-word-builder .back-to-categories-btn:hover {
-  background: var(--mz-surface-2);
-  color: var(--mz-text);
+.arabic-word-builder .wb-complete:focus {
+  outline: none;
 }
-
-/* category-badge background set inline (category identity) */
-.category-badge {
-  padding: 12px 24px;
-  border-radius: var(--mz-radius-md);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.25rem;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.stats-container {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.arabic-word-builder .stat-item {
-  padding: 10px 20px;
-  border-radius: var(--mz-radius-md);
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
+.arabic-word-builder .wb-complete-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
-  font-size: 1.15rem;
-  box-shadow: var(--mz-shadow-sm);
-}
-
-.arabic-word-builder .stat-item.coins {
-  background: var(--mz-warning-soft);
-  border-color: var(--mz-warning);
-  color: var(--mz-warning);
-}
-
-.arabic-word-builder .stat-item.streak {
-  background: var(--mz-danger-soft);
-  border-color: var(--mz-danger);
-  color: var(--mz-danger);
-}
-
-.arabic-word-builder .stat-item.score {
-  background: var(--mz-surface-2);
-  border-color: var(--mz-border-strong);
+  margin: 0 0 4px;
+  font-size: 1.375rem;
+  font-weight: 600;
   color: var(--mz-text);
 }
-
-.arabic-word-builder .stat-icon { font-size: 1.4rem; }
-.arabic-word-builder .stat-value { font-size: 1.25rem; }
-.arabic-word-builder .stat-label { font-size: 0.95rem; }
-
-.game-progress {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-  margin-bottom: 36px;
-}
-
-/* progress-dot background set inline (state color) */
-.arabic-word-builder .progress-dot {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  transition: transform 0.3s ease, opacity 0.3s ease;
-}
-
-.arabic-word-builder .progress-dot.active { transform: scale(1.5); }
-.arabic-word-builder .progress-dot.completed { opacity: 0.5; }
-
-/* Word Card */
-.arabic-word-builder .word-card {
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-xl);
-  padding: 36px;
-  box-shadow: var(--mz-shadow-md);
-}
-
-.word-image-container {
-  width: 100%;
-  max-width: 400px;
-  margin: 0 auto 28px;
-  border-radius: var(--mz-radius-lg);
-  overflow: hidden;
-  box-shadow: var(--mz-shadow-md);
-}
-
-.word-image {
-  width: 100%;
-  height: 300px;
-  object-fit: cover;
-  display: block;
-}
-
-.word-hint-container {
-  text-align: center;
-  margin-bottom: 28px;
-  min-height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hint-btn {
-  padding: 12px 30px;
-  border: 2px solid var(--mz-warning);
-  border-radius: var(--mz-radius-md);
-  background: var(--mz-surface);
-  color: var(--mz-warning);
-  font-weight: 700;
-  font-size: 1.15rem;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
-}
-
-.hint-btn:hover {
-  background: var(--mz-warning);
-  color: #fff;
-  transform: translateY(-2px);
-}
-
-.arabic-word-builder .word-hint {
-  font-size: 1.9rem;
-  font-weight: 700;
-  color: var(--mz-success);
-  padding: 15px 30px;
-  background: var(--mz-success-soft);
-  border-radius: var(--mz-radius-md);
-  border: 2px solid var(--mz-success);
-}
-
-/* Letter Areas */
-.selected-letters-area,
-.arabic-word-builder .available-letters-area {
-  margin-bottom: 28px;
-}
-
-.arabic-word-builder .area-title {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--mz-text);
-  text-align: center;
-  margin-bottom: 18px;
-}
-
-.letters-container {
-  min-height: 100px;
-  padding: 20px;
-  border-radius: var(--mz-radius-lg);
+.arabic-word-builder .wb-complete-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  justify-content: center;
   align-items: center;
-}
-
-.letters-container.selected {
-  background: var(--mz-accent-soft);
-  border: 2px dashed var(--mz-accent);
-}
-
-.letters-container.available {
-  background: var(--mz-warning-soft);
-  border: 2px dashed var(--mz-warning);
-}
-
-.arabic-word-builder .empty-state {
-  font-size: 1.2rem;
-  color: var(--mz-text-3);
-  font-style: italic;
-  text-align: center;
-  width: 100%;
-}
-
-.letter-tile {
-  width: 68px;
-  height: 68px;
-  border: none;
-  border-radius: var(--mz-radius-md);
-  font-size: 2.4rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-  box-shadow: var(--mz-shadow-sm);
-  font-family: 'Amiri', 'Traditional Arabic', serif;
-}
-
-.letter-tile.selected {
-  background: var(--mz-accent);
-  color: var(--mz-accent-contrast);
-}
-
-.letter-tile.available {
-  background: var(--mz-warning);
-  color: #fff;
-}
-
-.letter-tile:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--mz-shadow-md);
-}
-
-.letter-tile:active {
-  transform: translateY(-2px);
-}
-
-/* Game Controls */
-.game-controls {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  margin-top: 28px;
-}
-
-.arabic-word-builder .control-btn {
-  padding: 14px 38px;
-  border: 2px solid;
-  border-radius: var(--mz-radius-md);
-  background: var(--mz-surface);
-  font-weight: 700;
-  font-size: 1.15rem;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
-}
-
-.arabic-word-builder .reset-btn {
-  border-color: var(--mz-danger);
-  color: var(--mz-danger);
-}
-
-.arabic-word-builder .reset-btn:hover {
-  background: var(--mz-danger);
-  color: #fff;
-  transform: translateY(-2px);
-}
-
-/* Success Overlay */
-.success-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--mz-scrim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.success-content {
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-xl);
-  padding: 56px;
-  text-align: center;
-  box-shadow: var(--mz-shadow-lg);
-  max-width: 500px;
-  width: 90%;
-}
-
-.success-emoji {
-  font-size: 4.5rem;
-  margin-bottom: 18px;
-}
-
-.success-text {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: var(--mz-success);
-  margin-bottom: 18px;
-}
-
-.success-word {
-  font-size: 3.2rem;
-  font-weight: 700;
-  color: var(--mz-text);
-  margin-bottom: 10px;
-  font-family: 'Amiri', 'Traditional Arabic', serif;
-}
-
-.success-meaning {
-  font-size: 1.85rem;
+  gap: 4px 16px;
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
   color: var(--mz-text-2);
-  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-
-/* Reward Overlay */
-.reward-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--mz-scrim);
-  display: flex;
+.arabic-word-builder .wb-complete-points {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  z-index: 1001;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--mz-star-text);
 }
-
-.reward-content {
-  background: var(--mz-surface);
-  border: 2px solid var(--mz-warning);
-  border-radius: var(--mz-radius-xl);
-  padding: 48px;
-  text-align: center;
-  box-shadow: var(--mz-shadow-lg);
-  max-width: 500px;
-  width: 90%;
-}
-
-.reward-coins {
-  margin-bottom: 18px;
-}
-
-.coins-icon {
-  font-size: 4.5rem;
-  margin-bottom: 10px;
-  animation: coinBounce 0.6s ease-in-out;
-}
-
-@keyframes coinBounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-18px); }
-}
-
-.coins-earned {
-  font-size: 3.6rem;
-  font-weight: 800;
-  color: var(--mz-warning);
-}
-
-.streak-bonus {
-  background: var(--mz-danger-soft);
-  border: 2px solid var(--mz-danger);
-  border-radius: var(--mz-radius-md);
-  padding: 14px 24px;
-  margin: 18px 0;
+.arabic-word-builder .wb-complete-list {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.arabic-word-builder .wb-complete-item {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.streak-icon { font-size: 2.3rem; }
-
-.streak-text {
-  font-size: 1.85rem;
-  font-weight: 700;
-  color: var(--mz-danger);
-}
-
-.milestone {
-  font-size: 1.4rem;
-  margin-inline-start: 10px;
-  animation: milestonePulse 0.6s ease-in-out infinite;
-}
-
-@keyframes milestonePulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.18); }
-}
-
-.perfect-badge {
-  background: var(--mz-accent-soft);
-  border: 2px solid var(--mz-accent);
-  border-radius: var(--mz-radius-md);
-  padding: 12px 30px;
-  margin-top: 14px;
-  font-size: 1.7rem;
-  font-weight: 700;
-  color: var(--mz-accent-text);
-  display: inline-block;
-}
-
-.total-coins-display {
-  margin-top: 24px;
-  font-size: 1.85rem;
-  font-weight: 700;
-  color: var(--mz-warning);
-  padding: 14px;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
   background: var(--mz-surface-2);
-  border-radius: var(--mz-radius-md);
+}
+.arabic-word-builder .wb-complete-emoji {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.arabic-word-builder .wb-complete-arabic {
+  font-size: 1.5rem;
+  line-height: 1.35;
+  color: var(--mz-text);
+}
+.arabic-word-builder .wb-complete-meta {
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+.arabic-word-builder .wb-complete-mark {
+  display: inline-flex;
+  color: var(--mz-success);
+}
+.arabic-word-builder .wb-complete-helped {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mz-text-3);
+}
+.arabic-word-builder .wb-complete-next {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--mz-text);
+}
+.arabic-word-builder .wb-complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.arabic-word-builder .wb-complete-actions .control-btn {
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.arabic-word-builder .wb-complete-actions .control-btn:hover {
+  background: var(--mz-surface-3);
+}
+.arabic-word-builder .game-controls .control-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
-/* Responsive */
 @media (max-width: 768px) {
-  .categories-title { font-size: 1.8rem; }
-  .category-card { padding: 28px; }
-  .arabic-word-builder .category-icon { width: 78px; height: 78px; font-size: 2.4rem; }
-  .arabic-word-builder .word-card { padding: 24px; }
-  .word-image { height: 200px; }
-  .letter-tile { width: 58px; height: 58px; font-size: 2rem; }
-  .game-header { flex-direction: column; align-items: stretch; }
-  .arabic-word-builder .back-to-categories-btn,
-  .category-badge,
-  .score-display {
-    width: 100%;
-    text-align: center;
-    justify-content: center;
+  .arabic-word-builder .wb-slot {
+    width: 56px;
+    height: 56px;
   }
-  .success-content { padding: 40px; }
-  .success-emoji { font-size: 3.6rem; }
-  .success-text { font-size: 2.1rem; }
-  .success-word { font-size: 2.6rem; }
-  .success-meaning { font-size: 1.4rem; }
+  .arabic-word-builder .letters-container.selected {
+    gap: 12px;
+  }
+  .arabic-word-builder .wb-complete {
+    padding: 16px;
+  }
+  .arabic-word-builder .wb-complete-item {
+    grid-template-columns: auto auto 1fr;
+  }
+  .arabic-word-builder .wb-complete-mark {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .arabic-word-builder .wb-complete-meta {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 420px) {
+  .arabic-word-builder .wb-slot,
+  .arabic-word-builder .letters-container .wb-letter {
+    width: 48px;
+    height: 48px;
+    font-size: 1.5rem;
+  }
+}
+.high-contrast .arabic-word-builder .wb-slot {
+  border-color: #fff;
+  background: #000;
+}
+.high-contrast .arabic-word-builder .wb-complete,
+.high-contrast .arabic-word-builder .wb-complete-item {
+  background: #000;
+  border: 2px solid #fff;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .difficulty-card,
-  .category-card,
-  .letter-tile,
-  .hint-btn,
-  .arabic-word-builder .control-btn,
-  .arabic-word-builder .progress-dot,
-  .arabic-word-builder .back-button { transition: none; }
-  .coins-icon,
-  .milestone { animation: none; }
+/* Livelier tiles, as on Test Yourself and Learn: the level or category colour
+   fills the icon tile, and a hover tints the card with it. */
+.arabic-word-builder .wb-tile .wb-tile-icon {
+  background: var(--tile-accent, var(--mz-accent));
+  color: #ffffff;
+}
+.arabic-word-builder .wb-tile:hover {
+  background: color-mix(in srgb, var(--tile-accent, var(--mz-accent)) 5%, var(--mz-surface));
 }

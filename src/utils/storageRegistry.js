@@ -46,6 +46,7 @@ const DEVICE_KEYS = [
   "stellar_unread_messages",
   "stellar_sync_interval",
   "stellar_onboarding_completed",
+  "stellar_onboarding_done",
 ];
 
 /**
@@ -74,6 +75,7 @@ const PREFERENCE_KEYS = [
   "stellar_reading_tint",
   "stellar_quiet_celebrations",
   "stellar_focus_mode",
+  "stellar_moving_background",
   "stellar_game_difficulty",
 ];
 
@@ -83,6 +85,7 @@ const PREFERENCE_KEYS = [
  * storage layout stays documented and greppable.
  */
 export const USER_KEY_PREFIXES = [
+  "stellar_stories_read_",
   "stellar_points_",
   "stellar_points_notifications_",
   "stellar_points_milestone_",

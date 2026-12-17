@@ -52,7 +52,7 @@ export const speechFriendly = (text, language = 'en') => {
  */
 export const learnedPhrase = ({ language = 'en', kind = 'letter', name, points }) => {
   const kindWords = {
-    en: { letter: 'letter', color: 'colour', word: 'word', sentence: 'sentence' },
+    en: { letter: 'letter', color: 'color', word: 'word', sentence: 'sentence' },
     ar: { letter: 'حرف', color: 'لون', word: 'كلمة', sentence: 'جملة' }
   };
   const kindWord = (kindWords[language] || kindWords.en)[kind] || kind;

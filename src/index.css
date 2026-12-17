@@ -5,7 +5,7 @@ body {
   padding: 0;
   background-color: #000;
   color: #fff;
-  font-family: 'OpenDyslexic', 'Cairo', sans-serif;
+  font-family: 'Readex Pro', 'Cairo', sans-serif;
   overflow-y: auto;
 }
 
@@ -27,8 +27,8 @@ html[dir="rtl"] body {
   --text-main: #e0d6ff;
   --text-secondary: #aaa;
 
-  /* typography — dyslexia-friendly */
-  --font-sans: 'OpenDyslexic', 'Cairo', sans-serif;
+  /* typography — Readex Pro by default; the Comfort panel can switch it */
+  --font-sans: 'Readex Pro', 'Cairo', sans-serif;
   --fs-base: 1rem;
   --fs-lg: 1.125rem;
 
@@ -75,8 +75,17 @@ body {
    Exempted: icon fonts, and the font-picker previews, which must render in
    the font they are offering (with !important here they all looked identical,
    so the picker was a row of four indistinguishable buttons). */
-*:not(.material-icons):not([class*="material-icons"]):not(.font-preview):not(.font-preview *):not(.onboarding-font-preview) {
+*:not(.material-icons):not([class*="material-icons"]):not(.font-preview):not(.font-preview *):not(.onboarding-font-preview):not(.mz-arabic-display) {
   font-family: var(--font-sans) !important;
+}
+
+/* 4b. Titles use the display face (Fraunces). Only real titles: page h1s, the
+   big titles on the sky headers, section and tile titles — never small labels,
+   where a serif at 13px reads as a mistake. Add .mz-display to opt others in.
+   The :not(#mz-none) adds ID weight so this beats the rule above;
+   --font-display falls back to the learner's own font when they chose one. */
+:is(h1, .mz-sky h2, .platform-title, .category-title, .card-title, .home-continue-title, .mz-display):not(#mz-none):not(.font-preview):not(.mz-arabic-display) {
+  font-family: var(--font-display) !important;
 }
 
 /* 6. Reading tint — a translucent colour wash over the whole page, chosen in

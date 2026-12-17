@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -26,8 +28,20 @@ import {
   markConversationAsRead,
   sendMessage,
   deleteConversation,
+  setConversationArchived,
   getInitials
 } from '../utils/conversationUtils';
+
+// Tells the rest of the app (the unread badge in the menu) that messages
+// changed. A synthetic storage event carries no key, so this screen's own
+// listener ignores it.
+const announceMessagesChanged = () => {
+  try {
+    window.dispatchEvent(new Event('storage'));
+  } catch (error) {
+    /* very old browsers: the menu catches up on its next check */
+  }
+};
 
 // How often the open thread checks LocalStorage for new messages. Three
 // seconds is quick enough for a conversation and still cheap, because each
@@ -40,7 +54,7 @@ const EMPTY_THREAD = { conversationId: null, messages: [], signature: '', initia
 
 const translations = {
   en: {
-    title: 'Teacher-Parent Communication',
+    title: 'Teacher and parent messages',
     shortTitle: 'Messages',
     subtitleParent: "Stay in touch with your child's teachers",
     subtitleTeacher: 'Keep families in the loop',
@@ -50,9 +64,17 @@ const translations = {
     conversations: 'Conversations',
     all: 'All',
     unread: 'Unread',
+    archived: 'Archived',
+    archive: 'Archive',
+    unarchive: 'Move to inbox',
+    archivedNotice: 'Conversation archived',
+    unarchivedNotice: 'Moved back to the inbox',
+    undo: 'Undo',
+    archivedBanner: 'This conversation is archived. Sending a message moves it back to the inbox.',
+    noArchived: 'No archived conversations',
     newConversation: 'New message',
     startConversation: 'Start a conversation',
-    searchPlaceholder: 'Search…',
+    searchPlaceholder: 'Search',
     noConversations: 'No conversations yet',
     noUnread: "You're all caught up",
     noResults: 'No matching conversations',
@@ -60,8 +82,8 @@ const translations = {
     welcomeBody: 'Send a message to share progress, ask a question, or plan a meeting.',
     selectTitle: 'Your messages',
     selectBody: 'Pick a conversation from the list to read and reply.',
-    noMessages: 'No messages yet. Say hello!',
-    typeMessage: 'Write a message…',
+    noMessages: 'No messages yet',
+    typeMessage: 'Message',
     send: 'Send',
     pressEnter: 'Enter to send · Shift + Enter for a new line',
     teacher: 'Teacher',
@@ -86,7 +108,7 @@ const translations = {
     delete: 'Delete'
   },
   ar: {
-    title: 'التواصل بين المعلمين والأهل',
+    title: 'رسائل المعلمين والأهل',
     shortTitle: 'الرسائل',
     subtitleParent: 'ابقَ على تواصل مع معلمي طفلك',
     subtitleTeacher: 'أبقِ الأهل على اطلاع دائم',
@@ -96,9 +118,17 @@ const translations = {
     conversations: 'المحادثات',
     all: 'الكل',
     unread: 'غير مقروءة',
+    archived: 'المؤرشفة',
+    archive: 'أرشفة',
+    unarchive: 'نقل إلى البريد الوارد',
+    archivedNotice: 'تمت أرشفة المحادثة',
+    unarchivedNotice: 'أُعيدت إلى البريد الوارد',
+    undo: 'تراجع',
+    archivedBanner: 'هذه المحادثة مؤرشفة. إرسال رسالة يعيدها إلى البريد الوارد.',
+    noArchived: 'لا توجد محادثات مؤرشفة',
     newConversation: 'رسالة جديدة',
     startConversation: 'ابدأ محادثة',
-    searchPlaceholder: 'بحث…',
+    searchPlaceholder: 'بحث',
     noConversations: 'لا توجد محادثات بعد',
     noUnread: 'لا توجد رسائل غير مقروءة',
     noResults: 'لا توجد محادثات مطابقة',
@@ -106,8 +136,8 @@ const translations = {
     welcomeBody: 'أرسل رسالة لمشاركة التقدم أو طرح سؤال أو ترتيب لقاء.',
     selectTitle: 'رسائلك',
     selectBody: 'اختر محادثة من القائمة لقراءتها والرد عليها.',
-    noMessages: 'لا توجد رسائل بعد. ابدأ بالتحية!',
-    typeMessage: 'اكتب رسالتك…',
+    noMessages: 'لا توجد رسائل بعد',
+    typeMessage: 'اكتب رسالة',
     send: 'إرسال',
     pressEnter: 'Enter للإرسال · Shift + Enter لسطر جديد',
     teacher: 'معلم',
@@ -176,6 +206,8 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
   const [filter, setFilter] = useState('all');
   const [showNewConversationModal, setShowNewConversationModal] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [notice, setNotice] = useState(null); // { text, undo?: () => void }
+  const noticeTimerRef = useRef(null);
 
   const messagesListRef = useRef(null);
   const messageInputRef = useRef(null);
@@ -186,7 +218,8 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
 
   const t = translations[language] || translations.en;
   const isRTL = language === 'ar';
-  const locale = isRTL ? 'ar-EG' : 'en-US';
+  // Western digits in both languages, as everywhere else in the app
+  const locale = isRTL ? 'ar-u-nu-latn' : 'en-US';
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   const loadConversations = useCallback(() => {
@@ -194,7 +227,6 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
 
     const users = readUsers();
     const list = getUserConversations(currentUserEmail)
-      .filter(conv => !conv.archived)
       .map(conv => {
         const other = users[conv.otherParticipant?.toLowerCase()] || {};
         return {
@@ -204,6 +236,7 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
           otherRole: other.role || null,
           otherPicture: other.profilePicture || null,
           childName: conv.childName || '',
+          archived: Boolean(conv.archived),
           lastMessage: conv.lastMessage || '',
           lastAttachmentCount: conv.lastAttachmentCount || 0,
           lastSender: conv.lastSender || null,
@@ -224,7 +257,8 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
   const loadMessages = useCallback((conversationId) => {
     if (!conversationId) return;
 
-    markConversationAsRead(conversationId, currentUserEmail);
+    // Opening a thread reads it; the menu badge is told at once
+    if (markConversationAsRead(conversationId, currentUserEmail)?.changed) announceMessagesChanged();
     const messages = getConversationMessages(conversationId);
     // Cheap change check: attachments hold base64 data, so don't stringify them
     const signature = messages.map(msg => `${msg.id}:${msg.sender}:${msg.read ? 1 : 0}`).join('|');
@@ -321,12 +355,24 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
     return () => window.removeEventListener('keydown', handleKey);
   }, [pendingDeleteId]);
 
+  useEffect(() => () => clearTimeout(noticeTimerRef.current), []);
+
+  const showNotice = (text, undo) => {
+    clearTimeout(noticeTimerRef.current);
+    setNotice({ text, undo });
+    noticeTimerRef.current = setTimeout(() => setNotice(null), 6000);
+  };
+
   const selectedConversation = conversations.find(conv => conv.id === selectedId) || null;
-  const totalUnread = conversations.reduce((sum, conv) => sum + conv.unreadCount, 0);
+  const inbox = conversations.filter(conv => !conv.archived);
+  const archivedCount = conversations.length - inbox.length;
+  // Same rule as the menu badge: unread messages in the inbox
+  const totalUnread = inbox.reduce((sum, conv) => sum + conv.unreadCount, 0);
 
   const visibleConversations = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return conversations.filter(conv => {
+      if (filter === 'archived' ? !conv.archived : conv.archived) return false;
       if (filter === 'unread' && conv.unreadCount === 0) return false;
       if (!term) return true;
       return [conv.otherName, conv.otherParticipant, conv.lastMessage, conv.childName]
@@ -373,10 +419,15 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
     });
   };
 
-  const previewText = (conv) => {
-    const body = conv.lastMessage || (conv.lastAttachmentCount > 0 ? `📎 ${t.attachment}` : '');
-    if (!body) return t.noMessages;
-    return conv.lastSender === currentUserEmail ? `${t.you}: ${body}` : body;
+  // The preview takes the direction of the message itself, so an English
+  // message in the Arabic interface (or the other way round) is cut off at
+  // its end, not its beginning. "You:" is isolated so it can't reorder it.
+  const preview = (conv) => {
+    const body = conv.lastMessage || (conv.lastAttachmentCount > 0 ? t.attachment : '');
+    if (!body) return { body: t.noMessages, dir: isRTL ? 'rtl' : 'ltr', mine: false };
+    const firstStrong = body.match(/[A-Za-z\u00C0-\u024F]|[\u0590-\u08FF]/);
+    const dir = firstStrong ? (/[A-Za-z\u00C0-\u024F]/.test(firstStrong[0]) ? 'ltr' : 'rtl') : (isRTL ? 'rtl' : 'ltr');
+    return { body, dir, mine: conv.lastSender === currentUserEmail };
   };
 
   // One rule decides whether a message may be sent (success criterion 3):
@@ -410,10 +461,12 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
 
       setDraft('');
       setSelectedFiles([]);
+      // Sending moves an archived conversation back to the inbox
+      if (selectedConversation.archived && filter === 'archived') setFilter('all');
       loadMessages(selectedConversation.id);
       loadConversations();
+      announceMessagesChanged();
 
-      if (navigator.vibrate) navigator.vibrate(50);
     } catch (error) {
       console.error('Error sending message:', error);
       setComposerError(t.sendFailed);
@@ -458,6 +511,24 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
     }
     setPendingDeleteId(null);
     loadConversations();
+    announceMessagesChanged();
+  };
+
+  // Archive moves a conversation out of the inbox (and out of the unread
+  // count); "Move to inbox" brings it back. Both can be undone for a moment.
+  const toggleArchived = (conv) => {
+    if (!conv) return;
+    const archiving = !conv.archived;
+    if (!setConversationArchived(conv.id, archiving).success) return;
+    if (archiving && selectedIdRef.current === conv.id) selectConversation(null);
+    loadConversations();
+    announceMessagesChanged();
+    showNotice(archiving ? t.archivedNotice : t.unarchivedNotice, () => {
+      setConversationArchived(conv.id, !archiving);
+      loadConversations();
+      announceMessagesChanged();
+      setNotice(null);
+    });
   };
 
   // Keep the view pinned to the bottom while image attachments finish loading
@@ -492,7 +563,9 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
   const pendingDeleteConversation = conversations.find(conv => conv.id === pendingDeleteId);
   const listEmptyText = searchTerm.trim()
     ? t.noResults
-    : filter === 'unread' ? t.noUnread : t.noConversations;
+    : filter === 'unread' ? t.noUnread
+    : filter === 'archived' ? t.noArchived
+    : t.noConversations;
 
   return (
     <div className="teacher-parent-chat" dir={isRTL ? 'rtl' : 'ltr'}>
@@ -561,7 +634,7 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
             </label>
 
             <div className="tpc-tabs" role="tablist" aria-label={t.conversations}>
-              {['all', 'unread'].map(key => (
+              {['all', 'unread', 'archived'].map(key => (
                 <button
                   key={key}
                   type="button"
@@ -572,6 +645,7 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
                 >
                   {t[key]}
                   {key === 'unread' && totalUnread > 0 && <span className="tpc-tab-count">{totalUnread}</span>}
+                  {key === 'archived' && archivedCount > 0 && <span className="tpc-tab-count is-quiet">{archivedCount}</span>}
                 </button>
               ))}
             </div>
@@ -581,10 +655,10 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
             {visibleConversations.length === 0 ? (
               <div className="tpc-list-empty">
                 <span className="tpc-list-empty-icon" aria-hidden="true">
-                  {searchTerm.trim() ? <SearchX size={24} /> : <Inbox size={24} />}
+                  {searchTerm.trim() ? <SearchX size={24} /> : filter === 'archived' ? <Archive size={24} /> : <Inbox size={24} />}
                 </span>
                 <p>{listEmptyText}</p>
-                {conversations.length === 0 && (
+                {conversations.length === 0 ? (
                   <button
                     type="button"
                     className="tpc-link-btn"
@@ -592,6 +666,15 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
                   >
                     <Plus size={16} aria-hidden="true" />
                     {t.startConversation}
+                  </button>
+                ) : (searchTerm.trim() || filter !== 'all') && (
+                  <button
+                    type="button"
+                    className="tpc-link-btn"
+                    onClick={() => { setSearchTerm(''); setFilter('all'); }}
+                  >
+                    <Inbox size={16} aria-hidden="true" />
+                    {t.all}
                   </button>
                 )}
               </div>
@@ -617,7 +700,15 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
                             {roleLabel(conv.otherRole)}
                           </span>
                         )}
-                        <span className="tpc-conv-preview" dir="auto">{previewText(conv)}</span>
+                        {(() => {
+                          const { body, dir, mine } = preview(conv);
+                          return (
+                            <span className="tpc-conv-preview" dir={dir}>
+                              {mine && <><bdi>{t.you}</bdi>: </>}
+                              <bdi>{body}</bdi>
+                            </span>
+                          );
+                        })()}
                         {conv.unreadCount > 0 && <span className="tpc-badge">{conv.unreadCount}</span>}
                       </span>
                     </span>
@@ -685,6 +776,17 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
                 </div>
                 <button
                   type="button"
+                  className="tpc-icon-btn"
+                  onClick={() => toggleArchived(selectedConversation)}
+                  aria-label={selectedConversation.archived ? t.unarchive : t.archive}
+                  title={selectedConversation.archived ? t.unarchive : t.archive}
+                >
+                  {selectedConversation.archived
+                    ? <ArchiveRestore size={18} aria-hidden="true" />
+                    : <Archive size={18} aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
                   className="tpc-icon-btn tpc-icon-btn--danger"
                   onClick={() => setPendingDeleteId(selectedConversation.id)}
                   aria-label={t.deleteConversation}
@@ -693,6 +795,17 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
                   <Trash2 size={18} aria-hidden="true" />
                 </button>
               </div>
+
+              {selectedConversation.archived && (
+                <div className="tpc-archived-banner" role="note">
+                  <Archive size={16} aria-hidden="true" />
+                  <span>{t.archivedBanner}</span>
+                  <button type="button" className="tpc-link-btn" onClick={() => toggleArchived(selectedConversation)}>
+                    <ArchiveRestore size={16} aria-hidden="true" />
+                    {t.unarchive}
+                  </button>
+                </div>
+              )}
 
               <div className="tpc-messages" ref={messagesListRef}>
                 {threadItems.length === 0 ? (
@@ -764,7 +877,15 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
                               )}
                             </div>
                           )}
-                          {msg.text && <p className="tpc-bubble-text" dir="auto">{msg.text}</p>}
+                          {msg.text && (
+                            // One block per line, each with its own direction, so an English
+                            // line under an Arabic one (or the reverse) reads correctly
+                            <div className="tpc-bubble-text">
+                              {msg.text.split('\n').map((line, lineIndex) => (
+                                <p key={lineIndex} dir="auto">{line || '\u00a0'}</p>
+                              ))}
+                            </div>
+                          )}
                           <span className="tpc-bubble-meta">
                             <time dateTime={new Date(msg.timestamp).toISOString()}>{formatClock(msg.timestamp)}</time>
                             {mine && (
@@ -862,6 +983,31 @@ const TeacherParentChat = ({ currentUserEmail, userRole, language = 'en', onBack
           )}
         </section>
       </div>
+
+      {/* Archive / unarchive notice, with Undo */}
+      <AnimatePresence>
+        {notice && (
+          <motion.div
+            className="tpc-toast"
+            role="status"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Check size={16} aria-hidden="true" />
+            <span>{notice.text}</span>
+            {notice.undo && (
+              <button type="button" className="tpc-toast-btn" onClick={notice.undo}>
+                {t.undo}
+              </button>
+            )}
+            <button type="button" className="tpc-toast-close" onClick={() => setNotice(null)} aria-label={t.dismiss}>
+              <X size={14} aria-hidden="true" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Delete confirmation */}
       <AnimatePresence>

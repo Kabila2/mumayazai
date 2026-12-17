@@ -1,24 +1,109 @@
 /* ============================================================================
-   STELLAR — REWARD BACKGROUND EFFECTS
+   STELLAR — REWARD EFFECTS (app colour, background, avatar frame)
    ----------------------------------------------------------------------------
-   Driven by `data-stellar-bg` on <html>, which rewardsStore.js sets from the
-   learner's unlocked choice. Same mechanism dark mode and high contrast use:
-   one attribute on the root, no per-component knowledge.
+   Driven by attributes on <html> that rewardsStore.js sets from the learner's
+   unlocked choices: data-stellar-accent, data-stellar-bg, data-stellar-frame.
+   Same mechanism dark mode and high contrast use: one attribute on the root,
+   no per-component knowledge.
 
-   WHY THE EFFECT IS A ::BEFORE ON <body> AND NOT AN ELEMENT
+   WHY THE APP COLOURS LIVE HERE AND NOT AS INLINE STYLES
+   They used to be written onto <html> as inline custom properties, and inline
+   styles beat every stylesheet — including dark mode. So in dark mode an
+   unlocked theme kept its LIGHT values: dark blue link text on a near-black
+   page, and pale "selected" rows with white text on them (the leaderboard's
+   "you" row and the active reward card both went blank). Each theme now has
+   a light and a dark ramp, and high contrast (which redefines the same tokens)
+   always wins because every rule below excludes .high-contrast.
+
+   Every fill colour carries white text at 4.5:1 or better.
+
+   WHY THE BACKGROUND IS A ::BEFORE ON <body> AND NOT AN ELEMENT
    A reward layer that is real DOM has to be mounted by some component, which
    means it disappears on the screens that component does not render — the
    login page, the full-screen chat and voice screens. A pseudo-element on
    <body> is always there and always behind everything, with no React involved.
 
    IT IS DECORATION, SO IT YIELDS
-   • `prefers-reduced-motion` stops the animation outright. The whole point of
-     these is movement, so a still version has no value — it is hidden.
-   • High contrast hides it too: an ambient layer is exactly what ruins a
-     contrast ratio, and high-contrast.css already strips ambient layers
-     everywhere else for the same reason.
+   • The patterns are STILL. A background that never stops moving is exactly
+     what a learner who finds busy screens hard cannot tune out.
+   • Reduced motion (the OS setting or the Comfort panel / calm mode) and
+     focus mode hide the layer entirely: those learners asked for less.
+   • High contrast hides it too, and drops the app colour and the frame.
    • `pointer-events: none` throughout, so nothing here can ever eat a click.
    ============================================================================ */
+
+/* ---------------------------------------------------------------- App colour
+   Light ramp: fill (white text ≥ 4.5:1), hover/press a step darker, text a
+   step darker again for use on paper, a pale soft wash for selected rows.
+   Dark ramp: the same fill (white text still passes), hover/press lighter,
+   a light text tint for use on ink, and a translucent soft wash.          */
+
+:root[data-stellar-accent="ocean"]:not(.high-contrast) {
+  --mz-accent: #0369a1; --mz-accent-2: #0369a1;
+  --mz-accent-hover: #075985; --mz-accent-press: #0c4a6e;
+  --mz-accent-text: #075985; --mz-accent-soft: #e0f2fe;
+  --mz-accent-grad: linear-gradient(0deg, #0369a1, #0369a1);
+  --mz-ring: rgba(3, 105, 161, 0.45);
+}
+:root.dark-mode[data-stellar-accent="ocean"]:not(.high-contrast) {
+  --mz-accent-hover: #0284c7; --mz-accent-press: #0ea5e9;
+  --mz-accent-text: #7dd3fc; --mz-accent-soft: rgba(56, 189, 248, 0.14);
+  --mz-ring: rgba(125, 211, 252, 0.55);
+}
+
+:root[data-stellar-accent="forest"]:not(.high-contrast) {
+  --mz-accent: #047857; --mz-accent-2: #047857;
+  --mz-accent-hover: #065f46; --mz-accent-press: #064e3b;
+  --mz-accent-text: #065f46; --mz-accent-soft: #d1fae5;
+  --mz-accent-grad: linear-gradient(0deg, #047857, #047857);
+  --mz-ring: rgba(4, 120, 87, 0.45);
+}
+:root.dark-mode[data-stellar-accent="forest"]:not(.high-contrast) {
+  --mz-accent-hover: #059669; --mz-accent-press: #10b981;
+  --mz-accent-text: #6ee7b7; --mz-accent-soft: rgba(52, 211, 153, 0.14);
+  --mz-ring: rgba(110, 231, 183, 0.55);
+}
+
+:root[data-stellar-accent="sunset"]:not(.high-contrast) {
+  --mz-accent: #c2410c; --mz-accent-2: #c2410c;
+  --mz-accent-hover: #9a3412; --mz-accent-press: #7c2d12;
+  --mz-accent-text: #9a3412; --mz-accent-soft: #ffedd5;
+  --mz-accent-grad: linear-gradient(0deg, #c2410c, #c2410c);
+  --mz-ring: rgba(194, 65, 12, 0.45);
+}
+:root.dark-mode[data-stellar-accent="sunset"]:not(.high-contrast) {
+  --mz-accent-hover: #ea580c; --mz-accent-press: #f97316;
+  --mz-accent-text: #fdba74; --mz-accent-soft: rgba(251, 146, 60, 0.14);
+  --mz-ring: rgba(253, 186, 116, 0.55);
+}
+
+:root[data-stellar-accent="bubblegum"]:not(.high-contrast) {
+  --mz-accent: #be185d; --mz-accent-2: #be185d;
+  --mz-accent-hover: #9d174d; --mz-accent-press: #831843;
+  --mz-accent-text: #9d174d; --mz-accent-soft: #fce7f3;
+  --mz-accent-grad: linear-gradient(0deg, #be185d, #be185d);
+  --mz-ring: rgba(190, 24, 93, 0.45);
+}
+:root.dark-mode[data-stellar-accent="bubblegum"]:not(.high-contrast) {
+  --mz-accent-hover: #db2777; --mz-accent-press: #ec4899;
+  --mz-accent-text: #f9a8d4; --mz-accent-soft: rgba(244, 114, 182, 0.14);
+  --mz-ring: rgba(249, 168, 212, 0.55);
+}
+
+:root[data-stellar-accent="galaxy"]:not(.high-contrast) {
+  --mz-accent: #b45309; --mz-accent-2: #b45309;
+  --mz-accent-hover: #92400e; --mz-accent-press: #78350f;
+  --mz-accent-text: #92400e; --mz-accent-soft: #fef3c7;
+  --mz-accent-grad: linear-gradient(0deg, #b45309, #b45309);
+  --mz-ring: rgba(180, 83, 9, 0.45);
+}
+:root.dark-mode[data-stellar-accent="galaxy"]:not(.high-contrast) {
+  --mz-accent-hover: #d97706; --mz-accent-press: #f59e0b;
+  --mz-accent-text: #fcd34d; --mz-accent-soft: rgba(251, 191, 36, 0.14);
+  --mz-ring: rgba(252, 211, 77, 0.55);
+}
+
+/* ---------------------------------------------------------------- Background */
 
 :root[data-stellar-bg]:not([data-stellar-bg="none"]) body::before {
   content: '';
@@ -26,110 +111,92 @@
   inset: 0;
   z-index: 0;              /* behind the app shell, above the page background */
   pointer-events: none;
-  will-change: transform, opacity;
 }
 
 /* The app shell has to sit above the effect layer for the effect to read as a
-   background rather than an overlay. */
+   background rather than an overlay… */
 :root[data-stellar-bg]:not([data-stellar-bg="none"]) #root {
   position: relative;
   z-index: 1;
 }
 
-/* ----------------------------------------------------------------------------
-   SPARKLES — small points of light drifting upward.
-   Built from layered radial gradients rather than dozens of elements: one
-   composited layer, no DOM, and the browser can promote it cleanly.
-   ---------------------------------------------------------------------------- */
+/* …and the platform's own page colour (the same paper colour <body> already
+   paints) has to step aside, or it covers the layer completely and the
+   reward the learner unlocked is never seen. Cards stay opaque, so the
+   pattern only shows in the margins around them. */
+:root[data-stellar-bg]:not([data-stellar-bg="none"]) .app-container,
+:root[data-stellar-bg]:not([data-stellar-bg="none"]) .arabic-learning-platform {
+  background: transparent;
+}
+
+/* Dot colours per theme. Light: gold and ink on paper. Dark: light on ink. */
+:root {
+  --rw-gold: rgba(201, 145, 0, 0.75);
+  --rw-ink: rgba(79, 70, 229, 0.45);
+  --rw-ink-soft: rgba(55, 48, 163, 0.35);
+}
+:root.dark-mode {
+  --rw-gold: rgba(242, 193, 78, 0.8);
+  --rw-ink: rgba(255, 255, 255, 0.75);
+  --rw-ink-soft: rgba(199, 210, 254, 0.6);
+}
+
+/* SPARKLES — small points of light scattered over the page. */
 :root[data-stellar-bg="sparkles"] body::before {
   background-image:
-    radial-gradient(2px 2px at 12% 18%, rgba(255, 255, 255, 0.9) 0, transparent 100%),
-    radial-gradient(2px 2px at 78% 26%, rgba(255, 236, 170, 0.9) 0, transparent 100%),
-    radial-gradient(1.5px 1.5px at 34% 62%, rgba(255, 255, 255, 0.8) 0, transparent 100%),
-    radial-gradient(2.5px 2.5px at 62% 78%, rgba(199, 210, 254, 0.9) 0, transparent 100%),
-    radial-gradient(1.5px 1.5px at 88% 54%, rgba(255, 255, 255, 0.8) 0, transparent 100%),
-    radial-gradient(2px 2px at 22% 88%, rgba(252, 211, 77, 0.8) 0, transparent 100%);
-  background-size: 420px 420px;
+    radial-gradient(3px 3px at 12% 18%, var(--rw-gold) 0, transparent 100%),
+    radial-gradient(2px 2px at 78% 26%, var(--rw-ink) 0, transparent 100%),
+    radial-gradient(2px 2px at 34% 62%, var(--rw-gold) 0, transparent 100%),
+    radial-gradient(3px 3px at 62% 78%, var(--rw-ink-soft) 0, transparent 100%),
+    radial-gradient(2px 2px at 88% 54%, var(--rw-gold) 0, transparent 100%),
+    radial-gradient(2.5px 2.5px at 22% 88%, var(--rw-ink) 0, transparent 100%);
+  background-size: 360px 360px;
   background-repeat: repeat;
-  opacity: 0.55;
-  animation: stellarSparkleDrift 26s linear infinite;
 }
 
-@keyframes stellarSparkleDrift {
-  from { background-position: 0 0; }
-  to   { background-position: 0 -420px; }
-}
-
-/* ----------------------------------------------------------------------------
-   NIGHT SKY — denser, slower, dimmer; reads as stars rather than glitter.
-   ---------------------------------------------------------------------------- */
+/* NIGHT SKY — denser, smaller, cooler: reads as stars rather than glitter. */
 :root[data-stellar-bg="stars"] body::before {
   background-image:
-    radial-gradient(1px 1px at 8% 12%, rgba(255, 255, 255, 0.95) 0, transparent 100%),
-    radial-gradient(1px 1px at 28% 44%, rgba(255, 255, 255, 0.75) 0, transparent 100%),
-    radial-gradient(1.5px 1.5px at 48% 22%, rgba(255, 255, 255, 0.9) 0, transparent 100%),
-    radial-gradient(1px 1px at 68% 66%, rgba(255, 255, 255, 0.7) 0, transparent 100%),
-    radial-gradient(1.5px 1.5px at 84% 34%, rgba(199, 210, 254, 0.9) 0, transparent 100%),
-    radial-gradient(1px 1px at 18% 76%, rgba(255, 255, 255, 0.8) 0, transparent 100%),
-    radial-gradient(1px 1px at 92% 84%, rgba(255, 255, 255, 0.7) 0, transparent 100%);
-  background-size: 300px 300px;
+    radial-gradient(1.5px 1.5px at 8% 12%, var(--rw-ink) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 28% 44%, var(--rw-ink-soft) 0, transparent 100%),
+    radial-gradient(2px 2px at 48% 22%, var(--rw-gold) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 68% 66%, var(--rw-ink) 0, transparent 100%),
+    radial-gradient(2px 2px at 84% 34%, var(--rw-ink-soft) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 18% 76%, var(--rw-ink) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 92% 84%, var(--rw-gold) 0, transparent 100%);
+  background-size: 240px 240px;
   background-repeat: repeat;
-  opacity: 0.5;
-  animation: stellarStarTwinkle 7s ease-in-out infinite alternate;
 }
 
-@keyframes stellarStarTwinkle {
-  from { opacity: 0.28; }
-  to   { opacity: 0.6; }
-}
-
-/* ----------------------------------------------------------------------------
-   FLOATING BUBBLES — larger, softer circles rising slowly.
-   ---------------------------------------------------------------------------- */
+/* BUBBLES — larger, softer circles in the category colours. */
 :root[data-stellar-bg="bubbles"] body::before {
   background-image:
-    radial-gradient(circle at 16% 20%, rgba(14, 165, 233, 0.22) 0 14px, transparent 15px),
-    radial-gradient(circle at 72% 36%, rgba(236, 72, 153, 0.18) 0 20px, transparent 21px),
-    radial-gradient(circle at 42% 70%, rgba(16, 185, 129, 0.18) 0 11px, transparent 12px),
-    radial-gradient(circle at 88% 78%, rgba(139, 92, 246, 0.2) 0 17px, transparent 18px),
-    radial-gradient(circle at 28% 92%, rgba(245, 158, 11, 0.16) 0 13px, transparent 14px);
+    radial-gradient(circle at 16% 20%, rgba(14, 165, 233, 0.28) 0 14px, transparent 15px),
+    radial-gradient(circle at 72% 36%, rgba(236, 72, 153, 0.22) 0 20px, transparent 21px),
+    radial-gradient(circle at 42% 70%, rgba(16, 185, 129, 0.26) 0 11px, transparent 12px),
+    radial-gradient(circle at 88% 78%, rgba(139, 92, 246, 0.24) 0 17px, transparent 18px),
+    radial-gradient(circle at 28% 92%, rgba(245, 158, 11, 0.26) 0 13px, transparent 14px);
   background-size: 520px 520px;
   background-repeat: repeat;
-  opacity: 0.75;
-  animation: stellarBubbleRise 34s linear infinite;
 }
 
-@keyframes stellarBubbleRise {
-  from { background-position: 0 0; }
-  to   { background-position: 60px -520px; }
-}
-
-/* ----------------------------------------------------------------------------
-   PARTY CONFETTI — the loudest option, so it is also the most expensive to
-   unlock. Small rotated rectangles, drifting diagonally.
-   ---------------------------------------------------------------------------- */
+/* PARTY CONFETTI — the loudest option, so it is also the most expensive to
+   unlock. Each layer paints one small slanted chip in the corner of its tile;
+   four tile sizes keep the chips from lining up into a grid. Still. */
 :root[data-stellar-bg="confetti"] body::before {
   background-image:
-    linear-gradient(60deg, rgba(239, 68, 68, 0.5) 0 6px, transparent 6px 100%),
-    linear-gradient(-45deg, rgba(14, 165, 233, 0.5) 0 6px, transparent 6px 100%),
-    linear-gradient(20deg, rgba(16, 185, 129, 0.5) 0 6px, transparent 6px 100%),
-    linear-gradient(-70deg, rgba(245, 158, 11, 0.5) 0 6px, transparent 6px 100%);
+    linear-gradient(60deg, rgba(239, 68, 68, 0.45) 0 7px, transparent 7px 100%),
+    linear-gradient(-45deg, rgba(14, 165, 233, 0.45) 0 7px, transparent 7px 100%),
+    linear-gradient(20deg, rgba(16, 185, 129, 0.45) 0 7px, transparent 7px 100%),
+    linear-gradient(-70deg, rgba(245, 158, 11, 0.5) 0 7px, transparent 7px 100%);
   background-size: 140px 140px, 180px 180px, 210px 210px, 160px 160px;
   background-position: 0 0, 40px 60px, 90px 20px, 20px 110px;
   background-repeat: repeat;
-  opacity: 0.4;
-  animation: stellarConfettiFall 22s linear infinite;
 }
 
-@keyframes stellarConfettiFall {
-  from { background-position: 0 0, 40px 60px, 90px 20px, 20px 110px; }
-  to   { background-position: 30px 140px, 70px 240px, 120px 230px, 50px 270px; }
-}
-
-/* ----------------------------------------------------------------------------
-   AVATAR FRAME — the ring reward. `--mz-avatar-ring` is set by
-   rewardsStore.js; without it the ring is absent, which is the default.
-   ---------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------- Avatar frame
+   `--mz-avatar-ring` is set by rewardsStore.js; without it the ring is
+   absent, which is the default. */
 :root[data-stellar-frame]:not([data-stellar-frame="none"]) .nav-avatar {
   box-shadow: 0 0 0 3px var(--mz-avatar-ring, transparent);
 }
@@ -147,23 +214,20 @@
   border-radius: 50%;
   background: var(--mz-avatar-ring);
   z-index: -1;
-  animation: stellarRingSpin 6s linear infinite;
 }
 
-@keyframes stellarRingSpin {
-  to { transform: rotate(360deg); }
-}
 
 /* ----------------------------------------------------------------------------
    WHERE THE EFFECTS STAND DOWN
    ---------------------------------------------------------------------------- */
 
-/* Reduced motion: these exist to move, so a frozen version is pointless. */
+/* Reduced motion, calm mode and focus mode: less on screen. */
 @media (prefers-reduced-motion: reduce) {
   :root[data-stellar-bg] body::before { display: none !important; }
-  :root[data-stellar-frame="rainbow"] .nav-profile-btn::after {
-    animation: none !important;
-  }
+}
+:root.reduced-motion[data-stellar-bg] body::before,
+:root[data-stellar-focus="true"][data-stellar-bg] body::before {
+  display: none !important;
 }
 
 /* High contrast: ambient layers are the first thing to cost legibility, and

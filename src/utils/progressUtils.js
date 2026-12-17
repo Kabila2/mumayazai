@@ -51,6 +51,7 @@ export const recordModuleItemLearned = (userEmail, moduleId, itemId, totalCount)
   if (!all[k]) all[k] = {};
 
   const mod = all[k][moduleId] || { learned: [], total: totalCount };
+  if (!Array.isArray(mod.learned)) mod.learned = [];
   if (totalCount) mod.total = totalCount;
   if (!mod.learned.includes(itemId)) mod.learned.push(itemId);
 
@@ -74,7 +75,11 @@ export const syncModuleLearned = (userEmail, moduleId, learnedItems, totalCount)
   const existing = all[k][moduleId]?.learned || [];
   const merged = Array.from(new Set([...existing, ...learnedItems]));
 
-  all[k][moduleId] = { learned: merged, total: totalCount };
+  // Keep the stored total when the caller does not pass one: writing
+  // `total: undefined` made getModulePercent read 0% for a module the
+  // learner had already worked through.
+  const total = totalCount || all[k][moduleId]?.total;
+  all[k][moduleId] = { learned: merged, total };
   writeAll(all);
   return all[k][moduleId];
 };
@@ -85,7 +90,7 @@ export const syncModuleLearned = (userEmail, moduleId, learnedItems, totalCount)
 export const getModulePercent = (userEmail, moduleId) => {
   const all = readAll();
   const mod = all[keyOf(userEmail)]?.[moduleId];
-  if (!mod || !mod.total) return 0;
+  if (!mod || !mod.total || !Array.isArray(mod.learned)) return 0;
   return Math.min(100, Math.round((mod.learned.length / mod.total) * 100));
 };
 

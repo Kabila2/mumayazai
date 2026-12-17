@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getTotalPoints, POINTS_CHANGED_EVENT } from '../utils/leaderboardUtils';
+import { DAILY_GOAL_EVENT } from '../utils/pointsUtils';
+import { arCount } from '../utils/arabicCounts';
+import StarMark from './StarMark';
 import './TotalPointsBar.css';
 
 /**
@@ -10,15 +13,16 @@ import './TotalPointsBar.css';
  * progress dashboard and the Explore leaderboard show — so the three can never
  * disagree. Rank thresholds are kept in step with PointsTracker.
  */
-const RANKS = [
-  { id: 'bronze',   icon: '🥉', minPoints: 0,   en: 'Bronze',   ar: 'برونزي' },
-  { id: 'silver',   icon: '🥈', minPoints: 100, en: 'Silver',   ar: 'فضي' },
-  { id: 'gold',     icon: '🥇', minPoints: 200, en: 'Gold',     ar: 'ذهبي' },
-  { id: 'platinum', icon: '💠', minPoints: 300, en: 'Platinum', ar: 'بلاتيني' },
-  { id: 'diamond',  icon: '💎', minPoints: 500, en: 'Diamond',  ar: 'ماسي' }
+export const RANKS = [
+  // `arTo` is the name after "إلى" ("to"), with the article: إلى الفضي.
+  { id: 'bronze',   minPoints: 0,   en: 'Bronze',   ar: 'برونزي',  arTo: 'البرونزي' },
+  { id: 'silver',   minPoints: 100, en: 'Silver',   ar: 'فضي',     arTo: 'الفضي' },
+  { id: 'gold',     minPoints: 200, en: 'Gold',     ar: 'ذهبي',    arTo: 'الذهبي' },
+  { id: 'platinum', minPoints: 300, en: 'Platinum', ar: 'بلاتيني', arTo: 'البلاتيني' },
+  { id: 'diamond',  minPoints: 500, en: 'Diamond',  ar: 'ماسي',    arTo: 'الماسي' }
 ];
 
-const getRankProgress = (points) => {
+export const getRankProgress = (points) => {
   let index = 0;
   for (let i = RANKS.length - 1; i >= 0; i--) {
     if (points >= RANKS[i].minPoints) { index = i; break; }
@@ -56,7 +60,13 @@ const TotalPointsBar = ({ userEmail, language = 'en' }) => {
       const next = getTotalPoints(userEmail);
 
       if (lastTotal.current !== null && next > lastTotal.current) {
-        setDelta({ amount: next - lastTotal.current, id: Date.now() });
+        const gain = next - lastTotal.current;
+        // Gains that land together (a letter, then the goal bonus it
+        // triggered) add up in one "+N" instead of the second replacing the
+        // first; the same id keeps the chip from re-animating.
+        setDelta((previous) => (previous
+          ? { amount: previous.amount + gain, id: previous.id }
+          : { amount: gain, id: Date.now() }));
       }
 
       lastTotal.current = next;
@@ -82,74 +92,104 @@ const TotalPointsBar = ({ userEmail, language = 'en' }) => {
     return () => clearTimeout(timer);
   }, [delta]);
 
+  // Today's goal is usually reached in the middle of a lesson. A popup there
+  // would interrupt (the full celebration waits for the home page), so the
+  // bar says it quietly where the learner is already looking for points.
+  const [goalNote, setGoalNote] = useState(false);
+  useEffect(() => {
+    const onGoal = (event) => {
+      const detail = event.detail || {};
+      if (!detail.justReached) return;
+      if (userEmail && detail.userEmail && detail.userEmail.toLowerCase() !== userEmail.toLowerCase()) return;
+      setGoalNote(true);
+    };
+    window.addEventListener(DAILY_GOAL_EVENT, onGoal);
+    return () => window.removeEventListener(DAILY_GOAL_EVENT, onGoal);
+  }, [userEmail]);
+
+  useEffect(() => {
+    if (!goalNote) return undefined;
+    const timer = setTimeout(() => setGoalNote(false), 6000);
+    return () => clearTimeout(timer);
+  }, [goalNote]);
+
   if (!userEmail) return null;
 
   const { current, next, pointsNeeded, percent } = getRankProgress(total);
-  const rankName = language === 'ar' ? current.ar : current.en;
-  const label = language === 'ar' ? 'مجموع النقاط' : 'Total Points';
+  const ar = language === 'ar';
+  const rankName = ar ? current.ar : current.en;
+  const label = ar ? 'مجموع النقاط' : 'Total points';
+  const unit = ar ? 'نقطة' : (total === 1 ? 'point' : 'points');
+  const goalText = ar ? 'حققت هدف اليوم' : "Today's goal reached";
 
   return (
-    // No role="status" / aria-live on the bar itself: the announcement lives
-    // in its own screen-reader-only span at the end instead.
+    // A docked strip along the bottom edge, not a floating badge: the content
+    // above reserves room for it (.platform-content.has-points-bar), so it
+    // never sits on top of a card. No role="status" / aria-live on the bar
+    // itself: the announcement lives in its own screen-reader-only span.
     <motion.aside
       className="total-points-bar"
       aria-label={`${label}: ${total}. ${rankName}`}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
     >
-      <motion.div
-        className="tpb-coin"
-        aria-hidden="true"
-        animate={delta ? { scale: [1, 1.35, 1], rotate: [0, 15, -15, 0] } : { scale: 1 }}
-        transition={{ duration: 0.6 }}
-      >
-        🪙
-      </motion.div>
-
-      <div className="tpb-readout">
-        <span className="tpb-label">{label}</span>
-        <span className="tpb-value">
-          {total}
+      <div className="tpb-inner">
+        <div className="tpb-readout">
+          <StarMark size={18} className="tpb-star" />
+          <span className="tpb-value">{total}</span>
+          <span className="tpb-unit">{unit}</span>
           <AnimatePresence>
             {delta && (
               <motion.span
                 key={delta.id}
                 className="tpb-delta"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: -6 }}
-                exit={{ opacity: 0, y: -16 }}
-                transition={{ duration: 0.3 }}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
               >
-                +{delta.amount}
+                <bdi dir="ltr">+{delta.amount}</bdi>
               </motion.span>
             )}
           </AnimatePresence>
-        </span>
-      </div>
+          <AnimatePresence>
+            {goalNote && (
+              <motion.span
+                className="tpb-goal"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <StarMark size={14} className="tpb-goal-star" />
+                {goalText}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
 
-      <div className="tpb-rank">
-        <div className="tpb-rank-top">
-          <span className="tpb-rank-icon" aria-hidden="true">{current.icon}</span>
+        <div className="tpb-rank">
           <span className="tpb-rank-name">{rankName}</span>
+          <div className="tpb-progress-track" aria-hidden="true">
+            <div className="tpb-progress-fill" style={{ width: `${percent}%` }} />
+          </div>
+          <span className="tpb-next">
+            {next
+              ? (ar
+                  ? `${arCount(pointsNeeded, 'point')} إلى ${next.arTo}`
+                  : `${pointsNeeded} to ${next.en}`)
+              : (ar ? 'أعلى رتبة' : 'Top rank')
+            }
+          </span>
         </div>
-        <div className="tpb-progress-track">
-          <div className="tpb-progress-fill" style={{ width: `${percent}%` }} />
-        </div>
-        <span className="tpb-next">
-          {next
-            ? (language === 'ar'
-                ? `${pointsNeeded} نقطة إلى ${next.ar}`
-                : `${pointsNeeded} to ${next.en}`)
-            : (language === 'ar' ? 'أعلى رتبة!' : 'Top rank!')
-          }
-        </span>
       </div>
 
       {/* Announcer. Visually hidden via .sr-only; it only re-announces when
           the total actually changes, not on every poll. */}
       <span className="tpb-announcement sr-only" aria-live="polite">
         {`${label}: ${total}`}
+        {goalNote ? `. ${goalText}` : ''}
       </span>
     </motion.aside>
   );

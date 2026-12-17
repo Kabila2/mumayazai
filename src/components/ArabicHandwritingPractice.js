@@ -1,7 +1,13 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { playClickSound, playSuccessSound } from '../utils/soundEffects';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { playClickSound, playCorrectSound } from '../utils/soundEffects';
 import { awardPoints, POINT_VALUES } from '../utils/pointsUtils';
+import { arabicAlphabet } from './ArabicAlphabetLearning';
+import { speakArabic } from './lessonSpeech';
+import { pathLength, onGuideShare, judgeTrace, GUIDE_MASK_STROKE } from './handwritingScore';
+import CelebrationPopup from './CelebrationPopup';
+import StarMark from './StarMark';
+import { ChevronLeft, ChevronRight, Check, Eraser, PenLine, Pencil, Timer, Volume2, SlidersHorizontal } from 'lucide-react';
 import './ArabicHandwritingPractice.css';
 
 const getSessionEmail = () => {
@@ -17,307 +23,396 @@ const tracedKey = (email) => `stellar_handwriting_${email}`;
 const loadTraced = (email) => {
   if (!email) return [];
   try {
-    return JSON.parse(localStorage.getItem(tracedKey(email))) || [];
+    const saved = JSON.parse(localStorage.getItem(tracedKey(email)));
+    return Array.isArray(saved) ? saved : [];
   } catch (error) {
     return [];
   }
 };
 
-const arabicLetters = [
-  { letter: 'أ', name: 'Alif' },
-  { letter: 'ب', name: 'Baa' },
-  { letter: 'ت', name: 'Taa' },
-  { letter: 'ث', name: 'Thaa' },
-  { letter: 'ج', name: 'Jeem' },
-  { letter: 'ح', name: 'Haa' },
-  { letter: 'خ', name: 'Khaa' },
-  { letter: 'د', name: 'Dal' },
-  { letter: 'ذ', name: 'Thal' },
-  { letter: 'ر', name: 'Raa' },
-  { letter: 'ز', name: 'Zay' },
-  { letter: 'س', name: 'Seen' },
-  { letter: 'ش', name: 'Sheen' },
-  { letter: 'ص', name: 'Sad' },
-  { letter: 'ض', name: 'Dad' },
-  { letter: 'ط', name: 'Taa' },
-  { letter: 'ظ', name: 'Dhaa' },
-  { letter: 'ع', name: 'Ain' },
-  { letter: 'غ', name: 'Ghain' },
-  { letter: 'ف', name: 'Faa' },
-  { letter: 'ق', name: 'Qaf' },
-  { letter: 'ك', name: 'Kaf' },
-  { letter: 'ل', name: 'Lam' },
-  { letter: 'م', name: 'Meem' },
-  { letter: 'ن', name: 'Noon' },
-  { letter: 'ه', name: 'Haa' },
-  { letter: 'و', name: 'Waw' },
-  { letter: 'ي', name: 'Yaa' }
+/**
+ * The same 28 letters, in the same order, as the alphabet lesson — so the
+ * "Practice writing this letter" jump (which passes an index) always lands on
+ * the letter the learner was looking at, and the names match.
+ */
+const LETTERS = arabicAlphabet;
+
+const CANVAS_W = 800;
+const CANVAS_H = 600;
+const BASELINE = CANVAS_H * 0.66;
+const PEN_WIDTH = 12;
+const GUIDE_FONT = '300px Amiri, "Noto Naskh Arabic", "Traditional Arabic", serif';
+
+const LEVEL_SETTINGS = {
+  beginner: { guideOpacity: 0.3, timePerLetter: null },
+  intermediate: { guideOpacity: 0.15, timePerLetter: null },
+  advanced: { guideOpacity: 0, timePerLetter: 30 }
+};
+
+const PEN_COLOURS = [
+  { value: '#6d28d9', en: 'Purple', ar: 'بنفسجي' },
+  { value: '#1d4ed8', en: 'Blue', ar: 'أزرق' },
+  { value: '#047857', en: 'Green', ar: 'أخضر' },
+  { value: '#b91c1c', en: 'Red', ar: 'أحمر' },
+  { value: '#c2410c', en: 'Orange', ar: 'برتقالي' },
+  { value: '#be185d', en: 'Pink', ar: 'وردي' }
 ];
+
+const TEXT = {
+  en: {
+    title: 'Handwriting',
+    selectLevel: 'Choose a level',
+    levelHint: 'You can change it any time',
+    beginner: 'Beginner',
+    intermediate: 'Intermediate',
+    advanced: 'Advanced',
+    beginnerDesc: 'Trace letters over a clear guide',
+    intermediateDesc: 'Trace over a lighter guide',
+    advancedDesc: 'Write each letter from memory, against a timer',
+    level: 'Level',
+    instructionGuided: 'Trace the faint letter with your finger, pen or mouse',
+    instructionFree: 'Write the letter on the line from memory',
+    clear: 'Clear',
+    previous: 'Previous',
+    next: 'Next',
+    done: 'I traced it',
+    letterProgress: 'Letter',
+    of: 'of',
+    points: 'points',
+    time: 'Time left',
+    timeUp: "Time's up for this letter — clear the sheet and try again, or go on",
+    brushColor: 'Pen color',
+    back: 'Back',
+    listen: 'Listen',
+    congratulations: 'Letter traced',
+    completed: 'Traced',
+    tooLittle: 'Trace the whole letter first, then press "I traced it"',
+    offGuide: 'Try to keep your line on the faint letter. Clear the sheet and have another go',
+    endOfSet: (count) => `You reached the end of the alphabet. ${count} of 28 letters traced`
+  },
+  ar: {
+    title: 'الكتابة',
+    selectLevel: 'اختر مستواك',
+    levelHint: 'يمكنك تغييره في أي وقت',
+    beginner: 'مبتدئ',
+    intermediate: 'متوسط',
+    advanced: 'متقدم',
+    beginnerDesc: 'تتبّع الحروف فوق خط مرشد واضح',
+    intermediateDesc: 'تتبّع فوق خط مرشد خفيف',
+    advancedDesc: 'اكتب كل حرف من ذاكرتك قبل انتهاء الوقت',
+    level: 'المستوى',
+    instructionGuided: 'تتبّع الحرف الباهت بإصبعك أو بالقلم أو بالفأرة',
+    instructionFree: 'اكتب الحرف على السطر من ذاكرتك',
+    clear: 'مسح',
+    previous: 'السابق',
+    next: 'التالي',
+    done: 'تتبّعته',
+    letterProgress: 'الحرف',
+    of: 'من',
+    points: 'نقطة',
+    time: 'الوقت المتبقي',
+    timeUp: 'انتهى وقت هذا الحرف، امسح الورقة وحاول مرة أخرى أو انتقل إلى التالي',
+    brushColor: 'لون القلم',
+    back: 'رجوع',
+    listen: 'استمع',
+    congratulations: 'تتبّعت الحرف',
+    completed: 'تم التتبّع',
+    tooLittle: 'تتبّع الحرف كله أولاً، ثم اضغط «تتبّعته»',
+    offGuide: 'حاول أن يبقى خطك على الحرف الباهت، امسح الورقة وحاول مرة أخرى',
+    endOfSet: (count) => `وصلت إلى آخر الحروف، تتبّعت ${count} من 28 حرفاً`
+  }
+};
 
 const ArabicHandwritingPractice = ({ onClose, language = 'en', initialLetterIndex = null }) => {
   // Arriving from the alphabet lesson with a specific letter skips the level
   // screen: the learner already said what they want to do.
-  const hasJump = typeof initialLetterIndex === 'number' && initialLetterIndex >= 0 && initialLetterIndex < arabicLetters.length;
-  const [level, setLevel] = useState(hasJump ? 'beginner' : null); // 'beginner', 'intermediate', 'advanced'
-  const [mode, setMode] = useState('trace'); // 'trace', 'free', 'timed'
+  const hasJump = typeof initialLetterIndex === 'number' && initialLetterIndex >= 0 && initialLetterIndex < LETTERS.length;
+  const [level, setLevel] = useState(hasJump ? 'beginner' : null);
   const [currentIndex, setCurrentIndex] = useState(hasJump ? initialLetterIndex : 0);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const canvasRef = useRef(null);
-  const [ctx, setCtx] = useState(null);
-  const [brushColor, setBrushColor] = useState('#8b5cf6');
-  const [brushSize] = useState(5);
+  const [brushColor, setBrushColor] = useState(PEN_COLOURS[0].value);
   const userEmail = useRef(getSessionEmail());
   const [completedLetters, setCompletedLetters] = useState(() => loadTraced(userEmail.current));
-  const [score, setScore] = useState(() => loadTraced(userEmail.current).length * POINT_VALUES.LETTER_TRACED);
   const [timeLeft, setTimeLeft] = useState(null);
-  const [showCelebration, setShowCelebration] = useState(false);
+  const [toast, setToast] = useState(false);
+  const [feedback, setFeedback] = useState(null); // null | 'too-little' | 'off-guide' | 'time-up'
+  const [endOfSet, setEndOfSet] = useState({ show: false, message: '' });
 
-  const selectedLetter = arabicLetters[currentIndex];
+  const canvasRef = useRef(null);
+  const drawingRef = useRef(false);
+  const lastPointRef = useRef(null);
+  const strokeRef = useRef({ points: [], length: 0 });
+  const maskRef = useRef(null);
+  const toastTimer = useRef(null);
 
-  const translations = {
-    en: {
-      title: 'Arabic Handwriting',
-      selectLevel: 'Select Your Level',
-      beginner: 'Beginner',
-      intermediate: 'Intermediate',
-      advanced: 'Advanced',
-      beginnerDesc: 'Learn basic letters with guides',
-      intermediateDesc: 'Practice without strong guides',
-      advancedDesc: 'Timed challenges and free drawing',
-      selectMode: 'Select Practice Mode',
-      traceMode: 'Trace Mode',
-      freeMode: 'Free Draw',
-      timedMode: 'Timed Challenge',
-      traceModeDesc: 'Trace over guide letters',
-      freeModeDesc: 'Draw letters freely',
-      timedModeDesc: 'Race against time',
-      instruction: 'Trace the letter with your finger or mouse',
-      clear: 'Clear',
-      previous: 'Previous',
-      next: 'Next',
-      done: 'Done!',
-      letterProgress: 'Letter',
-      of: 'of',
-      score: 'Score:',
-      time: 'Time:',
-      brushColor: 'Color:',
-      brushSize: 'Size:',
-      close: 'Close',
-      back: 'Back',
-      congratulations: 'Excellent!',
-      completed: 'Letter Completed!'
-    },
-    ar: {
-      title: 'ممارسة الكتابة',
-      selectLevel: 'اختر مستواك',
-      beginner: 'مبتدئ',
-      intermediate: 'متوسط',
-      advanced: 'متقدم',
-      beginnerDesc: 'تعلم الحروف الأساسية مع الأدلة',
-      intermediateDesc: 'تمرن بدون أدلة قوية',
-      advancedDesc: 'تحديات موقوتة ورسم حر',
-      selectMode: 'اختر وضع التمرين',
-      traceMode: 'وضع التتبع',
-      freeMode: 'رسم حر',
-      timedMode: 'تحدي الوقت',
-      traceModeDesc: 'تتبع الحروف المرشدة',
-      freeModeDesc: 'ارسم الحروف بحرية',
-      timedModeDesc: 'سابق الزمن',
-      instruction: 'ارسم الحرف بإصبعك أو الماوس',
-      clear: 'مسح',
-      previous: 'السابق',
-      next: 'التالي',
-      done: 'تم!',
-      letterProgress: 'حرف',
-      of: 'من',
-      score: 'النقاط:',
-      time: 'الوقت:',
-      brushColor: 'اللون:',
-      brushSize: 'الحجم:',
-      close: 'إغلاق',
-      back: 'رجوع',
-      congratulations: 'ممتاز!',
-      completed: 'اكتمل الحرف!'
-    }
-  };
+  const t = TEXT[language] || TEXT.en;
+  const ar = language === 'ar';
+  const selectedLetter = LETTERS[currentIndex];
+  const settings = LEVEL_SETTINGS[level] || LEVEL_SETTINGS.beginner;
+  const guided = settings.guideOpacity > 0;
+  const timed = !!settings.timePerLetter;
+  const score = completedLetters.length * POINT_VALUES.LETTER_TRACED;
 
-  const t = translations[language] || translations.en;
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
-  // Level settings
-  const levelSettings = {
-    beginner: { guideOpacity: 0.3, showHints: true, timePerLetter: null },
-    intermediate: { guideOpacity: 0.15, showHints: false, timePerLetter: null },
-    advanced: { guideOpacity: 0, showHints: false, timePerLetter: 30 }
-  };
-
-  const currentSettings = level ? levelSettings[level] : levelSettings.beginner;
-
-  const colors = [
-    { name: 'Purple', value: '#8b5cf6' },
-    { name: 'Blue', value: '#3b82f6' },
-    { name: 'Green', value: '#10b981' },
-    { name: 'Red', value: '#ef4444' },
-    { name: 'Orange', value: '#f97316' },
-    { name: 'Pink', value: '#ec4899' }
-  ];
-
-  useEffect(() => {
+  /** Draw the empty sheet for the current letter: rules, then the guide. */
+  const drawSheet = useCallback(() => {
     const canvas = canvasRef.current;
-    if (canvas && level) {
-      const context = canvas.getContext('2d');
-      context.strokeStyle = brushColor;
-      context.lineWidth = brushSize;
-      context.lineCap = 'round';
-      context.lineJoin = 'round';
-      setCtx(context);
-      drawGuideLetter(context);
+    if (!canvas) return;
+    const context = canvas.getContext('2d');
+    const styles = getComputedStyle(canvas);
+    const ink = styles.getPropertyValue('--lesson-ink').trim() || styles.getPropertyValue('--mz-text').trim() || '#1f2937';
+    const rule = styles.getPropertyValue('--lesson-rule-strong').trim() || 'rgba(0,0,0,0.18)';
 
-      // Initialize timer for timed mode
-      if (mode === 'timed' && currentSettings.timePerLetter && timeLeft === null) {
-        setTimeLeft(currentSettings.timePerLetter);
-      }
+    context.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+    // The ruled lines of the exercise book: a solid baseline the letter sits
+    // on and a dashed line above it.
+    context.save();
+    context.strokeStyle = rule;
+    context.lineWidth = 2;
+    context.setLineDash([]);
+    context.beginPath();
+    context.moveTo(32, BASELINE);
+    context.lineTo(CANVAS_W - 32, BASELINE);
+    context.stroke();
+    context.lineWidth = 1.5;
+    context.setLineDash([10, 10]);
+    context.beginPath();
+    context.moveTo(32, CANVAS_H * 0.3);
+    context.lineTo(CANVAS_W - 32, CANVAS_H * 0.3);
+    context.stroke();
+    context.restore();
+
+    if (guided) {
+      context.save();
+      context.font = GUIDE_FONT;
+      context.globalAlpha = settings.guideOpacity;
+      context.fillStyle = ink;
+      context.textAlign = 'center';
+      context.textBaseline = 'alphabetic';
+      context.fillText(selectedLetter.letter, CANVAS_W / 2, BASELINE);
+      context.restore();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedLetter, brushColor, brushSize, level, mode]);
 
-  // Timer effect for advanced level in timed mode
+    // The scoring mask: the same glyph, drawn thick, off screen.
+    try {
+      const mask = document.createElement('canvas');
+      mask.width = CANVAS_W;
+      mask.height = CANVAS_H;
+      const m = mask.getContext('2d');
+      m.font = GUIDE_FONT;
+      m.textAlign = 'center';
+      m.textBaseline = 'alphabetic';
+      m.fillStyle = '#000';
+      m.strokeStyle = '#000';
+      m.lineWidth = GUIDE_MASK_STROKE;
+      m.lineJoin = 'round';
+      m.fillText(selectedLetter.letter, CANVAS_W / 2, BASELINE);
+      m.strokeText(selectedLetter.letter, CANVAS_W / 2, BASELINE);
+      maskRef.current = m.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
+    } catch (error) {
+      maskRef.current = null;
+    }
+
+    strokeRef.current = { points: [], length: 0 };
+  }, [guided, settings.guideOpacity, selectedLetter.letter]);
+
+  // A fresh sheet whenever the letter or level changes. Changing the pen
+  // colour does NOT come through here any more — it used to re-run this
+  // set-up and wipe the learner's drawing.
   useEffect(() => {
-    if (mode !== 'timed' || !level || timeLeft === null) return;
+    if (!level) return undefined;
+    drawSheet();
+    setFeedback(null);
+    let cancelled = false;
+    // The guide is drawn in Amiri; redraw once the face has loaded (only if
+    // the learner has not started drawing yet).
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load(GUIDE_FONT, selectedLetter.letter)
+        .then(() => {
+          if (!cancelled && strokeRef.current.points.length === 0) drawSheet();
+        })
+        .catch(() => {});
+    }
+    return () => { cancelled = true; };
+  }, [level, currentIndex, drawSheet, selectedLetter.letter]);
 
+  // One clock per letter in the timed level.
+  useEffect(() => {
+    if (!level || !timed) {
+      setTimeLeft(null);
+      return;
+    }
+    setTimeLeft(settings.timePerLetter);
+  }, [level, timed, currentIndex, settings.timePerLetter]);
+
+  useEffect(() => {
+    if (!timed || timeLeft === null) return undefined;
     if (timeLeft === 0) {
-      // Time ran out: move on, but don't count the letter as completed or score it
-      goToNext();
+      // Time ran out: the letter is not scored. Move on — or, on the last
+      // letter, stop the clock instead of looping on it for ever.
+      if (currentIndex < LETTERS.length - 1) {
+        setCurrentIndex((index) => Math.min(LETTERS.length - 1, index + 1));
+      } else {
+        setTimeLeft(null);
+        setFeedback('time-up');
+      }
+      return undefined;
+    }
+    const timer = setTimeout(() => setTimeLeft((value) => (value === null ? null : Math.max(0, value - 1))), 1000);
+    return () => clearTimeout(timer);
+  }, [timed, timeLeft, currentIndex]);
+
+  const getCoordinates = (event) => {
+    const canvas = canvasRef.current;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) * CANVAS_W) / rect.width,
+      y: ((event.clientY - rect.top) * CANVAS_H) / rect.height
+    };
+  };
+
+  // Pointer events cover mouse, finger and stylus in one path, and with
+  // `touch-action: none` on the canvas the page does not scroll while a
+  // child writes — no preventDefault inside React's passive touch listeners.
+  const handlePointerDown = (event) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse') return;
+    try { canvas.setPointerCapture(event.pointerId); } catch (error) { /* not capturable */ }
+    drawingRef.current = true;
+    const point = getCoordinates(event);
+    lastPointRef.current = point;
+    strokeRef.current.points.push(point);
+    const context = canvas.getContext('2d');
+    context.save();
+    context.globalAlpha = 1;
+    context.fillStyle = brushColor;
+    context.beginPath();
+    context.arc(point.x, point.y, PEN_WIDTH / 2, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+    if (feedback && feedback !== 'time-up') setFeedback(null);
+  };
+
+  const handlePointerMove = (event) => {
+    if (!drawingRef.current || !canvasRef.current) return;
+    const point = getCoordinates(event);
+    const last = lastPointRef.current || point;
+    const context = canvasRef.current.getContext('2d');
+    context.save();
+    context.globalAlpha = 1;
+    context.setLineDash([]);
+    context.strokeStyle = brushColor;
+    context.lineWidth = PEN_WIDTH;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.beginPath();
+    context.moveTo(last.x, last.y);
+    context.lineTo(point.x, point.y);
+    context.stroke();
+    context.restore();
+    strokeRef.current.length += pathLength([last, point]);
+    strokeRef.current.points.push(point);
+    lastPointRef.current = point;
+  };
+
+  const stopDrawing = () => {
+    drawingRef.current = false;
+    lastPointRef.current = null;
+  };
+
+  const clearCanvas = () => {
+    playClickSound();
+    drawSheet();
+    setFeedback(null);
+  };
+
+  const goTo = (index) => {
+    playClickSound();
+    setCurrentIndex(Math.max(0, Math.min(LETTERS.length - 1, index)));
+  };
+
+  const showToast = () => {
+    setToast(true);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(false), 1800);
+  };
+
+  const handleTraced = () => {
+    const { points, length } = strokeRef.current;
+    const verdict = judgeTrace({
+      inkLength: length,
+      onGuide: onGuideShare(points, maskRef.current, CANVAS_W, CANVAS_H),
+      guided
+    });
+    if (verdict !== 'ok') {
+      playClickSound();
+      setFeedback(verdict);
       return;
     }
 
-    const timer = setInterval(() => {
-      setTimeLeft(prev => Math.max(0, prev - 1));
-    }, 1000);
-
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeLeft, mode, level]);
-
-  const drawGuideLetter = (context) => {
-    const canvas = canvasRef.current;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (mode === 'trace' || mode === 'timed') {
-      context.save();
-      context.font = 'bold 350px Arial';
-      context.fillStyle = `rgba(139, 92, 246, ${currentSettings.guideOpacity})`;
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      context.fillText(selectedLetter.letter, canvas.width / 2, canvas.height / 2);
-      context.restore();
-    }
-  };
-
-  const handleNextLetter = () => {
-    playSuccessSound();
+    let traced = completedLetters;
     if (!completedLetters.includes(currentIndex)) {
-      const next = [...completedLetters, currentIndex];
-      setCompletedLetters(next);
-      setScore(score + POINT_VALUES.LETTER_TRACED);
-      setShowCelebration(true);
-      setTimeout(() => setShowCelebration(false), 2000);
-
+      traced = [...completedLetters, currentIndex];
+      setCompletedLetters(traced);
       // Saved per learner and fed into the global points, so tracing counts
       // towards the leaderboard, rewards and today's goal like everything else.
       if (userEmail.current) {
         try {
-          localStorage.setItem(tracedKey(userEmail.current), JSON.stringify(next));
+          localStorage.setItem(tracedKey(userEmail.current), JSON.stringify(traced));
         } catch (error) {
           // Storage unavailable.
         }
         awardPoints(userEmail.current, 'LETTER_TRACED');
       }
+      showToast();
     }
-    goToNext();
-  };
 
-  const getCoordinates = (e) => {
-    const rect = canvasRef.current.getBoundingClientRect();
-    const scaleX = canvasRef.current.width / rect.width;
-    const scaleY = canvasRef.current.height / rect.height;
-
-    if (e.touches) {
-      return {
-        x: (e.touches[0].clientX - rect.left) * scaleX,
-        y: (e.touches[0].clientY - rect.top) * scaleY
-      };
-    } else {
-      return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY
-      };
+    if (currentIndex === LETTERS.length - 1) {
+      // The end of the row of letters: the one celebration of the set.
+      setEndOfSet({ show: true, message: t.endOfSet(traced.length) });
+      setFeedback(null);
+      setTimeLeft(null); // the clock stops with the set
+      return;
     }
-  };
-
-  const startDrawing = (e) => {
-    e.preventDefault();
-    setIsDrawing(true);
-    const coords = getCoordinates(e);
-    ctx.beginPath();
-    ctx.moveTo(coords.x, coords.y);
-  };
-
-  const draw = (e) => {
-    if (!isDrawing) return;
-    e.preventDefault();
-    const coords = getCoordinates(e);
-    ctx.lineTo(coords.x, coords.y);
-    ctx.stroke();
-  };
-
-  const stopDrawing = () => {
-    setIsDrawing(false);
-  };
-
-  const clearCanvas = () => {
-    playClickSound();
-    drawGuideLetter(ctx);
-  };
-
-  const goToPrevious = () => {
-    playClickSound();
-    setCurrentIndex((prev) => Math.max(0, prev - 1));
-  };
-
-  const goToNext = () => {
-    playClickSound();
-    const nextIndex = Math.min(arabicLetters.length - 1, currentIndex + 1);
-    setCurrentIndex(nextIndex);
-
-    // Reset timer for timed mode
-    if (mode === 'timed' && currentSettings.timePerLetter) {
-      setTimeLeft(currentSettings.timePerLetter);
-    }
+    playCorrectSound();
+    setCurrentIndex(currentIndex + 1);
   };
 
   // Level Selection Screen
   if (!level) {
     const levels = [
-      { id: 'beginner', label: t.beginner, desc: t.beginnerDesc, emoji: '📝', color: '#10b981' },
-      { id: 'intermediate', label: t.intermediate, desc: t.intermediateDesc, emoji: '✍️', color: '#f59e0b' },
-      { id: 'advanced', label: t.advanced, desc: t.advancedDesc, emoji: '🏆', color: '#ef4444' }
+      { id: 'beginner', label: t.beginner, desc: t.beginnerDesc, Icon: Pencil, color: '#0f9f6e' },
+      { id: 'intermediate', label: t.intermediate, desc: t.intermediateDesc, Icon: PenLine, color: '#d97706' },
+      { id: 'advanced', label: t.advanced, desc: t.advancedDesc, Icon: Timer, color: '#dc2626' }
     ];
 
     return (
       <motion.div
         className="hw-level-screen"
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
-        transition={{ duration: 0.3 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
       >
         <div className="hw-level-header">
-          <span className="hw-level-header-icon" aria-hidden="true">✍️</span>
           <h2 className="hw-level-title">{t.selectLevel}</h2>
+          <p className="hw-level-subtitle">{t.levelHint}</p>
+          {completedLetters.length > 0 && (
+            <p className="hw-level-progress">
+              <StarMark size={16} className="hw-star" />
+              <span>
+                {ar
+                  ? <>تتبّعت <bdi>{completedLetters.length}</bdi> من 28 حرفاً</>
+                  : <><bdi>{completedLetters.length}</bdi> of 28 letters traced</>}
+              </span>
+            </p>
+          )}
         </div>
 
         <div className="hw-level-grid">
-          {levels.map((lvl, index) => (
+          {levels.map((lvl) => (
             <motion.button
               key={lvl.id}
               type="button"
@@ -326,17 +421,13 @@ const ArabicHandwritingPractice = ({ onClose, language = 'en', initialLetterInde
               onClick={() => {
                 playClickSound();
                 setLevel(lvl.id);
-                if (lvl.id === 'advanced') setMode('timed');
-                if (lvl.id === 'beginner') setMode('trace');
               }}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.08 }}
-              whileHover={{ y: -4 }}
               whileTap={{ scale: 0.98 }}
             >
               <span className="hw-level-card-inner">
-                <span className="hw-level-emoji" aria-hidden="true">{lvl.emoji}</span>
+                <span className="hw-level-emoji" aria-hidden="true">
+                  <lvl.Icon size={22} strokeWidth={1.75} />
+                </span>
                 <span className="hw-level-label">{lvl.label}</span>
                 <span className="hw-level-desc">{lvl.desc}</span>
               </span>
@@ -345,40 +436,56 @@ const ArabicHandwritingPractice = ({ onClose, language = 'en', initialLetterInde
         </div>
 
         <button type="button" className="hw-level-back" onClick={onClose}>
-          {language === 'ar' ? '→' : '←'} {t.back}
+          <ChevronLeft size={18} strokeWidth={1.75} className="hw-dir-icon" aria-hidden="true" />
+          {t.back}
         </button>
       </motion.div>
     );
   }
 
+  const isTraced = completedLetters.includes(currentIndex);
+  const levelLabel = t[level];
+  const feedbackText = feedback === 'too-little' ? t.tooLittle
+    : feedback === 'off-guide' ? t.offGuide
+      : feedback === 'time-up' ? t.timeUp
+        : null;
+
   return (
     <motion.div
       className="handwriting-practice-container"
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.4 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
     >
-      <div
-        className="handwriting-practice-page"
-        dir={language === 'ar' ? 'rtl' : 'ltr'}
-      >
+      <div className="handwriting-practice-page">
         <div className="handwriting-practice-header">
           <div className="header-left">
-            <button className="back-button" onClick={onClose}>
-              ← {t.back}
+            <button type="button" className="back-button" onClick={onClose}>
+              <ChevronLeft size={18} strokeWidth={1.75} className="hw-dir-icon" aria-hidden="true" />
+              {t.back}
             </button>
-            <h2>✍️ {t.title}</h2>
+            <h2>{t.title}</h2>
           </div>
           <div className="header-stats">
-            <div className="stat-item">
-              <span className="stat-label">{t.score}</span>
+            <button
+              type="button"
+              className="hw-level-switch"
+              onClick={() => { playClickSound(); setLevel(null); }}
+              aria-label={`${t.level}: ${levelLabel}`}
+            >
+              <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
+              {levelLabel}
+            </button>
+            <div className="stat-item stat-item--points">
+              <StarMark size={16} className="hw-star" />
               <span className="stat-value">{score}</span>
+              <span className="stat-label">{t.points}</span>
             </div>
-            {mode === 'timed' && timeLeft !== null && (
-              <div className="stat-item" style={{ color: timeLeft <= 5 ? '#ef4444' : 'inherit' }}>
-                <span className="stat-label">{t.time}</span>
-                <span className="stat-value">{timeLeft}s</span>
+            {timed && timeLeft !== null && (
+              <div className={`stat-item ${timeLeft <= 5 ? 'is-low' : ''}`} role="timer" aria-label={`${t.time}: ${timeLeft}`}>
+                <Timer size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span className="stat-value"><bdi dir="ltr">{timeLeft}s</bdi></span>
               </div>
             )}
           </div>
@@ -386,62 +493,98 @@ const ArabicHandwritingPractice = ({ onClose, language = 'en', initialLetterInde
 
         <div className="handwriting-practice-content">
           <div className="practice-main">
-            {/* Letter Display */}
+            {/* The letter being written */}
             <div className="letter-display">
               <div className="letter-showcase">
-                <div className="letter-large">{selectedLetter.letter}</div>
-                <div className="letter-name">{selectedLetter.name}</div>
+                <div className="letter-large mz-arabic-display" lang="ar">{selectedLetter.letter}</div>
+                <div className="letter-names">
+                  <div className="letter-name mz-arabic-display" lang="ar">{selectedLetter.name}</div>
+                  <div className="letter-sound">{selectedLetter.pronunciation}</div>
+                </div>
+                <button
+                  type="button"
+                  className="hw-listen-btn"
+                  onClick={() => { playClickSound(); speakArabic(selectedLetter.name); }}
+                  aria-label={ar ? `استمع إلى الحرف ${selectedLetter.name}` : `Listen to the letter ${selectedLetter.pronunciation}`}
+                >
+                  <Volume2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="hw-listen-label">{t.listen}</span>
+                </button>
               </div>
               <div className="progress-indicator">
-                {t.letterProgress} {currentIndex + 1} {t.of} {arabicLetters.length}
-                {completedLetters.includes(currentIndex) && (
-                  <span className="hw-traced-badge" title={t.completed}> ✓</span>
+                {t.letterProgress} <bdi>{currentIndex + 1}</bdi> {t.of} <bdi>{LETTERS.length}</bdi>
+                {isTraced && (
+                  <span className="hw-traced-badge" title={t.completed}>
+                    <Check size={16} strokeWidth={2} aria-hidden="true" />
+                    <span className="sr-only">{t.completed}</span>
+                  </span>
                 )}
               </div>
             </div>
 
             {/* Instruction */}
             <div className="practice-instruction">
-              ✍️ {t.instruction}
+              <PenLine size={18} strokeWidth={1.75} aria-hidden="true" />
+              {guided ? t.instructionGuided : t.instructionFree}
             </div>
 
-            {/* Canvas */}
+            {/* The sheet: amber exercise-book paper; rules and guide are drawn
+                on the canvas. */}
             <div className="canvas-wrapper">
               <canvas
                 ref={canvasRef}
-                width={800}
-                height={600}
+                width={CANVAS_W}
+                height={CANVAS_H}
                 className="drawing-canvas"
-                onMouseDown={startDrawing}
-                onMouseMove={draw}
-                onMouseUp={stopDrawing}
-                onMouseLeave={stopDrawing}
-                onTouchStart={startDrawing}
-                onTouchMove={draw}
-                onTouchEnd={stopDrawing}
+                role="img"
+                aria-label={ar ? `ورقة لكتابة الحرف ${selectedLetter.name}` : `Sheet for writing the letter ${selectedLetter.pronunciation}`}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={stopDrawing}
+                onPointerCancel={stopDrawing}
+                onLostPointerCapture={stopDrawing}
               />
+              {/* A quiet confirmation per letter, on the sheet, not a party */}
+              <AnimatePresence>
+                {toast && (
+                  <motion.div
+                    className="hw-celebration"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <StarMark size={20} className="hw-star" />
+                    <span className="hw-celebration-text">{t.congratulations}</span>
+                    <span className="hw-celebration-points">
+                      <bdi dir="ltr">+{POINT_VALUES.LETTER_TRACED}</bdi> {t.points}
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            {/* Color Palette */}
-            <div className="color-controls" style={{ marginTop: '1rem', display: 'flex', gap: '1rem', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ fontWeight: '600' }}>{t.brushColor}</span>
-              {colors.map(color => (
+            {/* Calm, specific feedback when the press did not count */}
+            {feedbackText && (
+              <div className={`hw-feedback ${feedback === 'time-up' ? 'is-time' : ''}`} role="status">
+                {feedbackText}
+              </div>
+            )}
+
+            {/* Pen colours — tools, so they keep their colours */}
+            <div className="color-controls" role="group" aria-label={t.brushColor}>
+              <span className="color-controls-label">{t.brushColor}</span>
+              {PEN_COLOURS.map((color) => (
                 <button
+                  type="button"
                   key={color.value}
+                  className={`hw-swatch ${brushColor === color.value ? 'is-selected' : ''}`}
+                  style={{ '--swatch': color.value }}
+                  aria-label={ar ? color.ar : color.en}
+                  aria-pressed={brushColor === color.value}
                   onClick={() => {
                     playClickSound();
                     setBrushColor(color.value);
-                  }}
-                  style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    backgroundColor: color.value,
-                    border: brushColor === color.value ? '4px solid white' : '2px solid rgba(255,255,255,0.3)',
-                    cursor: 'pointer',
-                    boxShadow: brushColor === color.value ? '0 4px 15px rgba(0,0,0,0.3)' : 'none',
-                    transform: brushColor === color.value ? 'scale(1.2)' : 'scale(1)',
-                    transition: 'all 0.2s ease'
                   }}
                 />
               ))}
@@ -450,62 +593,59 @@ const ArabicHandwritingPractice = ({ onClose, language = 'en', initialLetterInde
             {/* Controls */}
             <div className="practice-controls">
               <button
+                type="button"
                 className="control-btn nav-btn"
-                onClick={goToPrevious}
+                onClick={() => goTo(currentIndex - 1)}
                 disabled={currentIndex === 0}
               >
-                ← {t.previous}
+                <ChevronLeft size={18} strokeWidth={1.75} className="hw-dir-icon" aria-hidden="true" />
+                {t.previous}
               </button>
 
-              <button className="control-btn clear-btn-main" onClick={clearCanvas}>
-                🗑️ {t.clear}
+              <button type="button" className="control-btn clear-btn-main" onClick={clearCanvas}>
+                <Eraser size={18} strokeWidth={1.75} aria-hidden="true" />
+                {t.clear}
               </button>
+
+              <motion.button
+                type="button"
+                className="control-btn done-btn"
+                onClick={handleTraced}
+                whileTap={{ scale: 0.97 }}
+              >
+                <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+                {t.done}
+                {!isTraced && (
+                  <span className="hw-done-points">
+                    <StarMark size={14} />
+                    <bdi dir="ltr">+{POINT_VALUES.LETTER_TRACED}</bdi>
+                  </span>
+                )}
+              </motion.button>
 
               <button
+                type="button"
                 className="control-btn nav-btn"
-                onClick={handleNextLetter}
-                disabled={currentIndex === arabicLetters.length - 1}
+                onClick={() => goTo(currentIndex + 1)}
+                disabled={currentIndex === LETTERS.length - 1}
               >
-                {t.done} ✨
-              </button>
-
-              <button
-                className="control-btn nav-btn"
-                onClick={goToNext}
-                disabled={currentIndex === arabicLetters.length - 1}
-              >
-                {t.next} →
+                {t.next}
+                <ChevronRight size={18} strokeWidth={1.75} className="hw-dir-icon" aria-hidden="true" />
               </button>
             </div>
           </div>
         </div>
 
-        {/* Celebration Popup */}
-        {showCelebration && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.5, y: 50 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.5, y: -50 }}
-            style={{
-              position: 'fixed',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              background: 'linear-gradient(135deg, #10b981, #059669)',
-              padding: '2rem 3rem',
-              borderRadius: '20px',
-              boxShadow: '0 20px 50px rgba(0,0,0,0.3)',
-              zIndex: 1000,
-              textAlign: 'center',
-              color: 'white'
-            }}
-          >
-            <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🎉</div>
-            <div style={{ fontSize: '2rem', fontWeight: '700' }}>{t.congratulations}</div>
-            <div style={{ fontSize: '1.5rem', marginTop: '0.5rem' }}>+{POINT_VALUES.LETTER_TRACED} {t.score.replace(':', '')}</div>
-          </motion.div>
-        )}
+        <span className="sr-only" role="status">{toast ? `${t.congratulations}, +${POINT_VALUES.LETTER_TRACED} ${t.points}` : ''}</span>
       </div>
+
+      <CelebrationPopup
+        show={endOfSet.show}
+        message={endOfSet.message || undefined}
+        language={language}
+        userEmail={userEmail.current}
+        onClose={() => setEndOfSet((current) => ({ ...current, show: false }))}
+      />
     </motion.div>
   );
 };

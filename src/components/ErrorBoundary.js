@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { CircleAlert, RotateCw, Home } from 'lucide-react';
 import './ErrorBoundary.css';
 
 /**
@@ -42,49 +43,76 @@ class ErrorBoundary extends React.Component {
     window.location.reload();
   };
 
+  // Back to the home page without a reload. The whole app below this
+  // boundary was thrown away by the error, so rendering it again starts it
+  // fresh on its first screen (home). It used to set location to '/', which
+  // in a one-page app is just a slower reload.
+  handleHome = () => {
+    this.setState({ hasError: false, error: null, errorInfo: null });
+  };
+
+  componentDidUpdate(prevProps, prevState) {
+    // Move focus to the heading when the fallback appears, so keyboard and
+    // screen-reader users land on the explanation, not on a removed element.
+    if (this.state.hasError && !prevState.hasError) {
+      this.titleRef?.focus();
+    }
+  }
+
   render() {
     if (this.state.hasError) {
       const { language = 'en' } = this.props;
 
       const translations = {
         en: {
-          title: 'Oops! Something went wrong',
-          message: "We're sorry for the inconvenience. The application encountered an unexpected error.",
-          details: 'Error Details',
-          reload: 'Reload Page',
-          home: 'Go to Home',
-          report: 'Report Issue'
+          title: 'Something went wrong',
+          message: 'This screen stopped working. Your progress and points are saved, so reloading is safe.',
+          details: 'Error details',
+          reload: 'Reload page',
+          home: 'Go to home'
         },
         ar: {
-          title: 'عذراً! حدث خطأ ما',
-          message: 'نعتذر عن الإزعاج. واجه التطبيق خطأً غير متوقع.',
+          title: 'حدث خطأ ما',
+          message: 'توقفت هذه الشاشة عن العمل. تقدّمك ونقاطك محفوظة، لذا يمكنك إعادة التحميل بأمان.',
           details: 'تفاصيل الخطأ',
           reload: 'إعادة تحميل الصفحة',
-          home: 'العودة للرئيسية',
-          report: 'الإبلاغ عن المشكلة'
+          home: 'العودة للرئيسية'
         }
       };
 
       const t = translations[language] || translations.en;
 
       return (
-        <div className="error-boundary-container" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+        <div
+          className="error-boundary-container"
+          role="alert"
+          dir={language === 'ar' ? 'rtl' : 'ltr'}
+          lang={language === 'ar' ? 'ar' : 'en'}
+        >
           <motion.div
             className="error-boundary-content"
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="error-icon">⚠️</div>
-            <h1 className="error-title">{t.title}</h1>
+            <div className="error-icon" aria-hidden="true"><CircleAlert size={24} strokeWidth={1.75} /></div>
+            <h1
+              className="error-title"
+              tabIndex={-1}
+              ref={(el) => { this.titleRef = el; }}
+            >
+              {t.title}
+            </h1>
             <p className="error-message">{t.message}</p>
 
             <div className="error-actions">
-              <button className="error-btn primary-btn" onClick={this.handleReset}>
-                🔄 {t.reload}
+              <button type="button" className="error-btn primary-btn" onClick={this.handleReset}>
+                <RotateCw size={18} strokeWidth={1.75} aria-hidden="true" />
+                {t.reload}
               </button>
-              <button className="error-btn secondary-btn" onClick={() => window.location.href = '/'}>
-                🏠 {t.home}
+              <button type="button" className="error-btn secondary-btn" onClick={this.handleHome}>
+                <Home size={18} strokeWidth={1.75} aria-hidden="true" />
+                {t.home}
               </button>
             </div>
 

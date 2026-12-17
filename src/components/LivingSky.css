@@ -1,0 +1,171 @@
+/* ============================================================================
+   LIVING SKY — the animated colour background (see LivingSky.js).
+   Two sets of four colour fields travel on fast, wide paths while the sets
+   cross-fade, over a spinning colour wheel. Transform + opacity only.
+   ============================================================================ */
+
+.living-sky {
+  /* Light mode — "twilight": the same family as the toolbar and sky panels
+     (theme.css section 12), soft and bright over a lavender base. */
+  --sky-base: linear-gradient(150deg, #f1ecff 0%, #faeefe 38%, #eef0ff 68%, #e9f2ff 100%);
+  --sky-1: rgba(var(--mz-tw-indigo), 0.55);
+  --sky-2: rgba(var(--mz-tw-violet), 0.55);
+  --sky-3: rgba(var(--mz-tw-orchid), 0.36);
+  --sky-4: rgba(var(--mz-tw-periwinkle), 0.50);
+  --sky-5: rgba(var(--mz-tw-rose), 0.46);
+  --sky-6: rgba(var(--mz-tw-lavender), 0.58);
+  --sky-7: rgba(var(--mz-tw-periwinkle), 0.42);
+  --sky-8: rgba(var(--mz-tw-orchid), 0.30);
+  --sky-sweep: conic-gradient(
+    from 0deg,
+    rgba(var(--mz-tw-indigo), 0.30),
+    rgba(var(--mz-tw-violet), 0.28),
+    rgba(var(--mz-tw-orchid), 0.24),
+    rgba(var(--mz-tw-rose), 0.26),
+    rgba(var(--mz-tw-periwinkle), 0.28),
+    rgba(var(--mz-tw-indigo), 0.30)
+  );
+
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background: var(--sky-base);
+}
+
+html.dark-mode .living-sky {
+  /* Dark mode — the same family at night: deep indigo base, glowing violet,
+     orchid, rose and periwinkle. */
+  --sky-base: linear-gradient(150deg, #0d0b26 0%, #170f36 45%, #0b1230 100%);
+  --sky-1: rgba(var(--mz-tw-indigo), 0.55);
+  --sky-2: rgba(var(--mz-tw-violet), 0.55);
+  --sky-3: rgba(var(--mz-tw-orchid), 0.34);
+  --sky-4: rgba(var(--mz-tw-periwinkle), 0.42);
+  --sky-5: rgba(var(--mz-tw-rose), 0.30);
+  --sky-6: rgba(var(--mz-tw-lavender), 0.40);
+  --sky-7: rgba(var(--mz-tw-periwinkle), 0.32);
+  --sky-8: rgba(var(--mz-tw-orchid), 0.26);
+  --sky-sweep: conic-gradient(
+    from 0deg,
+    rgba(var(--mz-tw-indigo), 0.28),
+    rgba(var(--mz-tw-violet), 0.26),
+    rgba(var(--mz-tw-orchid), 0.18),
+    rgba(var(--mz-tw-rose), 0.18),
+    rgba(var(--mz-tw-periwinkle), 0.24),
+    rgba(var(--mz-tw-indigo), 0.28)
+  );
+}
+
+/* ----------------------------------------------------------- colour wheel */
+.living-sky-sweep {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 180vmax;
+  height: 180vmax;
+  margin: -90vmax 0 0 -90vmax;
+  border-radius: 50%;
+  background: var(--sky-sweep);
+  will-change: transform;
+  animation: sky-turn 22s linear infinite;
+}
+@keyframes sky-turn {
+  to { transform: rotate(360deg); }
+}
+
+/* ------------------------------------------------- the two cross-fading sets */
+.living-sky-set {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+.living-sky-set--a {
+  animation: sky-fade-a 12s ease-in-out infinite alternate;
+}
+.living-sky-set--b {
+  animation: sky-fade-b 12s ease-in-out infinite alternate;
+}
+@keyframes sky-fade-a {
+  from { opacity: 1; }
+  to   { opacity: 0.25; }
+}
+@keyframes sky-fade-b {
+  from { opacity: 0.25; }
+  to   { opacity: 1; }
+}
+
+/* ---------------------------------------------------------- colour fields */
+.living-sky-field {
+  position: absolute;
+  width: 74vmax;
+  height: 74vmax;
+  border-radius: 50%;
+  will-change: transform;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.living-sky-field--1 { top: -30vmax; left: -24vmax;  background: radial-gradient(closest-side, var(--sky-1), transparent 70%); animation-name: sky-travel-1; animation-duration: 9s; }
+.living-sky-field--2 { top: -18vmax; right: -30vmax; background: radial-gradient(closest-side, var(--sky-2), transparent 70%); animation-name: sky-travel-2; animation-duration: 11s; }
+.living-sky-field--3 { bottom: -36vmax; left: 6vw;   background: radial-gradient(closest-side, var(--sky-3), transparent 70%); animation-name: sky-travel-3; animation-duration: 10s; }
+.living-sky-field--4 { bottom: -28vmax; right: -22vmax; background: radial-gradient(closest-side, var(--sky-4), transparent 70%); animation-name: sky-travel-4; animation-duration: 13s; }
+.living-sky-field--5 { top: -10vmax; left: 30vw;     background: radial-gradient(closest-side, var(--sky-5), transparent 70%); animation-name: sky-travel-3; animation-duration: 12s; }
+.living-sky-field--6 { top: 30vh; left: -30vmax;     background: radial-gradient(closest-side, var(--sky-6), transparent 70%); animation-name: sky-travel-1; animation-duration: 14s; }
+.living-sky-field--7 { bottom: -34vmax; right: 10vw; background: radial-gradient(closest-side, var(--sky-7), transparent 70%); animation-name: sky-travel-2; animation-duration: 10.5s; }
+.living-sky-field--8 { top: 10vh; right: -36vmax;    background: radial-gradient(closest-side, var(--sky-8), transparent 70%); animation-name: sky-travel-4; animation-duration: 15s; }
+
+@keyframes sky-travel-1 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  33%  { transform: translate3d(34vw, 22vh, 0) scale(1.3); }
+  66%  { transform: translate3d(58vw, -8vh, 0) scale(0.85); }
+  100% { transform: translate3d(20vw, 40vh, 0) scale(1.15); }
+}
+@keyframes sky-travel-2 {
+  0%   { transform: translate3d(0, 0, 0) scale(1.1); }
+  33%  { transform: translate3d(-40vw, 34vh, 0) scale(0.8); }
+  66%  { transform: translate3d(-14vw, 60vh, 0) scale(1.3); }
+  100% { transform: translate3d(-56vw, 12vh, 0) scale(1); }
+}
+@keyframes sky-travel-3 {
+  0%   { transform: translate3d(0, 0, 0) scale(0.95); }
+  33%  { transform: translate3d(40vw, -34vh, 0) scale(1.28); }
+  66%  { transform: translate3d(-18vw, -52vh, 0) scale(0.9); }
+  100% { transform: translate3d(24vw, -20vh, 0) scale(1.2); }
+}
+@keyframes sky-travel-4 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  33%  { transform: translate3d(-48vw, -20vh, 0) scale(1.25); }
+  66%  { transform: translate3d(-26vw, -54vh, 0) scale(0.85); }
+  100% { transform: translate3d(-60vw, -30vh, 0) scale(1.1); }
+}
+
+/* ------------------------------------------------------------- stillness */
+/* Held still (a lesson, a game, a quiz in progress): keep the colours, stop
+   the movement. */
+.living-sky.is-still,
+.living-sky.is-still *,
+html:has(.quiz-progress-header) .living-sky,
+html:has(.quiz-progress-header) .living-sky * {
+  animation-play-state: paused;
+}
+
+/* "Moving background" off in Comfort (and calm mode), or reduced motion from
+   Comfort or the OS: the same colours, never moving. */
+html[data-stellar-motion-bg="off"] .living-sky *,
+html.reduced-motion .living-sky * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .living-sky * {
+    animation: none !important;
+  }
+}
+
+/* Focus mode shows only the next step; high contrast shows no decoration. */
+html[data-stellar-focus="true"] .living-sky,
+:root.high-contrast .living-sky {
+  display: none;
+}

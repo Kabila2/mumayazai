@@ -1,13 +1,15 @@
 /**
  * User Data Export / Import / Delete
  *
+ * No sounds here: the screen that calls these plays its own feedback (it used
+ * to chime twice, once from here and once from the settings screen).
+ *
  * All three operations are driven by `storageRegistry`, which owns the answer
  * to "which localStorage keys belong to this user?". Keeping them on one
  * resolver is what guarantees that an export captures everything a delete
  * removes, and that an import puts it all back.
  */
 
-import { playSuccessSound, playClickSound } from './soundEffects';
 import {
   collectUserData,
   purgeUserData,
@@ -87,8 +89,6 @@ const buildSummary = (snapshot, userEmail) => {
  */
 export const exportUserData = (userEmail) => {
   try {
-    playClickSound();
-
     if (!userEmail) {
       return { success: false, error: 'No user email found. Please log in again.' };
     }
@@ -124,8 +124,6 @@ export const exportUserData = (userEmail) => {
 
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-
-    setTimeout(() => playSuccessSound(), 200);
 
     const entryCount =
       Object.keys(snapshot.standalone).length + Object.keys(snapshot.shared).length;
@@ -262,7 +260,6 @@ export const importUserData = (file, userEmail, options = {}) => {
           ? restoreUserData(importedData.storage, userEmail)
           : restoreLegacyExport(importedData, userEmail);
 
-        playSuccessSound();
         window.dispatchEvent(new Event('userDataUpdated'));
 
         resolve({
@@ -327,7 +324,6 @@ export const clearAllUserData = (userEmail, options = {}) => {
       console.warn(`clearAllUserData: ${remaining} storage entries survived the wipe`);
     }
 
-    playSuccessSound();
     window.dispatchEvent(new Event('userDataUpdated'));
 
     return {

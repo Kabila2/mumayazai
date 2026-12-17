@@ -5,14 +5,15 @@ import {
   setHighContrast,
   HIGH_CONTRAST_EVENT
 } from '../utils/highContrast';
+import { Contrast } from 'lucide-react';
 import './HighContrastToggle.css';
 
 const HighContrastToggle = ({ language = 'en' }) => {
   const [enabled, setEnabled] = useState(isHighContrastEnabled);
 
   const translations = {
-    en: { on: 'High contrast on', off: 'High contrast off' },
-    ar: { on: 'تباين عالٍ مُفعّل', off: 'تباين عالٍ مُعطّل' }
+    en: { label: 'High contrast', on: 'High contrast on', off: 'High contrast off' },
+    ar: { label: 'تباين عالٍ', on: 'تباين عالٍ مُفعّل', off: 'تباين عالٍ مُعطّل' }
   };
 
   const t = translations[language] || translations.en;
@@ -39,13 +40,16 @@ const HighContrastToggle = ({ language = 'en' }) => {
     <motion.button
       className={`high-contrast-toggle ${enabled ? 'is-on' : ''}`}
       onClick={toggle}
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
+      whileTap={{ scale: 0.97 }}
+      type="button"
       title={label}
-      aria-label={label}
+      // One fixed name; the on/off state is aria-pressed's job.
+      aria-label={t.label}
       aria-pressed={enabled}
     >
-      <span className="toggle-icon" aria-hidden="true">◐</span>
+      <span className="toggle-icon" aria-hidden="true">
+        <Contrast size={18} strokeWidth={1.75} />
+      </span>
     </motion.button>
   );
 };

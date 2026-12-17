@@ -1,0 +1,82 @@
+/* ============================================================================
+   SIGN OUT — nav button + a small "Sign out?" confirmation popover.
+   The button itself keeps the nav's tool-button look (ArabicLearningPlatform.css
+   styles `.nav-user-tools .sign-out-btn`); this file only adds the popover.
+   ============================================================================ */
+
+.sign-out-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.sign-out-wrap .sign-out-confirm {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 300;
+  width: 240px;
+  padding: 16px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+  box-shadow: var(--mz-shadow-lg);
+  text-align: start;
+  animation: sign-out-rise var(--mz-med) var(--mz-ease) both;
+}
+
+@keyframes sign-out-rise {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.sign-out-wrap .sign-out-confirm-title {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+
+.sign-out-wrap .sign-out-confirm-text {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
+}
+
+.sign-out-wrap .sign-out-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sign-out-wrap .sign-out-confirm-actions button.sign-out-confirm-stay,
+.sign-out-wrap .sign-out-confirm-actions button.sign-out-confirm-go {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--mz-radius-md);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.sign-out-wrap .sign-out-confirm-actions button.sign-out-confirm-stay {
+  border: 1px solid var(--mz-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+.sign-out-wrap .sign-out-confirm-actions button.sign-out-confirm-stay:hover {
+  background: var(--mz-accent-hover);
+}
+
+.sign-out-wrap .sign-out-confirm-actions button.sign-out-confirm-go {
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface-2);
+  color: var(--mz-danger);
+}
+.sign-out-wrap .sign-out-confirm-actions button.sign-out-confirm-go:hover {
+  background: var(--mz-danger-soft);
+  border-color: var(--mz-danger);
+}
+
+:root.high-contrast .sign-out-wrap .sign-out-confirm {
+  border: 2px solid #ffffff;
+}

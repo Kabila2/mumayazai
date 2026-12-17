@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { playStreakSound, playAchievementSound } from '../utils/soundEffects';
+import React, { useState, useEffect, useCallback } from 'react';
+import { motion } from 'framer-motion';
+import { playStreakSound } from '../utils/soundEffects';
+import { arUnit, arCount } from '../utils/arabicCounts';
+import CelebrationPopup from './CelebrationPopup';
 import { getTotalPoints, POINTS_CHANGED_EVENT } from '../utils/leaderboardUtils';
 import {
   getStreak,
@@ -8,6 +10,8 @@ import {
   armStreakFreeze,
   STREAK_CHANGED_EVENT
 } from '../utils/streakUtils';
+import { Snowflake } from 'lucide-react';
+import StarMark from './StarMark';
 import './StreakCounter.css';
 
 /**
@@ -32,38 +36,42 @@ const StreakCounter = ({ language = 'en' }) => {
 
   const translations = {
     en: {
-      currentStreak: 'Current Streak',
-      longestStreak: 'Longest Streak',
-      days: 'days',
-      day: 'day',
-      keepItUp: 'Keep it up!',
-      greatStart: 'Great start! Come back tomorrow.',
-      daysActive: 'Days Active',
-      totalPoints: 'Total Points',
-      freezeHelp: 'A streak freeze protects your streak if you miss one day.',
-      comeBackTomorrow: 'Come back tomorrow!',
+      currentStreak: 'Streak',
+      longestStreak: 'Best',
+      startToday: 'Learn something today to start one',
+      nextDay: (n) => `Come back tomorrow for day ${n}`,
+      daysActive: 'Days active',
+      totalPoints: 'Points',
+      towardWeek: (n) => `${n} of 7 days to a week`,
+      towardGoal: (n, goal) => `${n} of ${goal} days`,
+      freezeHelp: 'A streak freeze protects your streak if you miss one day',
       freezeAvailable: 'Streak protected',
       useFreeze: 'Protect my streak',
-      milestone7: '7 Day Warrior!',
-      milestone30: '30 Day Champion!',
-      milestone100: '100 Day Legend!'
+      milestone7: '7-day streak',
+      milestone30: '30-day streak',
+      milestone100: '100-day streak',
+      milestoneMessage: (n) => `You practiced ${n} days in a row`,
+      unit: (n) => (n === 1 ? 'day' : 'days'),
+      bestValue: (n) => `${n} ${n === 1 ? 'day' : 'days'}`
     },
     ar: {
-      currentStreak: 'السلسلة الحالية',
-      longestStreak: 'أطول سلسلة',
-      days: 'أيام',
-      day: 'يوم',
-      keepItUp: 'واصل التقدم!',
-      greatStart: 'بداية رائعة! عد غداً.',
+      currentStreak: 'السلسلة',
+      longestStreak: 'الأطول',
+      startToday: 'تعلّم شيئًا اليوم لتبدأ سلسلة',
+      nextDay: (n) => `عُد غدًا لليوم ${n}`,
       daysActive: 'أيام النشاط',
-      totalPoints: 'مجموع النقاط',
-      freezeHelp: 'تجميد السلسلة يحميها إذا فاتك يوم واحد.',
-      comeBackTomorrow: 'عد غداً!',
+      totalPoints: 'النقاط',
+      towardWeek: (n) => `${n} من 7 أيام لإكمال أسبوع`,
+      towardGoal: (n, goal) => `${n} من ${goal} ${arUnit(goal, 'day')}`,
+      freezeHelp: 'تجميد السلسلة يحميها إذا فاتك يوم واحد',
       freezeAvailable: 'السلسلة محمية',
       useFreeze: 'احمِ سلسلتي',
-      milestone7: 'محارب 7 أيام!',
-      milestone30: 'بطل 30 يوم!',
-      milestone100: 'أسطورة 100 يوم!'
+      milestone7: 'سلسلة 7 أيام',
+      milestone30: 'سلسلة 30 يومًا',
+      milestone100: 'سلسلة 100 يوم',
+      milestoneMessage: (n) => `تدرّبت ${arCount(n, 'day')} متتالية`,
+      unit: (n) => arUnit(n, 'day'),
+      bestValue: (n) => (n === 0 ? '0' : arCount(n, 'day'))
     }
   };
 
@@ -108,15 +116,16 @@ const StreakCounter = ({ language = 'en' }) => {
     return () => window.removeEventListener(POINTS_CHANGED_EVENT, read);
   }, []);
 
+  // The milestone goes through the same CelebrationPopup as finishing a
+  // lesson, so it honours quiet celebrations, reduced motion and the
+  // celebration style the learner unlocked, plays its own chime once, and
+  // closes itself (no stray timer left running if the learner navigates away).
   const showMilestoneCelebration = (type) => {
     setCelebrationType(type);
     setShowCelebration(true);
-    playAchievementSound();
-
-    setTimeout(() => {
-      setShowCelebration(false);
-    }, 4000);
   };
+
+  const closeCelebration = useCallback(() => setShowCelebration(false), []);
 
   const handleUseFreeze = () => {
     const email = getCurrentUserEmail();
@@ -124,104 +133,105 @@ const StreakCounter = ({ language = 'en' }) => {
     setStreakData(armStreakFreeze(email));
   };
 
-  const getFlameEmoji = () => {
-    if (streakData.currentStreak >= 100) return '👑';
-    if (streakData.currentStreak >= 30) return '🏆';
-    if (streakData.currentStreak >= 7) return '🔥';
-    return '✨';
-  };
+  const current = streakData.currentStreak;
+  const streakWord = (count) => t.unit(count);
+  const hint = current < 1 ? t.startToday : t.nextDay(current + 1);
 
-  const streakWord = (count) => (count === 1 ? t.day : t.days);
-  const hint = streakData.currentStreak <= 1 ? t.greatStart : `${t.keepItUp} ${t.comeBackTomorrow}`;
-
-  const stats = [
-    { key: 'best', icon: '🏆', value: streakData.longestStreak, label: t.longestStreak },
-    { key: 'active', icon: '📅', value: streakData.totalDaysActive, label: t.daysActive },
-    { key: 'points', icon: '🪙', value: totalPoints, label: t.totalPoints }
-  ];
+  // The next milestone the learner is walking toward (the same 7 / 30 / 100
+  // that trigger the celebration). The first week is drawn as seven marks,
+  // one per day, so a single day already fills something.
+  const goal = current < 7 ? 7 : current < 30 ? 30 : 100;
+  const showWeek = goal === 7;
+  const goalPercent = Math.min(100, Math.round((current / goal) * 100));
 
   return (
     <div className="streak-counter-container">
-      <div className="sc-card">
-        <div className="sc-hero">
-          <motion.span
-            className="sc-flame"
-            aria-hidden="true"
-            animate={{ scale: [1, 1.12, 1], rotate: [0, 6, -6, 0] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+      <section className="sc-card" aria-labelledby="sc-label">
+        <h3 className="sc-label" id="sc-label">{t.currentStreak}</h3>
+        <p className="sc-figure">
+          <motion.strong
+            key={current}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           >
-            {getFlameEmoji()}
-          </motion.span>
-          <div className="sc-hero-text">
-            <span className="sc-hero-label">{t.currentStreak}</span>
-            <span className="sc-hero-value">
-              <motion.strong
-                key={streakData.currentStreak}
-                initial={{ scale: 1.4, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 220 }}
-              >
-                {streakData.currentStreak}
-              </motion.strong>
-              {' '}{streakWord(streakData.currentStreak)}
+            {current}
+          </motion.strong>
+          <span className="sc-figure-unit">{streakWord(current)}</span>
+        </p>
+        <p className="sc-hint">{hint}</p>
+
+        {current < 100 && (
+          <div className="sc-track">
+            {showWeek ? (
+              <ol className="sc-week" aria-hidden="true">
+                {Array.from({ length: 7 }, (_, i) => (
+                  <li key={i} className={i < current ? 'is-earned' : ''}>
+                    {i < current ? <StarMark size={16} /> : <span className="sc-week-dot" />}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div className="sc-bar sc-progress-track" aria-hidden="true">
+                <span className="sc-progress-fill" style={{ width: `${goalPercent}%` }} />
+              </div>
+            )}
+            <span className="sc-track-label">
+              {showWeek ? t.towardWeek(current) : t.towardGoal(current, goal)}
             </span>
-            <span className="sc-hero-hint">{hint}</span>
           </div>
-        </div>
+        )}
 
-        <div className="sc-stats">
-          {stats.map(stat => (
-            <div className="sc-stat" key={stat.key}>
-              <span className="sc-stat-icon" aria-hidden="true">{stat.icon}</span>
-              <span className="sc-stat-value">{stat.value}</span>
-              <span className="sc-stat-label">{stat.label}</span>
-            </div>
-          ))}
-        </div>
+        <dl className="sc-stats">
+          <div className="sc-stat">
+            <dt>{t.longestStreak}</dt>
+            <dd>{t.bestValue(streakData.longestStreak)}</dd>
+          </div>
+          <div className="sc-stat">
+            <dt>{t.daysActive}</dt>
+            <dd>{streakData.totalDaysActive}</dd>
+          </div>
+          <div className="sc-stat">
+            <dt>{t.totalPoints}</dt>
+            <dd className="sc-stat-points">
+              <StarMark size={14} className="sc-star" />
+              {totalPoints}
+            </dd>
+          </div>
+        </dl>
 
-        {streakData.currentStreak >= 3 && !streakData.streakFreeze && (
-          <button className="sc-freeze-btn" onClick={handleUseFreeze} title={t.freezeHelp}>
-            <span aria-hidden="true">❄️</span> {t.useFreeze}
-          </button>
+        {current >= 3 && !streakData.streakFreeze && (
+          <>
+            <button
+              type="button"
+              className="sc-freeze-btn"
+              onClick={handleUseFreeze}
+              aria-describedby="sc-freeze-help"
+            >
+              <Snowflake size={16} strokeWidth={1.75} aria-hidden="true" />
+              {t.useFreeze}
+            </button>
+            {/* Said on screen, not only in a hover title a tablet never shows. */}
+            <p className="sc-freeze-help" id="sc-freeze-help">{t.freezeHelp}</p>
+          </>
         )}
 
         {streakData.streakFreeze && (
-          <div className="sc-freeze-active" title={t.freezeHelp}>
-            <span aria-hidden="true">❄️</span> {t.freezeAvailable}
+          <div className="sc-freeze-active" role="status" title={t.freezeHelp}>
+            <Snowflake size={16} strokeWidth={1.75} aria-hidden="true" />
+            {t.freezeAvailable}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Milestone Celebration */}
-      <AnimatePresence>
-        {showCelebration && (
-          <motion.div
-            className="sc-celebration"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowCelebration(false)}
-          >
-            <motion.div
-              className="sc-celebration-content"
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.6, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 200 }}
-            >
-              <div className="sc-celebration-emoji" aria-hidden="true">
-                {celebrationType === 'milestone7' && '🎉'}
-                {celebrationType === 'milestone30' && '🏆'}
-                {celebrationType === 'milestone100' && '👑'}
-              </div>
-              <h2 className="sc-celebration-title">{t[celebrationType]}</h2>
-              <p className="sc-celebration-message">
-                {streakData.currentStreak} {t.days} {t.currentStreak}!
-              </p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Milestone celebration */}
+      <CelebrationPopup
+        show={showCelebration}
+        message={celebrationType ? `${t[celebrationType]}. ${t.milestoneMessage(current)}` : ''}
+        onClose={closeCelebration}
+        language={language}
+        userEmail={getCurrentUserEmail()}
+      />
     </div>
   );
 };

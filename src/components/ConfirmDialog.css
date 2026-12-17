@@ -1,0 +1,130 @@
+/* ============================================================================
+   CONFIRM DIALOG — the app's own "are you sure?".
+   Above the settings modal (10000) and below toasts (100000). Everything is
+   scoped under .mz-confirm-overlay.
+   ============================================================================ */
+
+.mz-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--mz-scrim);
+}
+
+.mz-confirm-overlay .mz-confirm {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  box-shadow: var(--mz-shadow-lg);
+  color: var(--mz-text);
+  text-align: start;
+}
+
+.mz-confirm-overlay .mz-confirm-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.mz-confirm-overlay .mz-confirm-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-surface-2);
+  color: var(--mz-text-2);
+}
+
+.mz-confirm-overlay .mz-confirm--danger .mz-confirm-icon {
+  background: var(--mz-danger-soft);
+  color: var(--mz-danger);
+}
+
+.mz-confirm-overlay .mz-confirm-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--mz-text);
+}
+
+.mz-confirm-overlay .mz-confirm-message {
+  margin: 0 0 24px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--mz-text-2);
+  white-space: pre-line;
+}
+
+.mz-confirm-overlay .mz-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.mz-confirm-overlay .mz-confirm-actions button.mz-confirm-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--mz-radius-md);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease), border-color var(--mz-fast) var(--mz-ease);
+}
+
+.mz-confirm-overlay .mz-confirm-actions button.mz-confirm-btn--cancel {
+  border: 1px solid var(--mz-border-strong);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+}
+.mz-confirm-overlay .mz-confirm-actions button.mz-confirm-btn--cancel:hover {
+  background: var(--mz-surface-3);
+}
+
+.mz-confirm-overlay .mz-confirm-actions button.mz-confirm-btn--confirm {
+  border: 1px solid var(--mz-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+.mz-confirm-overlay .mz-confirm-actions button.mz-confirm-btn--confirm:hover {
+  background: var(--mz-accent-hover);
+  border-color: var(--mz-accent-hover);
+}
+
+/* Destructive: the warm danger colour, still white text (5.2:1 on #c2410c). */
+.mz-confirm-overlay .mz-confirm--danger .mz-confirm-actions button.mz-confirm-btn--confirm {
+  border-color: var(--mz-danger);
+  background: var(--mz-danger);
+  color: #ffffff;
+}
+.mz-confirm-overlay .mz-confirm--danger .mz-confirm-actions button.mz-confirm-btn--confirm:hover {
+  filter: brightness(0.92);
+}
+
+/* In dark mode the danger token is a light coral, so its label goes dark. */
+:root.dark-mode .mz-confirm-overlay .mz-confirm--danger .mz-confirm-actions button.mz-confirm-btn--confirm {
+  color: #1a0d08;
+}
+
+.mz-confirm-overlay .mz-confirm-actions button.mz-confirm-btn:focus-visible {
+  outline: 2px solid var(--mz-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .mz-confirm-overlay .mz-confirm { padding: 20px 16px; }
+  .mz-confirm-overlay .mz-confirm-actions { flex-direction: column-reverse; }
+  .mz-confirm-overlay .mz-confirm-actions button.mz-confirm-btn { width: 100%; }
+}

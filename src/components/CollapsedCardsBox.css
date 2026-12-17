@@ -11,32 +11,35 @@
 }
 
 /* ------------------------------------------------------------------ Trigger */
-.collapsed-box-trigger {
+.collapsed-box button.collapsed-box-trigger {
   width: 100%;
   min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 28px 20px;
-  border: 2px dashed var(--mz-border-strong);
-  border-radius: var(--mz-radius-lg);
+  gap: 4px;
+  padding: 24px 20px;
+  border: 1px dashed var(--mz-border-strong);
+  border-radius: 16px;
   background: var(--mz-surface-2);
   color: var(--mz-text-2);
   font-family: inherit;
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  font-weight: 400;
+  transition: border-color var(--mz-fast) var(--mz-ease), background-color var(--mz-fast) var(--mz-ease),
+    color var(--mz-fast) var(--mz-ease);
 }
 
-.collapsed-box-trigger:hover,
-.collapsed-box.is-open .collapsed-box-trigger {
-  border-color: var(--mz-accent);
-  background: var(--mz-accent-soft);
+.collapsed-box button.collapsed-box-trigger:hover,
+.collapsed-box.is-open button.collapsed-box-trigger {
+  border-style: solid;
+  border-color: var(--mz-border-strong);
+  background: var(--mz-surface-3);
   color: var(--mz-text);
 }
 
-.collapsed-box-trigger:focus-visible {
+.collapsed-box button.collapsed-box-trigger:focus-visible {
   outline: 3px solid var(--mz-ring);
   outline-offset: 3px;
 }
@@ -45,34 +48,37 @@
 .collapsed-box-dots {
   display: flex;
   align-items: center;
-  gap: 5px;
-  height: 10px;
+  gap: 4px;
+  height: 8px;
+  margin-bottom: 4px;
 }
 
 .collapsed-box-dots i {
   display: block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--mz-accent-text);
+  background: var(--mz-text-3);
 }
 
 .collapsed-box-count {
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
   color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .collapsed-box-label {
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 500;
   text-align: center;
 }
 
 .collapsed-box-hint {
-  font-size: 0.78rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--mz-text-2);
   text-align: center;
   line-height: 1.4;
   max-width: 22ch;
@@ -81,16 +87,16 @@
 /* -------------------------------------------------------------------- Panel */
 .collapsed-box-panel {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   /* Anchored to the right edge so a tile in the last column cannot push the
      panel off-screen; `max-width` keeps it inside the viewport either way. */
-  right: 0;
+  inset-inline-end: 0;
   width: max(320px, 100%);
   max-width: min(680px, calc(100vw - 32px));
   padding: 16px;
   background: var(--mz-surface);
   border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-lg);
+  border-radius: var(--mz-radius-xl);
   box-shadow: var(--mz-shadow-lg);
 }
 
@@ -109,11 +115,6 @@
   gap: 12px;
 }
 
-[dir="rtl"] .collapsed-box-panel {
-  right: auto;
-  left: 0;
-}
-
 /* --------------------------------------------------------------- Responsive */
 @media (max-width: 560px) {
   /* On a phone the floating panel has nowhere to float, so it becomes a plain
@@ -122,7 +123,7 @@
     position: static;
     width: 100%;
     max-width: 100%;
-    margin-top: 10px;
+    margin-top: 8px;
     box-shadow: none;
   }
 

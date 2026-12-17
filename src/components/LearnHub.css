@@ -1,272 +1,346 @@
 /* ============================================================================
-   LEARN HUB — aligned to the unified --mz-* design system (light + dark)
+   LEARN HUB
+   Matches the home tiles (.arabic-learning-platform .section-card): 16px cards,
+   a 40px icon tile tinted with the category colour, title 600, description 400.
+   The category colour lives only in that tile. Every rule is scoped under
+   .learn-hub-container because .category-title / .learn-card-* names are
+   reused elsewhere in the global sheet.
    ============================================================================ */
 
 .learn-hub-container {
   width: 100%;
   min-height: 100vh;
-  background: transparent;            /* inherits the platform's calm --mz-bg-grad */
+  background: transparent;
   padding: 48px 24px 64px;
   overflow-y: auto;
 }
 
-/* Header Section */
-.learn-hub-header {
-  text-align: center;
-  max-width: 720px;
-  margin: 0 auto 44px;
-  padding: 0 16px;
+.learn-hub-container .learn-hub-header,
+.learn-hub-container .learn-hub-content {
+  max-width: 1140px;
+  margin-inline: auto;
 }
 
-.learn-hub-title {
-  font-size: clamp(1.9rem, 3.2vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  margin: 0 0 10px;
-  background: var(--mz-accent-grad);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Header: the page name, aligned to the start like the home page */
+.learn-hub-container .learn-hub-header {
+  margin-bottom: 40px;
+  text-align: start;
 }
 
-.learn-hub-subtitle {
-  font-size: 1.05rem;
-  font-weight: 500;
-  color: var(--mz-text-2);
+.learn-hub-container .learn-hub-title {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--mz-text);
+  background: none;
+}
+
+.learn-hub-container .learn-hub-subtitle {
   margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
   line-height: 1.6;
+  color: var(--mz-text-2);
 }
 
-/* Content Area */
-/* Core lessons span the full width; the two smaller categories sit side by
-   side underneath so their two cards each don't leave half-empty rows. */
-.learn-hub-content {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 0 8px;
+/* Core lessons span the full width; the two smaller groups sit side by side
+   underneath so their two cards each don't leave half-empty rows. */
+.learn-hub-container .learn-hub-content {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 24px;
+  row-gap: 40px;
 }
 
-.learn-hub-content > .learn-category:first-child {
+.learn-hub-container .learn-category:first-child {
   grid-column: 1 / -1;
 }
 
-.learn-hub-content > .learn-category:not(:first-child) .learn-sections-grid {
+.learn-hub-container .learn-category-head {
+  margin-bottom: 16px;
+}
+
+.learn-hub-container .learn-category-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
+}
+
+/* One line explains every locked card in the group */
+.learn-hub-container .learn-category-lock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
+}
+
+.learn-hub-container .learn-category-lock svg {
+  flex-shrink: 0;
+  color: var(--mz-text-3);
+}
+
+/* Grid */
+.learn-hub-container .learn-sections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.learn-hub-container .learn-category:not(:first-child) .learn-sections-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.learn-card:focus-visible {
+/* Card */
+.learn-hub-container .learn-card {
+  --card-accent: var(--mz-accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: 16px;
+  box-shadow: var(--mz-shadow-sm);
+  cursor: pointer;
+  text-align: start;
+  transition: border-color var(--mz-fast) var(--mz-ease),
+    box-shadow var(--mz-fast) var(--mz-ease);
+}
+
+.learn-hub-container .learn-card:hover {
+  border-color: color-mix(in srgb, var(--card-accent) 55%, var(--mz-border));
+  box-shadow: var(--mz-shadow-md);
+}
+
+.learn-hub-container .learn-card:focus-visible {
   outline: 3px solid var(--mz-ring);
   outline-offset: 3px;
 }
 
-/* Category Section */
-.learn-category {
-  margin-bottom: 44px;
-}
-
-.learn-category .category-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--mz-text);
-  margin: 0 0 18px;
-  padding: 0 6px;
-  letter-spacing: -0.01em;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.learn-category .category-title::before {
-  content: "";
-  width: 4px;
-  height: 1.1em;
-  border-radius: 999px;
-  background: var(--mz-accent-grad);
-}
-
-/* Grid Layout */
-.learn-sections-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
-  gap: 18px;
-  padding: 0 6px;
-}
-
-/* Individual Learn Card */
-.learn-card {
-  position: relative;
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-xl);
-  padding: 30px 24px 26px;
-  cursor: pointer;
-  overflow: hidden;
-  box-shadow: var(--mz-shadow-sm);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-  min-height: 196px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.learn-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--mz-shadow-lg);
-  border-color: var(--mz-border-strong);
-}
-
-/* Per-card accent: the inline `section.color` gradient becomes a clean top bar */
-.learn-card-gradient {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 5px;
-  opacity: 1;
-  border-radius: 0;
-  transition: height 0.18s ease;
-}
-
-.learn-card:hover .learn-card-gradient {
-  height: 7px;
-}
-
-/* Card Content */
-.learn-card-content {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-}
-
-.learn-card-icon {
-  font-size: 3rem;
-  line-height: 1;
-  margin-bottom: 16px;
+.learn-hub-container .learn-card-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 70px;
-  height: 70px;
-  border-radius: 18px;
-  background: var(--mz-surface-2);
-  transition: transform 0.18s ease;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card-accent) 12%, var(--mz-surface));
+  color: color-mix(in srgb, var(--card-accent) 78%, var(--mz-text));
 }
 
-.learn-card:hover .learn-card-icon {
-  transform: translateY(-3px) scale(1.04);
-}
-
-.learn-card-title {
-  font-size: 1.2rem;
-  font-weight: 700;
+.learn-hub-container .learn-card-title {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
   color: var(--mz-text);
-  margin: 0 0 8px;
-  line-height: 1.25;
-  transition: color 0.18s ease;
 }
 
-.learn-card:hover .learn-card-title {
-  color: var(--mz-accent-text);
-}
-
-.learn-card-description {
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--mz-text-2);
+.learn-hub-container .learn-card-description {
   margin: 0;
-  line-height: 1.5;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--mz-text-2);
 }
 
-/* Responsive Design */
-@media (max-width: 1024px) {
-  .learn-sections-grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  }
+/* Locked: no fill, a dashed hairline (as on the home page), a padlock tile
+   and the word "Locked". The group line above says why. */
+.learn-hub-container .learn-card--locked {
+  cursor: not-allowed;
+  background: transparent;
+  border: 1px dashed var(--mz-border-strong);
+  box-shadow: none;
+}
+
+.learn-hub-container .learn-card--locked:hover {
+  border-color: var(--mz-border-strong);
+  box-shadow: none;
+}
+
+.learn-hub-container .learn-card--locked .learn-card-icon {
+  background: var(--mz-surface-3);
+  color: var(--mz-text-3);
+}
+
+.learn-hub-container .learn-card--locked .learn-card-title {
+  color: var(--mz-text-2);
+}
+
+.learn-hub-container .learn-card--locked .learn-card-description {
+  color: var(--mz-text-3);
 }
 
 @media (max-width: 768px) {
-  .learn-hub-content {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .learn-hub-container {
-    padding: 36px 16px 48px;
+    padding: 32px 16px 48px;
   }
-  .learn-hub-header {
+
+  .learn-hub-container .learn-hub-header {
     margin-bottom: 32px;
   }
-  .learn-sections-grid {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 14px;
+
+  .learn-hub-container .learn-hub-title {
+    font-size: 1.75rem;
   }
-  .learn-card {
-    padding: 26px 20px 22px;
-    min-height: 180px;
-  }
-  .learn-card-icon {
-    width: 60px;
-    height: 60px;
-    font-size: 2.6rem;
-  }
-  .learn-card-title {
-    font-size: 1.1rem;
+
+  .learn-hub-container .learn-hub-content {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
   }
 }
 
 @media (max-width: 480px) {
-  .learn-sections-grid {
-    grid-template-columns: 1fr 1fr;
+  .learn-hub-container .learn-sections-grid,
+  .learn-hub-container .learn-category:not(:first-child) .learn-sections-grid {
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
-  .learn-card {
-    padding: 22px 16px 18px;
-    min-height: 168px;
-  }
 }
 
-/* Accessibility — Focus States */
-.learn-card:focus-visible {
-  outline: 3px solid var(--mz-ring);
-  outline-offset: 3px;
+/* High contrast: the lock reads from the icon and the word, not from dimming */
+.high-contrast .learn-hub-container .learn-card {
+  border: 2px solid #ffffff;
 }
 
-/* Touch Feedback */
-@media (hover: none) {
-  .learn-card:active {
-    transform: scale(0.98);
-    transition: transform 0.15s ease;
-  }
+.high-contrast .learn-hub-container .learn-card--locked {
+  border: 2px dashed #8a8a8a;
 }
 
-/* Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-  .learn-card,
-  .learn-card-icon,
-  .learn-card-gradient {
-    transition: none;
-  }
-}
-
-/* High Contrast */
-.high-contrast .learn-card {
-  background: #1a1a1a;
-  border-color: #ffffff;
-}
-.high-contrast .learn-card-title,
-.high-contrast .learn-card-description {
-  color: #ffffff;
-}
-
-/* Print */
 @media print {
   .learn-hub-container {
-    background: white;
+    min-height: auto;
+    padding: 0;
   }
-  .learn-card {
+
+  .learn-hub-container .learn-card {
     box-shadow: none;
-    border: 2px solid #e5e7eb;
-    page-break-inside: avoid;
+    break-inside: avoid;
   }
+}
+
+/* Livelier tiles (matches the home tiles): the category colour fills the
+   icon tile, and a large soft letter from that lesson sits in the corner. */
+.learn-hub-container .learn-card {
+  overflow: hidden;
+  isolation: isolate;
+}
+.learn-hub-container .learn-card > *:not(.learn-card-glyph) {
+  position: relative;
+  z-index: 1;
+}
+.learn-hub-container .learn-card-glyph {
+  position: absolute;
+  z-index: 0;
+  inset-inline-end: 10px;
+  /* Low in the corner, so it peeks out below the words rather than sitting
+       behind them: shapes behind text make reading harder for dyslexic eyes. */
+  bottom: -40px;
+  font-size: 8rem;
+  line-height: 1;
+  color: color-mix(in srgb, var(--card-accent) 20%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+html.dark-mode .learn-hub-container .learn-card-glyph {
+  color: color-mix(in srgb, var(--card-accent) 22%, transparent);
+}
+:root.high-contrast .learn-hub-container .learn-card-glyph {
+  display: none;
+}
+.learn-hub-container .learn-card:not(.learn-card--locked) .learn-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--card-accent);
+  color: #ffffff;
+}
+.learn-hub-container .learn-card:not(.learn-card--locked):hover {
+  background: color-mix(in srgb, var(--card-accent) 5%, var(--mz-surface));
+}
+
+/* Core lessons: how far along, and which one is next. Progress is earned,
+   so the meter is star gold; "Next" is the one accent on the card. */
+.learn-hub-container .learn-card .learn-card-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  width: 100%;
+  margin-top: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.learn-hub-container .learn-card .learn-card-meter {
+  flex: 1 1 80px;
+  max-width: 140px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--mz-surface-3);
+  overflow: hidden;
+}
+
+.learn-hub-container .learn-card .learn-card-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mz-star);
+}
+
+.learn-hub-container .learn-card .learn-card-pct {
+  font-size: 0.8125rem;
+  color: var(--mz-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-hub-container .learn-card .learn-card-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--mz-radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.learn-hub-container .learn-card .learn-card-chip--next {
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+
+.learn-hub-container .learn-card .learn-card-chip--done {
+  background: var(--mz-star-soft);
+  color: var(--mz-star-text);
+}
+
+.learn-hub-container .learn-card .learn-card-chip--done svg {
+  color: var(--mz-star);
+}
+
+:root.high-contrast .learn-hub-container .learn-card .learn-card-chip {
+  border: 1px solid currentColor;
+}
+
+/* The lesson-art strip fills the card's width (the card aligns its children
+   to the start, which would otherwise shrink the strip to nothing). */
+.learn-hub-container .learn-card .lesson-art {
+  align-self: stretch;
+}
+.learn-hub-container .learn-card-glyph {
+  display: none;
+}
+
+/* Lesson colours, harmonised into the twilight family (theme.css section 12). */
+.learn-hub-container .learn-card:not(.learn-card--locked) .learn-card-icon {
+  background: color-mix(in oklch, var(--card-accent) 80%, var(--mz-harmonize));
 }

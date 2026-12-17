@@ -1,0 +1,131 @@
+/* ============================================================================
+   SKY CONSTELLATION — the lesson path on the home sky.
+   ============================================================================ */
+
+.sky-path {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+}
+
+.sky-path-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+[dir="rtl"] .sky-path-lines,
+.sky-path:dir(rtl) .sky-path-lines {
+  transform: scaleX(-1);
+}
+
+.sky-path-lines line {
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.sky-path-lines line.is-done {
+  stroke: rgba(255, 214, 107, 0.75);
+}
+.sky-path-lines line.is-ahead {
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-dasharray: 2 6;
+}
+
+/* A star and its label. The button is centred on its point. */
+.arabic-learning-platform .sky-path button.sky-star {
+  position: absolute;
+  /* Anchor the STAR (not the whole button) on its point, so the lines meet
+     the stars: 4px padding + half the 40px mark = 24px. */
+  transform: translate(-50%, -24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  text-align: center;
+}
+[dir="rtl"] .arabic-learning-platform .sky-path button.sky-star {
+  transform: translate(50%, -24px);
+}
+.arabic-learning-platform .sky-path button.sky-star:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+.arabic-learning-platform .sky-path button.sky-star:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.arabic-learning-platform .sky-path button.sky-star:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.sky-star-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+/* Finished: solid gold, the earned colour. */
+.sky-star.is-done .sky-star-mark {
+  color: #ffd66b;
+}
+/* The one they are on: gold inside a thin ring of paper. */
+.sky-star.is-current .sky-star-mark {
+  color: #ffd66b;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 246, 220, 0.85);
+}
+/* Open but not the next one (the learner skipped ahead): a white star. */
+.sky-star.is-open .sky-star-mark {
+  color: rgba(255, 255, 255, 0.85);
+}
+.sky-star-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.sky-star-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.sky-star-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+}
+.sky-star.is-locked .sky-star-name {
+  color: rgba(255, 255, 255, 0.55);
+}
+.sky-star-detail {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+.sky-star.is-done .sky-star-detail {
+  color: rgba(255, 214, 107, 0.9);
+}
+
+:root.high-contrast .sky-path-lines line {
+  stroke: #ffffff;
+}
+:root.high-contrast .sky-star.is-done .sky-star-mark,
+:root.high-contrast .sky-star.is-current .sky-star-mark {
+  color: #ffff00;
+}

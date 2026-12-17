@@ -1,153 +1,172 @@
 /* ============================================================================
-   ABOUT STELLAR — the why-this-was-made panel, opened from the login screen.
-
-   This one does NOT use the --mz-* tokens. The login screen is a deliberately
-   immersive deep-indigo hero (see EntryLoginPage.css, and the design note that
-   the dark entry/chat/voice treatment is intentional), and the panel opens on
-   top of it. Pulling the light app's surface tokens in here would drop a white
-   card into the middle of that hero. The colours below are the hero's own
-   palette, so everything is scoped under .about-stellar and cannot leak.
+   ABOUT STELLAR — the why-this-was-made panel, opened from the entry page.
+   A paper panel on the theme tokens, so it follows light, dark and high
+   contrast like the rest of the app. Everything is scoped under
+   .about-stellar-overlay / .about-stellar.
    ============================================================================ */
 
 .about-stellar-overlay {
   position: fixed;
   inset: 0;
-  z-index: 20000;                 /* above .auth-container, which is at 10000 */
+  z-index: 20000;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: rgba(8, 7, 20, 0.72);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: var(--mz-scrim);
   overflow-y: auto;
-  font-family: 'OpenDyslexic', 'Cairo', 'Noto Kufi Arabic', sans-serif;
 }
 
 .about-stellar {
   position: relative;
+  box-sizing: border-box;
   width: 100%;
   max-width: 680px;
-  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
   overflow-y: auto;
-  padding: 40px 44px 36px;
-  border-radius: 24px;
-  border: 1px solid rgba(167, 139, 250, 0.28);
-  background:
-    radial-gradient(900px 420px at 50% -10%, #312a7a 0%, #1d1850 55%, #15122f 100%),
-    #15122f;
-  box-shadow: 0 30px 80px rgba(8, 7, 20, 0.6);
-  color: #e9e6ff;
+  padding: 32px;
+  border-radius: var(--mz-radius-xl);
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-lg);
+  color: var(--mz-text);
 }
 
-.about-stellar-close {
+/* An upright video sits beside the "why" text, so the panel is wider */
+.about-stellar.about-stellar--portrait { max-width: 860px; }
+
+.about-stellar-overlay button.about-stellar-close {
   position: absolute;
-  top: 18px;
-  inset-inline-end: 18px;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgba(233, 230, 255, 0.24);
-  border-radius: 12px;
-  background: rgba(233, 230, 255, 0.08);
-  color: #e9e6ff;
-  cursor: pointer;
-  transition: background 0.2s ease;
+  top: 24px;
+  inset-inline-end: 24px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-surface-2);
+  color: var(--mz-text-2);
+  transition: background-color var(--mz-fast) var(--mz-ease),
+              color var(--mz-fast) var(--mz-ease);
 }
 
-.about-stellar-close:hover { background: rgba(233, 230, 255, 0.18); }
-.about-stellar-close:focus-visible {
-  outline: 3px solid #a78bfa;
-  outline-offset: 2px;
+.about-stellar-overlay button.about-stellar-close:hover {
+  background: var(--mz-surface-3);
+  color: var(--mz-text);
 }
 
 .about-stellar-title {
-  margin: 0 0 10px;
-  padding-inline-end: 52px;       /* clear of the close button */
-  font-size: 1.9rem;
-  font-weight: 800;
-  line-height: 1.2;
-  color: #ffffff;
+  margin: 0 0 8px;
+  padding-inline-end: 56px;       /* clear of the close button */
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
+  text-align: start;
 }
 
 .about-stellar-tagline {
-  margin: 0 0 26px;
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.5;
-  color: #c4b5fd;
+  margin: 0 0 24px;
+  padding-inline-end: 56px;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+  text-align: start;
 }
 
 /* ------------------------------------------------------------------- Video */
+.about-stellar-layout {
+  margin-bottom: 32px;
+}
+
 .about-stellar-video {
-  margin-bottom: 30px;
-  border-radius: 16px;
+  margin-bottom: 32px;
+  border-radius: var(--mz-radius-lg);
   overflow: hidden;
-  border: 1px solid rgba(167, 139, 250, 0.22);
-  background: rgba(8, 7, 20, 0.5);
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface-3);
 }
 
 .about-stellar-player {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  background: #0d0b1f;
+  height: 100%;
+  aspect-ratio: var(--about-video-ratio, 16 / 9);
+  object-fit: contain;
+  background: #000;               /* behind the video frames */
 }
 
-/* The placeholder shown until the video file is added. It says what it is
-   waiting for, rather than rendering as a dead black rectangle. */
+/* Upright video: a phone-shaped frame beside the text on wide screens */
+.about-stellar--portrait .about-stellar-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.about-stellar--portrait .about-stellar-video {
+  margin-bottom: 0;
+  background: #000;
+}
+
+.about-stellar--portrait .about-stellar-player {
+  max-height: min(462px, calc(100dvh - 220px));
+}
+
+.about-stellar--portrait .about-stellar-why { margin-bottom: 0; }
+
+/* The placeholder shown if the video cannot be played */
 .about-stellar-video-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   aspect-ratio: 16 / 9;
   padding: 24px;
   text-align: center;
 }
 
-.about-stellar-video-icon {
-  font-size: 2.75rem;
-  line-height: 1;
-  opacity: 0.9;
-}
+.about-stellar-video-icon { color: var(--mz-text-3); }
 
 .about-stellar-video-text {
   margin: 0;
   font-size: 1rem;
-  font-weight: 700;
-  color: #e9e6ff;
+  font-weight: 500;
+  color: var(--mz-text);
 }
 
 .about-stellar-video-hint {
   margin: 0;
-  font-size: 0.82rem;
-  color: rgba(233, 230, 255, 0.6);
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
 }
 
 /* ---------------------------------------------------------------- Sections */
-.about-stellar-section { margin-bottom: 26px; }
+.about-stellar-section { margin-bottom: 32px; }
 .about-stellar-section:last-child { margin-bottom: 0; }
 
 .about-stellar-heading {
   margin: 0 0 12px;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #a78bfa;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--mz-text);
+  text-align: start;
 }
 
 .about-stellar-body {
   margin: 0 0 12px;
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.7;
-  color: rgba(233, 230, 255, 0.86);
+  color: var(--mz-text-2);
+  text-align: start;
 }
 
 .about-stellar-body:last-child { margin-bottom: 0; }
+
+.about-stellar-overlay[dir="rtl"] .about-stellar-body { line-height: 1.8; }
 
 /* ------------------------------------------------------------------- Roles */
 .about-stellar-roles {
@@ -155,85 +174,129 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: 8px;
+}
+
+.about-stellar--portrait .about-stellar-roles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .about-stellar-role {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  background: rgba(233, 230, 255, 0.05);
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--mz-radius-lg);
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface-2);
+  text-align: start;
+}
+
+.about-stellar--portrait .about-stellar-role {
+  flex-direction: column;
+  gap: 10px;
 }
 
 .about-stellar-role-icon {
   flex: none;
-  font-size: 1.6rem;
-  line-height: 1.2;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  color: var(--mz-text-2);
 }
 
 .about-stellar-role strong {
   display: block;
   margin-bottom: 2px;
   font-size: 1rem;
-  color: #ffffff;
+  font-weight: 600;
+  color: var(--mz-text);
 }
 
 .about-stellar-role-what {
   display: block;
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: rgba(233, 230, 255, 0.78);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+}
+
+/* ----------------------------------------------------------------- Actions */
+.about-stellar-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--mz-border);
+}
+
+.about-stellar-overlay button.about-stellar-btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--mz-radius-md);
+  font-size: 1rem;
+  transition: background-color var(--mz-fast) var(--mz-ease),
+              border-color var(--mz-fast) var(--mz-ease);
+}
+
+.about-stellar-overlay button.about-stellar-btn--ghost {
+  border: 1px solid var(--mz-border-strong);
+  background: var(--mz-surface);
+  color: var(--mz-text);
+}
+.about-stellar-overlay button.about-stellar-btn--ghost:hover { background: var(--mz-surface-2); }
+
+.about-stellar-overlay button.about-stellar-btn--primary {
+  border: 1px solid var(--mz-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+.about-stellar-overlay button.about-stellar-btn--primary:hover {
+  background: var(--mz-accent-hover);
+  border-color: var(--mz-accent-hover);
 }
 
 /* -------------------------------------------------------------- Responsive */
-@media (max-width: 560px) {
-  .about-stellar-overlay { padding: 0; }
+@media (max-width: 760px) {
+  .about-stellar--portrait .about-stellar-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  /* Centre the upright frame and keep it short enough to see the text below */
+  .about-stellar--portrait .about-stellar-video {
+    justify-self: center;
+    width: min(100%, 240px);
+  }
+  .about-stellar--portrait .about-stellar-player { max-height: 56dvh; }
+  .about-stellar--portrait .about-stellar-roles { grid-template-columns: minmax(0, 1fr); }
+  .about-stellar--portrait .about-stellar-role { flex-direction: row; gap: 12px; }
+}
 
-  .about-stellar {
+@media (max-width: 560px) {
+  .about-stellar-overlay { padding: 0; align-items: stretch; }
+
+  .about-stellar,
+  .about-stellar.about-stellar--portrait {
     max-width: 100%;
-    max-height: 100vh;
+    max-height: 100dvh;
     border-radius: 0;
     border: none;
-    padding: 32px 20px 28px;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
   }
 
-  .about-stellar-title { font-size: 1.55rem; }
-  .about-stellar-tagline { font-size: 1.02rem; }
+  .about-stellar-overlay button.about-stellar-close { top: 16px; inset-inline-end: 16px; }
+  .about-stellar-title { font-size: 1.5rem; padding-inline-end: 52px; }
+  .about-stellar-tagline { font-size: 1rem; padding-inline-end: 0; }
+  .about-stellar-actions { flex-direction: column-reverse; }
+  .about-stellar-overlay button.about-stellar-btn { width: 100%; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .about-stellar-overlay {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
-/* High contrast: the hero palette is the one place in the app that is
-   deliberately dark, but it is still a mid-tone purple, which is exactly what
-   the mode exists to remove. */
-:root.high-contrast .about-stellar-overlay {
-  background: rgba(0, 0, 0, 0.95) !important;
-}
-
+/* High contrast: tokens already flip; keep the panel edge visible */
 :root.high-contrast .about-stellar {
-  background: #000000 !important;
-  border: 3px solid #ffffff !important;
-  color: #ffffff !important;
-}
-
-:root.high-contrast .about-stellar-tagline,
-:root.high-contrast .about-stellar-heading,
-:root.high-contrast .about-stellar-body,
-:root.high-contrast .about-stellar-role-what,
-:root.high-contrast .about-stellar-video-hint {
-  color: #ffffff !important;
-}
-
-:root.high-contrast .about-stellar-role,
-:root.high-contrast .about-stellar-video {
-  background: #1a1a1a !important;
   border: 2px solid #ffffff !important;
 }

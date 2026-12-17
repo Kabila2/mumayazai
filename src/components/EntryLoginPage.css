@@ -1,361 +1,953 @@
-/* src/components/EntryLoginPage.css */
+/* ============================================================================
+   Entry page — the logged-out front door.
+   Paper page, a quiet nav, then the Stellar night sky: what Stellar does on
+   one side, a real lesson card (the letter, the picture-word, earned progress)
+   on the other. Below the sky, three calm sections (the four lessons, the
+   comfort settings, who it is for), a closing call to action and a footer.
+   Every rule is scoped under .entry-page because component CSS is one global
+   sheet. Chrome colours are tokens, so dark mode and high contrast follow; the
+   sky keeps its own fixed palette, like the home "Today" panel.
+   ============================================================================ */
 
-/* —————————————————————————————  
-   Full-screen container  
-   ————————————————————————————— */
-.entry-container {
-  position: relative;
-  width: 100vw;
+.entry-page {
+  /* body is position: fixed in index.css, so the page scrolls itself */
   height: 100vh;
-  height: 100dvh; /* mobile dynamic height */
-  overflow: hidden;
-  /* Deep indigo hero — same accent family as the light app, lets the violet Orb glow */
-  background:
-    radial-gradient(1200px 820px at 50% 28%, #2e2576 0%, #1b1648 46%, #100e28 100%),
-    #0e0c24;
-  font-family: 'OpenDyslexic', 'Cairo', 'Noto Kufi Arabic', sans-serif;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--mz-bg);
+  color: var(--mz-text);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  box-sizing: border-box;
 }
 
-/* —————————————————————————————
-   AUTH BUTTONS (Sign Up / Sign In)
-   ————————————————————————————— */
-.auth-container {
-  /* fixed so it ignores any parent clipping / transforms */
-  position: fixed;
-  top: 1rem;
-  display: flex;
-  gap: 0.5rem;
-  /* sit on the very top of the stacking order */
-  z-index: 10000;
-  /* safe area */
-  padding-top: env(safe-area-inset-top);
+/* One column width for everything, so the nav, the sky and the sections share
+   the same left and right edges at every width. */
+.entry-page .entry-nav,
+.entry-page .entry-hero,
+.entry-page .entry-section,
+.entry-page .entry-cta,
+.entry-page .entry-footer {
+  width: calc(100% - 64px);
+  max-width: 1280px;
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
-.left-auth {
-  left: 1rem;
-  padding-left: env(safe-area-inset-left);
-}
-
-.right-auth {
-  right: 1rem;
-  padding-right: env(safe-area-inset-right);
-}
-
-.auth-btn {
+/* ------------------------------------------------------------------ Nav */
+.entry-page .entry-nav {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.75rem 1.25rem;
-  font-size: 1rem;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.entry-page .entry-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Same mark as the platform nav: a flat star in an ink tile */
+.entry-page .entry-brand-mark {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: var(--mz-radius-sm);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+
+.entry-page .entry-brand-name {
+  font-size: 1.125rem;
   font-weight: 600;
-  color: #fff;
-  /* Frosted glass on the dark hero; lifts to the brand accent on hover */
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 0.75rem;
-  cursor: pointer;
-  backdrop-filter: blur(10px) saturate(120%);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  box-shadow: 0 4px 18px rgba(8, 6, 24, 0.35);
-  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.auth-btn:hover svg   { transform: translateX(3px) rotate(8deg); }
-
-/* Arabic + English buttons share one unified look */
-.arabic-btn,
-.english-btn {
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-}
-
-.arabic-btn:hover,
-.english-btn:hover {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  border-color: rgba(255, 255, 255, 0.35);
-  transform: translateY(-3px) scale(1.04);
-  box-shadow: 0 10px 26px rgba(99, 102, 241, 0.45);
-}
-
-/* slide-in animation */
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0);   }
-}
-.auth-container .auth-btn {
-  opacity: 0;
-  transform: translateY(20px);
-  animation: fadeInUp 0.6s ease-out forwards;
-}
-.auth-container .auth-btn:nth-child(1) { animation-delay: 0.2s; }
-.auth-container .auth-btn:nth-child(2) { animation-delay: 0.4s; }
-
-/* —————————————————————————————  
-   Center title (ShinyTextSwitcher)  
-   ————————————————————————————— */
-.shiny-text-container {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 3.5rem;
-  font-weight: bold;
-  color: #fff;
-  text-align: center;
-  z-index: 10;
-  pointer-events: none;
-  animation: shimmer 2s infinite linear;
-  max-width: 90vw; /* keep centered on narrow screens */
-  word-wrap: break-word;
-}
-@keyframes shimmer {
-  0%   { text-shadow: 0 0 10px rgba(255,255,255,0.4); }
-  50%  { text-shadow: 0 0 20px rgba(255,255,255,0.9); }
-  100% { text-shadow: 0 0 10px rgba(255,255,255,0.4); }
-}
-
-/* —————————————————————————————  
-   MODAL (dark theme)  
-   ————————————————————————————— */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 20000;               /* above buttons */
-  animation: fadeInUp 0.3s ease-out;
-}
-
-.modal {
-  background: var(--mz-surface);
-  padding: 2rem;
-  width: 90%;
-  max-width: 420px;
-  border-radius: var(--mz-radius-xl);
-  position: relative;
-  border: 1px solid var(--mz-border);
-  box-shadow: var(--mz-shadow-lg);
-  color: var(--mz-text);
-}
-
-.modal-close {               /* X icon */
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  background: var(--mz-surface-2);
-  border: 1px solid var(--mz-border);
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--mz-radius-sm);
-  font-size: 1.4rem;
   line-height: 1;
-  cursor: pointer;
-  color: var(--mz-text-2);
-  transition: all 0.2s ease;
-}
-.modal-close:hover {
-  background: var(--mz-danger);
-  border-color: var(--mz-danger);
-  color: #fff;
+  color: var(--mz-text);
+  white-space: nowrap;
 }
 
-.modal-input {
-  width: 100%;
-  margin-bottom: 1rem;
-  padding: 0.7rem 0.85rem;
+.entry-page .entry-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.entry-page .entry-nav button.entry-lang,
+.entry-page .entry-nav button.entry-signin,
+.entry-page .entry-nav button.entry-signup {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mz-text-2);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  transition: background-color var(--mz-fast) var(--mz-ease),
+              color var(--mz-fast) var(--mz-ease),
+              border-color var(--mz-fast) var(--mz-ease);
+}
+
+.entry-page .entry-nav button.entry-lang svg { color: var(--mz-text-3); flex: none; }
+
+.entry-page .entry-nav button.entry-lang:hover,
+.entry-page .entry-nav button.entry-signin:hover {
   background: var(--mz-surface-2);
   color: var(--mz-text);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-sm);
-}
-.modal-input::placeholder { color: var(--mz-text-3); }
-.modal-input:focus {
-  outline: none;
-  border-color: var(--mz-accent);
-  box-shadow: 0 0 0 3px var(--mz-ring);
 }
 
-.modal-submit {
-  width: 100%;
-  padding: 0.85rem;
-  background: var(--mz-accent-grad);
-  color: #fff;
-  border: none;
-  border-radius: var(--mz-radius-sm);
-  cursor: pointer;
-  font-weight: 700;
-  box-shadow: var(--mz-shadow-accent);
+.entry-page .entry-nav button.entry-signup {
+  padding: 0 16px;
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
 }
-.modal-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
 
-/* —————————————————————————————  
-   FORCE ORB / CANVAS TO THE BACK  
-   ————————————————————————————— */
-/* 1) Any canvas generated inside entry-container */
-.entry-container canvas { z-index: 0 !important; pointer-events: none; }
+.entry-page .entry-nav button.entry-signup:hover { background: var(--mz-accent-hover); }
 
-/* 2) Common wrapper class names used by Orb components */
-.orb-wrapper,
-.orb-bg,
-#orb-canvas,
-canvas[data-orb]           { z-index: 0 !important; pointer-events: none; }
+/* ------------------------------------------------- Shared buttons */
+.entry-page .entry-actions,
+.entry-page .entry-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 
-/* Feel free to add more selectors if your Orb uses a unique class / id */
+.entry-page button.entry-btn {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 1rem;
+  border-radius: var(--mz-radius-md);
+  transition: background-color var(--mz-fast) var(--mz-ease),
+              border-color var(--mz-fast) var(--mz-ease),
+              transform var(--mz-fast) var(--mz-ease);
+}
 
-/* —————————————————————————————  
-   Misc utility  
-   ————————————————————————————— */
-.error-text                { font-size: 0.75rem; color: #f66; margin: 4px 0 8px; }
-.success-message.success   { color: #5ff36c; font-weight: bold; margin-top: 20px; }
-.success-message.error     { color: #ff6464; }
+.entry-page button.entry-btn:active { transform: scale(0.98); }
 
-/* Enhanced Button Shine Effects for Entry Login Page */
-.auth-btn,
-.arabic-btn,
-.english-btn,
-.modal-submit {
+.entry-page button.entry-btn.entry-btn-primary {
+  border: 1px solid var(--mz-accent);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+.entry-page button.entry-btn.entry-btn-primary:hover {
+  background: var(--mz-accent-hover);
+  border-color: var(--mz-accent-hover);
+}
+
+.entry-page button.entry-btn.entry-btn-secondary {
+  border: 1px solid var(--mz-border-strong);
+  background: var(--mz-surface);
+  color: var(--mz-text);
+}
+.entry-page button.entry-btn.entry-btn-secondary:hover {
+  background: var(--mz-surface-2);
+}
+
+/* ----------------------------------------------------------------- Hero */
+/* The Stellar sky: one rich, still scene. The lesson card floats on it like a
+   sheet of paper. Nothing moves. Same palette as the home "Today" panel. */
+.entry-page .entry-hero {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 64px;
+  /* Most of the first screen, never so tall that the page feels empty */
+  min-height: min(640px, calc(100dvh - 160px));
+  margin-top: 4px;
+  padding: 64px;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 90% at 85% 0%, #3a3593 0%, transparent 60%),
+    linear-gradient(180deg, #27237a 0%, #17154a 100%);
+  color: #ffffff;
+  animation: entry-rise var(--mz-slow) var(--mz-ease) both;
 }
 
-.auth-btn::before,
-.arabic-btn::before,
-.english-btn::before,
-.modal-submit::before {
+@keyframes entry-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+html.dark-mode .entry-page .entry-hero {
+  background:
+    radial-gradient(120% 90% at 85% 0%, #2c2878 0%, transparent 60%),
+    linear-gradient(180deg, #1d1a5c 0%, #0f0e30 100%);
+}
+
+.entry-page .entry-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 18%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1px 1px at 22% 72%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1.5px 1.5px at 38% 10%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 47% 90%, rgba(255, 255, 255, 0.4), transparent 60%),
+    radial-gradient(1px 1px at 58% 30%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1.5px 1.5px at 92% 82%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 96% 12%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 30% 44%, rgba(255, 255, 255, 0.35), transparent 60%);
+}
+
+/* One gold star in the open sky above the card — the logo's mark. */
+.entry-page .entry-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: 6%;
+  top: 22px;                   /* inside the top padding, clear of the card */
+  width: 28px;
+  height: 28px;
+  background: #ffd66b;
+  clip-path: path("M14 0C14.6 5.4 17 11.4 28 14C17 16.6 14.6 22.6 14 28C13.4 22.6 11 16.6 0 14C11 11.4 13.4 5.4 14 0Z");
+  pointer-events: none;
+}
+
+.entry-page .entry-hero-text {
+  max-width: 34rem;
+}
+
+.entry-page .entry-headline {
+  margin: 0 0 20px;
+  font-size: 3rem;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0;
+  color: #ffffff;
+  text-align: start;
+  text-wrap: balance;
+}
+
+.entry-page[dir="rtl"] .entry-headline {
+  font-size: 2.75rem;
+  line-height: 1.35;
+}
+
+.entry-page .entry-sub {
+  margin: 0 0 32px;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.84);
+  text-align: start;
+  text-wrap: pretty;
+}
+
+.entry-page[dir="rtl"] .entry-sub { line-height: 1.8; }
+
+/* On the sky, the primary action is a bright sheet of paper and the second
+   one is an outline. Both keep their colours in dark mode: the sky is fixed. */
+.entry-page .entry-hero button.entry-btn.entry-btn-primary {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #161a2b;
+}
+.entry-page .entry-hero button.entry-btn.entry-btn-primary:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+.entry-page .entry-hero button.entry-btn.entry-btn-secondary {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: transparent;
+  color: #ffffff;
+}
+.entry-page .entry-hero button.entry-btn.entry-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* The app-wide focus ring is ink indigo, which disappears on the sky. */
+.entry-page .entry-hero button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+/* -------------------------------------------- Lesson preview (the moment) */
+.entry-page .entry-preview {
+  display: flex;
+  justify-content: center;
+}
+
+/* A page from an exercise book: faint ruled lines and a margin line. The
+   lines are a repeating hairline in the border token, not a colour wash. */
+.entry-page .entry-preview-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: 24px 24px 24px 48px;
+  box-sizing: border-box;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  background-color: var(--mz-surface);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--mz-border) 31px,
+    var(--mz-border) 32px
+  );
+  background-position: 0 20px;
+  box-shadow: 0 24px 48px rgba(8, 6, 40, 0.45);
+  color: var(--mz-text);
+}
+
+.entry-page[dir="rtl"] .entry-preview-card { padding: 24px 48px 24px 24px; }
+
+.entry-page .entry-preview-card::before {
   content: '';
   position: absolute;
   top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-  transition: left 0.5s ease;
-  pointer-events: none;
-  z-index: 1;
+  bottom: 0;
+  inset-inline-start: 32px;
+  width: 1px;
+  background: var(--mz-danger);
+  opacity: 0.35;
 }
 
-.auth-btn:hover::before,
-.arabic-btn:hover::before,
-.english-btn:hover::before,
-.modal-submit:hover::before {
-  left: 100%;
+.entry-page .entry-preview-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: var(--mz-text-3);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Ensure button content stays above shine effect */
-.auth-btn > *,
-.arabic-btn > *,
-.english-btn > *,
-.modal-submit > * {
-  position: relative;
-  z-index: 2;
+.entry-page .entry-preview-letter {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 12px 0 16px;
 }
 
-/* —————————————————————————————
-   About Stellar launcher (bottom right)
-   -----------------------------------------------------------------------------
-   Fixed, like .auth-container above, and for the same reason: the hero is an
-   overflow:hidden box with a WebGL Orb inside, so anything positioned relative
-   to it gets clipped. Lower z-index than the auth buttons, because those are
-   the primary action and must stay on top if the two ever overlap on a very
-   small screen.
-   ————————————————————————————— */
-.about-launcher {
-  position: fixed;
-  bottom: 1rem;
-  right: 1rem;
-  z-index: 9000;
+.entry-page .entry-preview-glyph {
+  font-size: 8rem;
+  /* Amiri's hamza sits high above the alif; this line height keeps it clear
+     of the meta row without leaving a gap under the letter. */
+  line-height: 1.6;
+  color: var(--mz-text);
+  min-width: 96px;
+  text-align: center;
+}
+
+.entry-page .entry-preview-name {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-right: env(safe-area-inset-right);
+  gap: 4px;
+  min-width: 0;
 }
 
-[dir="rtl"] .about-launcher {
-  right: auto;
-  left: 1rem;
-  align-items: flex-start;
-  padding-left: env(safe-area-inset-left);
-  padding-right: 0;
+.entry-page .entry-preview-name-main {
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--mz-text);
 }
 
-.about-launcher-btn {
+.entry-page .entry-preview-name-main .mz-arabic-display { font-size: 1.75rem; line-height: 1.3; }
+
+.entry-page .entry-preview-name-sub {
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+
+/* The picture-word: learning content, so the emoji stays */
+.entry-page .entry-preview-word {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+  background: var(--mz-surface-2);
+}
+
+.entry-page .entry-preview-picture {
+  width: 48px;
+  height: 48px;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1.05rem;
-  min-height: 44px;
-  border: 1px solid rgba(233, 230, 255, 0.28);
-  border-radius: 999px;
-  background: rgba(233, 230, 255, 0.08);
-  color: #e9e6ff;
-  font-family: 'OpenDyslexic', 'Cairo', 'Noto Kufi Arabic', sans-serif;
-  font-size: 0.92rem;
+  justify-content: center;
+  border-radius: var(--mz-radius-sm);
+  background: var(--mz-surface);
+  font-size: 1.75rem;
+  line-height: 1;
+  flex: none;
+}
+
+.entry-page .entry-preview-word-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.entry-page .entry-preview-word-text .mz-arabic-display {
+  font-size: 1.75rem;
+  line-height: 1.3;
+  color: var(--mz-text);
+}
+
+.entry-page .entry-preview-word-meaning {
+  font-size: 0.8125rem;
+  color: var(--mz-text-2);
+}
+
+.entry-page .entry-preview-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-surface);
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+  flex: none;
+}
+
+.entry-page .entry-preview-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.entry-page .entry-preview-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--mz-radius-sm);
+  background: var(--mz-star-soft);
+  color: var(--mz-star-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.entry-page .entry-preview-points svg { color: var(--mz-star); }
+
+.entry-page .entry-preview-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mz-surface-3);
+  overflow: hidden;
+  display: flex;               /* fill starts at inline-start, so RTL fills from the right */
+}
+
+.entry-page .entry-preview-fill {
+  width: 60%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--mz-accent);
+}
+
+.entry-page .entry-preview-today {
+  color: var(--mz-text-2);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------- Sections */
+.entry-page .entry-main {
+  display: block;
+}
+
+.entry-page .entry-section {
+  padding: 72px 0 0;
+}
+
+.entry-page .entry-section-head {
+  max-width: 40rem;
+  margin-bottom: 28px;
+}
+
+.entry-page .entry-section-title {
+  margin: 0 0 8px;
+  font-size: 2rem;
   font-weight: 600;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
-  /* Matches the staggered entrance the auth buttons use, one beat later. */
-  opacity: 0;
-  transform: translateY(20px);
-  animation: fadeInUp 0.6s ease-out 0.6s forwards;
+  line-height: 1.2;
+  color: var(--mz-text);
+  text-align: start;
+  text-wrap: balance;
 }
 
-.about-launcher-btn:hover {
-  background: rgba(233, 230, 255, 0.18);
-  border-color: rgba(167, 139, 250, 0.6);
-  transform: translateY(-2px);
+.entry-page .entry-section-sub {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+  text-align: start;
+  text-wrap: pretty;
 }
 
-.about-launcher-btn:focus-visible {
-  outline: 3px solid #a78bfa;
-  outline-offset: 3px;
+.entry-page[dir="rtl"] .entry-section-sub { line-height: 1.8; }
+
+/* The four lessons: the home page's category tiles — a solid colour icon tile
+   and a large soft letter from that lesson in the corner. */
+.entry-page .entry-lessons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.entry-page .entry-lesson {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 200px;
+  padding: 22px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-sm);
+  box-sizing: border-box;
+}
+
+.entry-page .entry-lesson-glyph {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: 14px;
+  bottom: -28px;
+  font-size: 8.5rem;
+  line-height: 1;
+  color: color-mix(in srgb, var(--card-accent) 22%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.entry-page .entry-lesson-icon {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--card-accent);
+  color: #ffffff;
+}
+
+.entry-page .entry-lesson-step {
+  margin-bottom: 2px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mz-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.entry-page .entry-lesson-title {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
+}
+
+.entry-page .entry-lesson-text {
+  margin: 0;
+  /* keep the words clear of the big corner letter */
+  padding-inline-end: 64px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--mz-text-2);
+}
+
+.entry-page .entry-lessons-more {
+  margin: 20px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+  text-align: start;
+}
+
+/* Comfort settings: a quiet two-by-three list, ink icons on paper. */
+.entry-page .entry-comfort {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.entry-page .entry-comfort-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+  background: var(--mz-surface);
+}
+
+.entry-page .entry-comfort-icon,
+.entry-page .entry-role-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
+}
+
+.entry-page .entry-comfort-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.entry-page .entry-comfort-text strong {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+
+.entry-page .entry-comfort-text span {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
+}
+
+/* Who it is for */
+.entry-page .entry-roles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.entry-page .entry-role {
+  padding: 22px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+  background: var(--mz-surface);
+}
+
+.entry-page .entry-role-icon { margin-bottom: 14px; }
+
+.entry-page .entry-role-title {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+
+.entry-page .entry-role-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+}
+
+/* Closing call to action: a sheet of paper, the logo's star, one decision. */
+.entry-page .entry-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 72px;
+  padding: 48px 32px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-sm);
+  text-align: center;
+}
+
+.entry-page .entry-cta-mark {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+
+.entry-page .entry-cta-title {
+  margin: 0 0 8px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--mz-text);
+  text-wrap: balance;
+}
+
+.entry-page .entry-cta-sub {
+  margin: 0 0 24px;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+}
+
+.entry-page .entry-cta-actions { justify-content: center; }
+
+/* ------------------------------------------------------------- Footer */
+.entry-page .entry-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 48px;
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--mz-border);
+}
+
+.entry-page .entry-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.entry-page .entry-footer-brand .entry-brand-mark { width: 28px; height: 28px; }
+
+.entry-page .entry-footer-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+
+.entry-page .entry-footer-line {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--mz-text-2);
+}
+
+.entry-page .entry-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.entry-page .entry-footer button.entry-footer-link {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mz-text-2);
+  font-size: 0.9375rem;
+  transition: background-color var(--mz-fast) var(--mz-ease),
+              color var(--mz-fast) var(--mz-ease);
+}
+
+.entry-page .entry-footer button.entry-footer-link:hover {
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+}
+
+.entry-page .entry-footer button.entry-footer-link svg { color: var(--mz-text-3); flex: none; }
+
+/* ------------------------------------------------------------ Responsive */
+@media (max-width: 1100px) {
+  .entry-page .entry-lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entry-page .entry-comfort { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entry-page .entry-lesson { min-height: 180px; }
+}
+
+@media (max-width: 1024px) {
+  .entry-page .entry-hero { gap: 40px; padding: 56px 48px; }
+}
+
+/* Tablet: text above the card, on one shared start edge */
+@media (max-width: 900px) {
+  .entry-page .entry-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 40px;
+    padding: 48px 40px 56px;
+  }
+  .entry-page .entry-hero-text { max-width: 36rem; }
+  /* the card lines up with the text above it */
+  .entry-page .entry-preview { justify-content: flex-start; }
+  .entry-page .entry-headline { font-size: 2.5rem; }
+  .entry-page[dir="rtl"] .entry-headline { font-size: 2.25rem; }
+  .entry-page .entry-roles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .entry-page .entry-role {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: start;
+    padding: 18px;
+  }
+  .entry-page .entry-role-icon { grid-row: span 2; margin-bottom: 0; }
+  .entry-page .entry-role-title { margin-bottom: 4px; font-size: 1rem; }
+  .entry-page .entry-section { padding-top: 56px; }
+  .entry-page .entry-section-title { font-size: 1.75rem; }
+  .entry-page .entry-cta { margin-top: 56px; }
+}
+
+@media (max-width: 720px) {
+  .entry-page .entry-nav,
+  .entry-page .entry-hero,
+  .entry-page .entry-section,
+  .entry-page .entry-cta,
+  .entry-page .entry-footer {
+    width: calc(100% - 32px);
+  }
+  .entry-page .entry-nav { padding: 12px 0; gap: 8px; }
+  .entry-page .entry-hero {
+    padding: 32px 20px 24px;
+    border-radius: 20px;
+    gap: 32px;
+  }
+  .entry-page .entry-hero::after { display: none; }
+  .entry-page .entry-comfort { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {
-  .about-launcher {
-    /* Side by side at the bottom on a phone, where two stacked pills would
-       crowd the vertical space the Orb and title need. */
-    flex-direction: row;
-    left: 1rem;
-    right: 1rem;
-    justify-content: center;
-  }
+  .entry-page .entry-nav-actions { gap: 4px; }
+  .entry-page .entry-nav button.entry-lang,
+  .entry-page .entry-nav button.entry-signin { padding: 0 8px; }
+  .entry-page .entry-nav button.entry-signup { padding: 0 12px; }
+  .entry-page .entry-nav button.entry-lang svg { display: none; }
 
-  .about-launcher-btn {
-    padding: 0.55rem 0.85rem;
-    font-size: 0.82rem;
+  .entry-page .entry-headline { font-size: 2.125rem; margin-bottom: 16px; }
+  .entry-page[dir="rtl"] .entry-headline { font-size: 1.875rem; }
+  .entry-page .entry-sub { font-size: 1rem; margin-bottom: 24px; }
+  .entry-page .entry-actions button.entry-btn,
+  .entry-page .entry-cta-actions button.entry-btn { flex: 1 1 auto; }
+
+  .entry-page .entry-preview-card { padding: 16px 16px 16px 40px; }
+  .entry-page[dir="rtl"] .entry-preview-card { padding: 16px 40px 16px 16px; }
+  .entry-page .entry-preview-card::before { inset-inline-start: 24px; }
+  .entry-page .entry-preview-glyph { font-size: 6rem; min-width: 72px; line-height: 1.5; }
+  .entry-page .entry-preview-letter { gap: 16px; margin: 8px 0 12px; }
+  .entry-page .entry-preview-progress { flex-wrap: wrap; row-gap: 10px; }
+  .entry-page .entry-preview-track { flex-basis: 100%; order: 3; }
+
+  /* One lesson per row: the icon tile beside the words, like the comfort list */
+  .entry-page .entry-lessons { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .entry-page .entry-lesson {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: start;
+    min-height: 0;
+    padding: 18px;
   }
+  .entry-page .entry-lesson-icon { grid-row: span 3; margin-bottom: 0; }
+  .entry-page .entry-lesson-glyph { font-size: 6.5rem; bottom: -22px; }
+  .entry-page .entry-section { padding-top: 48px; }
+  .entry-page .entry-section-head { margin-bottom: 20px; }
+  .entry-page .entry-section-title { font-size: 1.5rem; }
+  .entry-page .entry-section-sub { font-size: 1rem; }
+  .entry-page .entry-cta { margin-top: 48px; padding: 32px 20px; }
+  .entry-page .entry-cta-title { font-size: 1.5rem; }
+  .entry-page .entry-footer { margin-top: 32px; }
+  /* line the link text up with the brand above it */
+  .entry-page .entry-footer-links { margin-inline-start: -12px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .about-launcher-btn {
-    opacity: 1;
-    transform: none;
-    animation: none;
+/* On a phone the hero's primary button already says "Create an account"
+   right below the nav, so the nav keeps only the language switch and Sign in.
+   Three-part selector: theme.css sets display on every button at (0,2,1). */
+@media (max-width: 480px) {
+  .entry-page .entry-nav button.entry-signup { display: none; }
+}
+
+/* ------------------------------------------------------- High contrast */
+:root.high-contrast .entry-page .entry-hero {
+  background: #000000;
+  border: 2px solid #ffffff;
+}
+:root.high-contrast .entry-page .entry-hero::before,
+:root.high-contrast .entry-page .entry-hero::after,
+:root.high-contrast .entry-page .entry-lesson-glyph {
+  display: none;
+}
+:root.high-contrast .entry-page .entry-lesson-icon {
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+/* ============================================================================
+   Picture-book pass: the hero sky gets the shared rooftop skyline and a
+   crescent (theme.css), and the four lesson cards open on a page of the
+   lesson itself (LessonArt) instead of an icon and a corner letter.
+   ============================================================================ */
+.entry-page .entry-hero {
+  padding-bottom: 104px;
+  background:
+    var(--mz-skyline) repeat-x left bottom / 640px 72px,
+    radial-gradient(120% 90% at 85% 0%, #3a3593 0%, transparent 60%),
+    linear-gradient(180deg, #27237a 0%, #17154a 100%);
+}
+html.dark-mode .entry-page .entry-hero {
+  background:
+    var(--mz-skyline) repeat-x left bottom / 640px 72px,
+    radial-gradient(120% 90% at 85% 0%, #2c2878 0%, transparent 60%),
+    linear-gradient(180deg, #1d1a5c 0%, #0f0e30 100%);
+}
+/* The hero's gold star becomes the crescent. */
+.entry-page .entry-hero::after {
+  clip-path: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset -9px 4px 0 0 #fbe7b0;
+  transform: rotate(-20deg);
+}
+
+.entry-page .entry-lesson .entry-lesson-art {
+  margin: -22px -22px 16px;
+}
+.entry-page .entry-lesson-glyph,
+.entry-page .entry-lesson-icon {
+  display: none;
+}
+.entry-page .entry-headline {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 100;
+  font-weight: 500;
+}
+@media (max-width: 720px) {
+  .entry-page .entry-hero {
+    padding-bottom: 96px;
   }
-  .about-launcher-btn:hover { transform: none; }
+}
+.entry-page .entry-section-title {
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
-:root.high-contrast .about-launcher-btn {
-  background: #000000 !important;
-  border: 2px solid #ffffff !important;
-  color: #ffffff !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+/* The entry page sits on the same star-tile paper and living sky as the app.
+   isolation makes the page its own stacking context, so the sky can sit at
+   z-index -1: above the page background, below everything on it, without
+   touching how any child (dialogs included) is positioned. */
+.entry-page {
+  background: var(--mz-bg-grad);
+  isolation: isolate;
 }
-
-:root.high-contrast .about-launcher-btn:hover {
-  background: #ffffff !important;
-  color: #000000 !important;
+.entry-page .living-sky {
+  z-index: -1;
 }

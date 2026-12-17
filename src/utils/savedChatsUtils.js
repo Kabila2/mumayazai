@@ -11,17 +11,39 @@ const generateChatId = () => {
 };
 
 /**
- * Get all saved chats from localStorage
+ * A stored chat with every field the Saved chats list reads, so one damaged
+ * or hand-edited record can't crash the list (it reads title, tags,
+ * summary and messages without checking).
  */
-export const getSavedChats = () => {
+export const sanitizeStoredChat = (chat) => {
+  if (!chat || typeof chat !== 'object') return null;
+  const messages = Array.isArray(chat.messages) ? chat.messages.filter((m) => m && typeof m === 'object') : [];
+  return {
+    ...chat,
+    id: typeof chat.id === 'string' || typeof chat.id === 'number' ? chat.id : generateChatId(),
+    title: typeof chat.title === 'string' ? chat.title : '',
+    tags: Array.isArray(chat.tags) ? chat.tags.filter((tag) => typeof tag === 'string') : [],
+    summary: typeof chat.summary === 'string' ? chat.summary : '',
+    messages,
+    messageCount: Number.isFinite(chat.messageCount) ? chat.messageCount : messages.length
+  };
+};
+
+/** Reads a saved-chats list, tolerating a missing, damaged or non-list value. */
+export const readChatList = (key) => {
   try {
-    const saved = localStorage.getItem(SAVED_CHATS_KEY);
-    return saved ? JSON.parse(saved) : [];
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(parsed) ? parsed.map(sanitizeStoredChat).filter(Boolean) : [];
   } catch (error) {
     console.error("Error loading saved chats:", error);
     return [];
   }
 };
+
+/**
+ * Get all saved chats from localStorage
+ */
+export const getSavedChats = () => readChatList(SAVED_CHATS_KEY);
 
 /**
  * Save a chat conversation
@@ -222,57 +244,99 @@ export const exportSavedChats = () => {
   }
 };
 
+const validDate = (value) => (value && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString() : null);
+
 /**
- * Import saved chats from JSON
+ * One chat from an import file, rebuilt from the fields we understand.
+ * Returns null for anything that isn't a conversation, so a wrong or
+ * hand-edited file is reported instead of crashing the Saved chats list.
+ * `assistantSender` is the tutor's sender name in the target store
+ * ("gpt" for text chats, "assistant" for voice chats).
  */
-export const importSavedChats = (jsonData, mergeMode = true) => {
+export const normalizeImportedChat = (raw, assistantSender = 'gpt') => {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.messages)) return null;
+  const base = Date.now();
+  const messages = raw.messages
+    .filter((m) => m && typeof m === 'object' && typeof m.text === 'string' && m.text.trim())
+    .map((m, index) => ({
+      sender: m.sender === 'user' ? 'user' : assistantSender,
+      text: m.text.slice(0, 20000),
+      id: Number.isFinite(m.id) ? m.id : base + index
+    }));
+  if (messages.length === 0) return null;
+
+  const createdAt = validDate(raw.createdAt) || new Date().toISOString();
+  const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 120) : generateChatTitle(messages);
+  return {
+    title,
+    messages,
+    tags: Array.isArray(raw.tags)
+      ? [...new Set(raw.tags.filter((tag) => typeof tag === 'string' && tag.trim()).map((tag) => tag.trim().slice(0, 30)))].slice(0, 10)
+      : [],
+    createdAt,
+    updatedAt: validDate(raw.updatedAt) || createdAt,
+    messageCount: messages.length,
+    summary: generateChatSummary(messages)
+  };
+};
+
+/**
+ * Merge the chats of an export file into a saved-chats list.
+ * Accepts a text export ({ chats }), a voice export ({ voiceChats }) or a
+ * plain list. Chats already present (same title and date) are skipped.
+ * @returns {{ success: boolean, imported?: number, skipped?: number, total?: number, error?: string }}
+ */
+export const importChatList = (jsonData, { key, max, assistantSender, makeId, extra = {} }, mergeMode = true) => {
+  let parsed;
   try {
-    const importedData = JSON.parse(jsonData);
+    parsed = JSON.parse(jsonData);
+  } catch (error) {
+    return { success: false, error: 'not-json' };
+  }
 
-    if (!importedData.chats || !Array.isArray(importedData.chats)) {
-      throw new Error("Invalid import format");
-    }
+  const incoming = Array.isArray(parsed) ? parsed
+    : Array.isArray(parsed?.chats) ? parsed.chats
+    : Array.isArray(parsed?.voiceChats) ? parsed.voiceChats
+    : null;
+  if (!incoming) return { success: false, error: 'no-chats' };
 
-    const existingChats = mergeMode ? getSavedChats() : [];
-    const importedChats = importedData.chats;
+  const valid = incoming.map((chat) => normalizeImportedChat(chat, assistantSender)).filter(Boolean);
+  if (valid.length === 0) return { success: false, error: 'no-chats' };
 
-    // Merge and deduplicate
-    const mergedChats = [...existingChats];
-
-    importedChats.forEach(importedChat => {
-      // Check if chat already exists (by title and creation date)
-      const exists = existingChats.some(existing =>
-        existing.title === importedChat.title &&
-        existing.createdAt === importedChat.createdAt
-      );
-
+  try {
+    const existing = mergeMode ? readChatList(key) : [];
+    const merged = [...existing];
+    let imported = 0;
+    valid.forEach((chat) => {
+      const exists = merged.some((other) => other.title === chat.title && other.createdAt === chat.createdAt);
       if (!exists) {
-        // Regenerate ID to avoid conflicts
-        importedChat.id = generateChatId();
-        mergedChats.push(importedChat);
+        merged.push({ ...chat, ...extra, id: makeId() });
+        imported += 1;
       }
     });
 
-    // Sort by creation date (newest first)
-    mergedChats.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    // Newest first, and never more than the list's limit
+    merged.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (merged.length > max) merged.splice(max);
 
-    // Limit total chats
-    if (mergedChats.length > MAX_SAVED_CHATS) {
-      mergedChats.splice(MAX_SAVED_CHATS);
-    }
-
-    localStorage.setItem(SAVED_CHATS_KEY, JSON.stringify(mergedChats));
-
-    return {
-      success: true,
-      imported: importedChats.length,
-      total: mergedChats.length
-    };
+    localStorage.setItem(key, JSON.stringify(merged));
+    return { success: true, imported, skipped: incoming.length - imported, total: merged.length };
   } catch (error) {
     console.error("Error importing chats:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'storage' };
   }
 };
+
+/**
+ * Import saved chats from JSON
+ */
+export const importSavedChats = (jsonData, mergeMode = true) =>
+  importChatList(jsonData, {
+    key: SAVED_CHATS_KEY,
+    max: MAX_SAVED_CHATS,
+    assistantSender: 'gpt',
+    makeId: generateChatId
+  }, mergeMode);
 
 /**
  * Generate a title from chat messages

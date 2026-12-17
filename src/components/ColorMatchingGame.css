@@ -1,315 +1,495 @@
 /* ============================================================================
-   COLOR MATCHING GAME — aligned to the unified --mz-* design system
+   COLOR MATCHING GAME
+   One question at a time: the Arabic color word on paper, flat swatches to
+   pick from, a calm mark on the answer. Everything is scoped under
+   .color-game-container (the number game uses the same class names).
    ============================================================================ */
 
+/* ------------------------------------------------------------- page frame */
 .color-game-container {
   width: 100%;
-  min-height: 100vh;
-  background: transparent;            /* inherits the platform's calm gradient */
+  max-width: 880px;
+  margin: 0 auto;
   padding: 40px 24px 64px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.color-game-header {
-  text-align: center;
-  margin-bottom: 32px;
-  width: 100%;
-  max-width: 800px;
-}
-
-.color-game-title {
-  font-size: clamp(1.7rem, 3vw, 2.3rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
   color: var(--mz-text);
-  margin: 0 0 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
 }
 
-.title-icon {
-  font-size: 2.4rem;
+/* ----------------------------------------------------------------- header */
+.color-game-container .color-game-header {
+  margin-bottom: 24px;
 }
 
-.game-info {
+.color-game-container .color-game-title {
+  margin: 0 0 8px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--mz-text);
+  text-align: start;
+}
+
+/* Round, timer and score on one quiet line. */
+.color-game-container .game-info {
   display: flex;
-  justify-content: center;
-  gap: 16px;
   flex-wrap: wrap;
-}
-
-.info-item {
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  box-shadow: var(--mz-shadow-sm);
-  padding: 14px 28px;
-  border-radius: var(--mz-radius-lg);
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  min-width: 110px;
-}
-
-.info-label {
-  font-size: 0.85rem;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+  font-size: 0.9375rem;
   color: var(--mz-text-2);
-  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-
-.info-value {
-  font-size: 1.6rem;
-  color: var(--mz-accent-text);
-  font-weight: 800;
-}
-
-.color-game-content {
-  width: 100%;
-  max-width: 900px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 36px;
-}
-
-.target-color-display {
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  padding: 32px;
-  border-radius: var(--mz-radius-xl);
-  box-shadow: var(--mz-shadow-md);
-  text-align: center;
-  width: 100%;
-  max-width: 500px;
-}
-
-.instruction-text {
-  font-size: 1.2rem;
-  color: var(--mz-text-2);
-  margin: 0 0 18px;
-  font-weight: 600;
-}
-
-.target-color-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.target-emoji {
-  font-size: 4.5rem;
-}
-
-.target-color-name {
-  font-size: 2.2rem;
+.color-game-container .game-step {
+  font-weight: 500;
   color: var(--mz-text);
-  margin: 0;
-  font-weight: 800;
 }
-
-.color-options-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-  width: 100%;
-  max-width: 560px;
-}
-
-/* The swatch background is set inline (the color being matched) — keep it,
-   just give it clean, theme-aware framing. */
-.color-option {
-  aspect-ratio: 1;
-  border-radius: var(--mz-radius-xl);
-  display: flex;
+.color-game-container .game-timer {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: var(--mz-shadow-md);
-  border: 1px solid var(--mz-border);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-  position: relative;
+  gap: 6px;
+}
+.color-game-container .game-timer svg {
+  color: var(--mz-text-3);
+}
+.color-game-container .game-score {
+  margin-inline-start: auto;
+}
+.color-game-container .game-score strong {
+  font-weight: 500;
+  color: var(--mz-text);
+}
+
+.color-game-container .game-progress-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mz-surface-3);
   overflow: hidden;
 }
-
-.color-option:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--mz-shadow-lg);
+.color-game-container .game-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--mz-accent);
+  transition: width var(--mz-slow) var(--mz-ease);
 }
 
-.color-option::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), transparent);
-  opacity: 0;
-  transition: opacity 0.18s ease;
+/* --------------------------------------------------------------- feedback */
+.color-game-container .feedback-slot {
+  min-height: 56px;
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
 }
-
-.color-option:hover::before {
-  opacity: 1;
-}
-
-.color-emoji {
-  font-size: 3.6rem;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
-}
-
-.color-option.shake {
-  animation: colorShake 0.5s ease;
-}
-
-@keyframes colorShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-10px); }
-  75% { transform: translateX(10px); }
-}
-
-.feedback-message {
-  font-size: 1.6rem;
-  font-weight: 800;
-  padding: 18px 36px;
-  border-radius: var(--mz-radius-lg);
-  box-shadow: var(--mz-shadow-md);
-  text-align: center;
-}
-
-.feedback-message.correct {
-  background: var(--mz-success);
-  color: #fff;
-}
-
-.feedback-message.wrong {
-  background: var(--mz-danger);
-  color: #fff;
-}
-
-/* Game Complete Screen */
-.game-complete-screen {
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  padding: 48px 36px;
-  border-radius: var(--mz-radius-xl);
-  box-shadow: var(--mz-shadow-lg);
-  text-align: center;
-  max-width: 500px;
-  width: 100%;
-}
-
-.complete-title {
-  font-size: 2.1rem;
-  color: var(--mz-accent-text);
-  margin: 0 0 16px;
-  font-weight: 800;
-}
-
-.complete-message {
-  font-size: 1.3rem;
-  color: var(--mz-text-2);
-  margin: 0 0 24px;
-  font-weight: 600;
-}
-
-.final-score {
-  font-size: 1.2rem;
+.color-game-container .feedback-message {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 500;
   color: var(--mz-text);
-  margin: 0 0 32px;
-  font-weight: 700;
+}
+.color-game-container .feedback-message.correct {
+  background: var(--mz-success-soft);
+}
+.color-game-container .feedback-message.correct svg {
+  color: var(--mz-success);
+}
+.color-game-container .feedback-message.wrong {
+  background: var(--mz-danger-soft);
+}
+.color-game-container .feedback-message.wrong svg {
+  color: var(--mz-danger);
 }
 
-.score-number {
-  font-size: 2.75rem;
-  color: var(--mz-accent-text);
-  display: block;
-  margin-top: 8px;
-  font-weight: 900;
+/* ---------------------------------------------------------- end of game */
+.color-game-container .game-complete-screen {
+  max-width: 480px;
+  margin: 40px auto 0;
+  padding: 32px 24px;
+  border: 1px solid var(--mz-border);
+  border-radius: 20px;
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-sm);
+  text-align: center;
 }
-
-.play-again-btn {
-  padding: 14px 36px;
-  background: var(--mz-accent-grad);
+.color-game-container .complete-title {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--mz-text);
+}
+.color-game-container .complete-message {
+  margin: 0 0 24px;
+  font-size: 1rem;
+  color: var(--mz-text-2);
+}
+.color-game-container .final-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--mz-star-soft);
+  color: var(--mz-star-text);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.color-game-container .score-number {
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.color-game-container .game-complete-screen .play-again-btn {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--mz-accent);
+  border-radius: 10px;
+  background: var(--mz-accent);
   color: var(--mz-accent-contrast);
-  border: none;
-  border-radius: var(--mz-radius-md);
-  font-size: 1.15rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-  box-shadow: var(--mz-shadow-accent);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: background-color var(--mz-fast) var(--mz-ease);
+}
+.color-game-container .game-complete-screen .play-again-btn:hover {
+  background: var(--mz-accent-hover);
+}
+.color-game-container .game-complete-screen .play-again-btn:active {
+  transform: scale(0.98);
 }
 
-.play-again-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--mz-shadow-lg);
-}
-
-.play-again-btn:active {
-  transform: translateY(0);
-}
-
-/* Responsive */
 @media (max-width: 768px) {
-  .target-emoji { font-size: 3.6rem; }
-  .target-color-name { font-size: 1.9rem; }
-  .color-emoji { font-size: 2.8rem; }
-  .feedback-message { font-size: 1.3rem; padding: 14px 28px; }
+  .color-game-container {
+    padding: 24px 16px 48px;
+  }
+  .color-game-container .color-game-title {
+    font-size: 1.5rem;
+  }
 }
 
-@media (max-width: 480px) {
-  .color-game-container { padding: 28px 16px 48px; }
-  .game-info { gap: 12px; }
-  .info-item { padding: 10px 18px; min-width: 90px; }
-  .info-value { font-size: 1.3rem; }
-  .target-color-display { padding: 22px; }
-  .target-emoji { font-size: 3.2rem; }
-  .target-color-name { font-size: 1.6rem; }
-  .color-options-grid { gap: 12px; }
-  .color-emoji { font-size: 2.4rem; }
-  .complete-title { font-size: 1.8rem; }
-  .score-number { font-size: 2.3rem; }
-}
-
-/* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  .color-option,
-  .play-again-btn { transition: none; }
-  .color-option.shake { animation: none; }
+  .color-game-container .game-progress-fill {
+    transition: none;
+  }
 }
 
-/* ----------------------------------------------------------------------------
-   PHONETIC SPELLING (added in this pass)
-   The target used to be shown as "Red" in English and nothing else, so the
-   game never put the Arabic word it exists to teach on screen. Both the script
-   and its phonetic spelling are now always visible, in both languages.
-   Scoped under .color-game-container — the generic names would otherwise
-   collide with the other learning and game stylesheets.
-   ---------------------------------------------------------------------------- */
+/* ----------------------------------------------------------------- target */
+/* The Arabic color word is the thing being taught: big, in the reading face. */
+.color-game-container .target-color-display {
+  padding: 24px;
+  margin-bottom: 24px;
+  border: 1px solid var(--mz-border);
+  border-radius: 20px;
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-sm);
+  text-align: center;
+}
+.color-game-container .instruction-text {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: var(--mz-text-2);
+}
 .color-game-container .target-color-arabic {
-  margin: 6px 0 2px;
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.25;
-  color: var(--mz-accent-text);
+  margin: 0;
+  font-size: 3.5rem;
+  line-height: 1.5;
+  color: var(--mz-text);
 }
-
 .color-game-container .target-color-phonetic {
   margin: 0;
-  font-size: 1.05rem;
-  font-style: italic;
-  font-weight: 600;
+  font-size: 1.0625rem;
+  font-weight: 500;
   color: var(--mz-text-2);
 }
+.color-game-container .target-color-name {
+  font-weight: 400;
+  color: var(--mz-text-3);
+}
 
+/* ---------------------------------------------------------------- swatches */
+/* The swatches are content: full, flat color. Nothing painted on top until
+   the child answers, then one small mark. */
+.color-game-container .color-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.color-game-container .color-options-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.color-game-container .color-options-grid--6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.color-game-container .color-options-grid .color-option {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  min-height: 88px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--mz-text) 12%, transparent);
+  border-radius: 16px;
+  box-shadow: var(--mz-shadow-sm);
+  transition: box-shadow var(--mz-fast) var(--mz-ease);
+}
+.color-game-container .color-options-grid .color-option.is-white {
+  border-color: var(--mz-border-strong);
+}
+.color-game-container .color-options-grid .color-option:hover {
+  box-shadow: 0 0 0 3px var(--mz-surface), 0 0 0 5px var(--mz-border-strong);
+}
+.color-game-container .color-options-grid .color-option:focus-visible {
+  outline: 3px solid var(--mz-ring);
+  outline-offset: 3px;
+}
+.color-game-container .color-options-grid .color-option.is-correct {
+  box-shadow: 0 0 0 3px var(--mz-surface), 0 0 0 5px var(--mz-success);
+}
+.color-game-container .color-options-grid .color-option.is-wrong {
+  box-shadow: 0 0 0 3px var(--mz-surface), 0 0 0 5px var(--mz-danger);
+}
+
+.color-game-container .color-option-mark {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-sm);
+}
+.color-game-container .is-correct .color-option-mark {
+  color: var(--mz-success);
+}
+.color-game-container .is-wrong .color-option-mark {
+  color: var(--mz-danger);
+}
+
+@media (max-width: 600px) {
+  .color-game-container .color-options-grid,
+  .color-game-container .color-options-grid--4,
+  .color-game-container .color-options-grid--6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .color-game-container .target-color-arabic {
+    font-size: 2.75rem;
+  }
+}
+
+/* ----------------------------------------------------------- high contrast */
 :root.high-contrast .color-game-container .target-color-arabic {
   color: #ffff00 !important;
   -webkit-text-fill-color: #ffff00 !important;
 }
-
 :root.high-contrast .color-game-container .target-color-phonetic {
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
+}
+:root.high-contrast .color-game-container .color-options-grid .color-option {
+  border: 2px solid #ffffff;
+}
+
+/* The star marks earned progress only, always in star gold. */
+.color-game-container .earned-star {
+  flex-shrink: 0;
+  color: var(--mz-star);
+}
+
+/* === round 2: back, result and practise list === */
+/* ------------------------------------------------------------ back button */
+div.color-game-container button.game-back {
+  min-height: 44px;
+  margin-bottom: 16px;
+  padding: 0 12px;
+  gap: 6px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+div.color-game-container button.game-back:hover {
+  background: var(--mz-surface-3);
+}
+
+.color-game-container .game-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.color-game-container .game-score svg {
+  color: var(--mz-success);
+}
+
+/* ------------------------------------------------- end of game: the result */
+.color-game-container .game-complete-screen {
+  max-width: 560px;
+  margin: 16px auto 0;
+}
+.color-game-container .game-complete-screen:focus {
+  outline: none;
+}
+.color-game-container .complete-title {
+  margin-bottom: 16px;
+}
+.color-game-container .complete-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 16px;
+}
+.color-game-container .complete-score-value {
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
+}
+.color-game-container .complete-score-label {
+  font-size: 0.9375rem;
+  color: var(--mz-text-2);
+}
+.color-game-container .final-score {
+  margin: 0 0 20px;
+}
+.color-game-container .complete-message {
+  margin: 0 0 12px;
+}
+.color-game-container .complete-practise {
+  margin: 0 0 16px;
+  text-align: start;
+}
+.color-game-container .complete-practise-title {
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--mz-text-2);
+}
+.color-game-container .complete-practise-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.color-game-container .practise-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+}
+.color-game-container .practise-swatch,
+.color-game-container .practise-numeral {
+  grid-row: 1 / 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb, var(--mz-text) 12%, transparent);
+  border-radius: 8px;
+}
+.color-game-container .practise-swatch.is-white {
+  border-color: var(--mz-border-strong);
+}
+.color-game-container .practise-numeral {
+  background: var(--mz-surface);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
+}
+.color-game-container .practise-arabic {
+  font-size: 1.375rem;
+  line-height: 1.35;
+  text-align: start;
+  color: var(--mz-text);
+}
+.color-game-container .practise-phonetic {
+  font-size: 0.8125rem;
+  color: var(--mz-text-2);
+}
+.color-game-container .practise-english {
+  color: var(--mz-text-3);
+}
+.color-game-container .complete-next {
+  margin: 0 0 16px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--mz-text);
+}
+.color-game-container .complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.color-game-container .game-complete-screen .complete-actions .play-again-btn {
+  width: auto;
+  flex: 1 1 100%;
+  gap: 8px;
+}
+.color-game-container .game-complete-screen .complete-actions .complete-secondary-btn {
+  flex: 1 1 0;
+  min-height: 48px;
+  padding: 0 16px;
+  gap: 8px;
+  border: 1px solid var(--mz-border);
+  border-radius: 10px;
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.color-game-container .game-complete-screen .complete-actions .complete-secondary-btn:hover {
+  background: var(--mz-surface-3);
+}
+:root.high-contrast .color-game-container .practise-item {
+  border: 2px solid #fff;
+}
+
+/* The Arabic colour word is a button: tap it to hear it again. */
+.color-game-container .target-color-display .target-color-arabic {
+  display: inline-block;
+  min-height: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 3.5rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--mz-text);
+  cursor: pointer;
+}
+.color-game-container .target-color-display .target-color-arabic:hover {
+  background: var(--mz-surface-2);
+}
+.color-game-container .target-color-display .target-color-arabic:focus-visible {
+  outline: 3px solid var(--mz-ring);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .color-game-container .target-color-display .target-color-arabic {
+    font-size: 2.75rem;
+  }
+}
+/* While a round resolves the swatches stop reacting to hover. */
+.color-game-container .color-options-grid .color-option[aria-disabled="true"] {
+  cursor: default;
 }

@@ -13,11 +13,21 @@ const generateId = () => {
 };
 
 /**
- * Get current date string in YYYY-MM-DD format
+ * A date as YYYY-MM-DD in the learner's LOCAL calendar. toISOString() is UTC,
+ * which filed an evening or early-morning session under the wrong day for
+ * anyone not on UTC (00:00–04:00 in the Gulf landed on the previous day).
  */
-const getCurrentDateString = () => {
-  return new Date().toISOString().split('T')[0];
+const toLocalDateKey = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 };
+
+/**
+ * Get current date string in YYYY-MM-DD format (local calendar)
+ */
+const getCurrentDateString = () => toLocalDateKey(new Date());
 
 /**
  * Initialize parent account
@@ -459,7 +469,7 @@ export const getChildStatistics = (childEmail, days = 7) => {
 
     // Process each day in the range
     for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-      const dateKey = d.toISOString().split('T')[0];
+      const dateKey = toLocalDateKey(d);
       const dayData = childHistory[dateKey] || [];
 
       let dayTime = 0;

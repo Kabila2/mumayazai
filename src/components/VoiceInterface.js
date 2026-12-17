@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import ExploreModal from './ExploreModal';
 import SaveVoiceChatModal from './SaveVoiceChatModal';
 import { awardPoints } from '../utils/pointsUtils';
+import { updateTaskProgress } from '../utils/learningUtils';
 import {
   initializeUserStats,
   recordMessage
@@ -13,6 +14,7 @@ import "./ChatInterface.css";
 import { isElevenLabsConfigured, speakWithElevenLabs, stopElevenLabsSpeech } from "../utils/elevenLabsTTS";
 import { askAI } from "../utils/aiClient";
 import { chatHtml, chatPlainText } from "../utils/chatFormatting";
+import { Home, MessageSquare, Bookmark, Compass, Mic, MicOff, Square, LoaderCircle, VolumeX, Volume2, Trash2, History, Info, Check, CircleAlert, RotateCcw } from "lucide-react";
 
 /** ---------- Advanced Voice System ---------- */
 
@@ -20,11 +22,17 @@ import { chatHtml, chatPlainText } from "../utils/chatFormatting";
 const VOICE_MEMORY_STORAGE_KEY = "stellar_voice_memory";
 const MAX_MEMORY_MESSAGES = 100;
 const ENHANCED_CONTEXT_WINDOW = 20;
+// After this long without a reply, a Stop button appears
+const SLOW_REPLY_MS = 8000;
+// Long replies are spoken a sentence or two at a time: Chrome's online
+// voices stop by themselves after about 15 seconds of one utterance.
+const SPEECH_CHUNK_CHARS = 220;
 
 const saveVoiceConversationMemory = (messages) => {
   try {
     const memoryData = {
-      messages: messages.slice(-MAX_MEMORY_MESSAGES),
+      // Error notices are about this moment only, so they are not kept
+      messages: messages.filter((m) => !m.error).slice(-MAX_MEMORY_MESSAGES),
       timestamp: Date.now(),
       version: "2.0"
     };
@@ -44,8 +52,11 @@ const loadVoiceConversationMemory = () => {
     const memoryData = JSON.parse(stored);
     const isRecent = Date.now() - memoryData.timestamp < 30 * 24 * 60 * 60 * 1000; // 30 days
 
-    if (isRecent && memoryData.messages?.length) {
-      return memoryData.messages;
+    if (isRecent && Array.isArray(memoryData.messages) && memoryData.messages.length) {
+      const messages = memoryData.messages.filter(
+        (m) => m && typeof m.text === 'string' && !m.error && !LEGACY_ERRORS.has(m.text)
+      );
+      return messages.length ? messages : null;
     }
   } catch (error) {
     console.warn("Failed to load voice conversation memory:", error);
@@ -71,7 +82,7 @@ const buildConversationContext = (messages) => {
   // Get ALL conversation messages (excluding welcome message)
   const conversationMessages = messages
     .slice(1) // Skip welcome message
-    .filter(msg => !msg.loading && msg.text) // Filter out loading/empty messages
+    .filter(msg => !msg.loading && !msg.error && msg.text) // no loading, empty or error bubbles
     .slice(-ENHANCED_CONTEXT_WINDOW) // Take most recent messages for context
     .map(msg => {
       const role = msg.sender === "user" ? "Human" : "Assistant";
@@ -86,6 +97,80 @@ const buildConversationContext = (messages) => {
   const context = `\n\nConversation History:\n${conversationMessages.join('\n')}\n\nCurrent Request:\n`;
   return context;
 };
+
+let lastMessageId = 0;
+/** Message ids are the time in ms (shown under each bubble), kept unique */
+const newMessageId = () => {
+  lastMessageId = Math.max(Date.now(), lastMessageId + 1);
+  return lastMessageId;
+};
+
+/** Keeps a dialog's Tab key inside it */
+const trapTab = (event) => {
+  if (event.key !== 'Tab') return;
+  const focusable = event.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])');
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+};
+
+/**
+ * Split text for speech: whole sentences, grouped up to SPEECH_CHUNK_CHARS.
+ * A sentence longer than that is split at its last space before the limit.
+ */
+export const splitForSpeech = (text, max = SPEECH_CHUNK_CHARS) => {
+  const sentences = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .match(/[^.!?؟،;:\n]+[.!?؟،;:]*\s*/g) || [];
+  const chunks = [];
+  let current = '';
+  const push = (piece) => {
+    let rest = piece.trim();
+    while (rest.length > max) {
+      const cut = rest.lastIndexOf(' ', max);
+      const at = cut > max / 2 ? cut : max;
+      chunks.push(rest.slice(0, at).trim());
+      rest = rest.slice(at).trim();
+    }
+    return rest;
+  };
+  sentences.forEach((sentence) => {
+    if ((current + sentence).length <= max) {
+      current += sentence;
+    } else {
+      if (current.trim()) chunks.push(current.trim());
+      current = push(sentence) + ' ';
+    }
+  });
+  if (current.trim()) chunks.push(current.trim());
+  return chunks.filter(Boolean);
+};
+
+/**
+ * Which language a piece of a reply is in, by its letters. A bilingual
+ * reply ("Ba (ب) is the second letter" under an Arabic heading) is read
+ * piece by piece in the right voice instead of an English voice skipping
+ * the Arabic or an Arabic voice spelling out the English.
+ */
+const chunkLanguage = (chunk, fallback) => {
+  const arabic = (chunk.match(/[\u0600-\u06FF]/g) || []).length;
+  const latin = (chunk.match(/[A-Za-z]/g) || []).length;
+  if (arabic > latin) return 'ar';
+  if (latin > arabic) return 'en';
+  return fallback;
+};
+
+/** Speech text: no markdown, no emoji, lines joined into sentences */
+const speechText = (text) => chatPlainText(text)
+  .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+  .replace(/^•\s*/gm, '')
+  .replace(/\n+/g, '. ')
+  .replace(/([.!?؟])\s*\.\s/g, '$1 ')
+  .replace(/\.\s*\./g, '.')
+  .trim();
 
 // Enhanced Voice Selection for Natural AI Speech
 const getNaturalVoices = (language, availableVoices) => {
@@ -206,46 +291,18 @@ const getNaturalVoices = (language, availableVoices) => {
   return filtered.slice(0, 10); // Return top 10 natural voices
 };
 
-// Force Arabic Voice Creation - Works without installed Arabic voices
-const createArabicVoice = () => {
-  return {
-    name: 'Arabic Synthetic (ar-SA)',
-    lang: 'ar-SA',
-    voiceURI: 'ar-SA',
-    localService: false,
-    default: false,
-    synthetic: true // Mark as synthetic
-  };
-};
+// Without an installed Arabic voice, the browser is asked for Arabic by
+// language tag alone, and these entries let the learner choose the accent
+const SYNTHETIC_ARABIC_VOICES = [
+  { name: 'ar-SA', label: { en: 'Arabic (Saudi Arabia)', ar: 'العربية (السعودية)' }, lang: 'ar-SA', synthetic: true },
+  { name: 'ar-EG', label: { en: 'Arabic (Egypt)', ar: 'العربية (مصر)' }, lang: 'ar-EG', synthetic: true },
+  { name: 'ar-AE', label: { en: 'Arabic (UAE)', ar: 'العربية (الإمارات)' }, lang: 'ar-AE', synthetic: true }
+];
 
 // Enhanced Arabic Voice Getter - Always returns at least one Arabic voice
 const getArabicVoices = (availableVoices) => {
   const arabicVoices = getNaturalVoices('ar', availableVoices);
-
-  // If no Arabic voices found, create synthetic ones
-  if (arabicVoices.length === 0) {
-    return [
-      createArabicVoice(),
-      {
-        name: 'Arabic Egypt (ar-EG)',
-        lang: 'ar-EG',
-        voiceURI: 'ar-EG',
-        localService: false,
-        default: false,
-        synthetic: true
-      },
-      {
-        name: 'Arabic UAE (ar-AE)',
-        lang: 'ar-AE',
-        voiceURI: 'ar-AE',
-        localService: false,
-        default: false,
-        synthetic: true
-      }
-    ];
-  }
-
-  return arabicVoices;
+  return arabicVoices.length === 0 ? SYNTHETIC_ARABIC_VOICES : arabicVoices;
 };
 
 // Voice Commands System
@@ -290,6 +347,107 @@ const getVoiceAIResponse = async (prompt, conversationContext = "") => {
   return text;
 };
 
+// Interface copy for the voice tutor (calm, short, no exclamation marks)
+const TRANSLATIONS = {
+  en: {
+    voiceAssistant: "Voice tutor",
+    listening: "Listening — tap to stop",
+    speaking: "Speaking",
+    processing: "Thinking",
+    ready: "Tap to speak",
+    save: "Save",
+    explore: "Explore",
+    chatMode: "Chat",
+    home: "Home",
+    stop: "Stop speaking",
+    stopWaiting: "Stop",
+    slow: "This is taking longer than usual.",
+    clear: "Clear",
+    voice: "Voice",
+    autoVoice: "Automatic",
+    you: "You",
+    tutor: "Tutor",
+    replay: "Play again",
+    micStart: "Start listening",
+    micStop: "Stop listening",
+    heard: "Heard",
+    welcomeMessage: "Tap the microphone and ask me about Arabic letters, words or sentences. I'll answer out loud.",
+    chatCleared: "Conversation cleared",
+    conversationSaved: "Conversation saved",
+    memoryRestored: "Your last conversation is back",
+    syntheticVoice: "Using a basic Arabic voice. Add an Arabic voice in your system settings for clearer speech",
+    errorUnreachable: "I can't connect right now. Check the internet, then try again.",
+    errorOffline: "You're offline. Connect to the internet, then try again.",
+    stopped: "Stopped. Ask again when you're ready.",
+    tryAgain: "Try again",
+    unsupported: "Voice input doesn't work in this browser. You can type to the tutor instead, or open this page in Chrome or Edge.",
+    openChat: "Type instead",
+    micDenied: "The microphone is blocked. Allow it in the browser's site settings, then tap the microphone again.",
+    micMissing: "No microphone was found. Connect one, or type to the tutor instead.",
+    clearTitle: "Clear this conversation",
+    clearConfirmTitle: "Clear this conversation?",
+    clearConfirmBody: "The messages on this screen will be removed. Conversations you saved stay in Saved voice chats.",
+    cancel: "Cancel"
+  },
+  ar: {
+    voiceAssistant: "المساعد الصوتي",
+    listening: "أستمع إليك — اضغط للإيقاف",
+    speaking: "أتحدث",
+    processing: "أفكّر",
+    ready: "اضغط وتحدّث",
+    save: "حفظ",
+    explore: "استكشاف",
+    chatMode: "محادثة",
+    home: "الرئيسية",
+    stop: "إيقاف الصوت",
+    stopWaiting: "إيقاف",
+    slow: "يستغرق هذا وقتًا أطول من المعتاد.",
+    clear: "مسح",
+    voice: "الصوت",
+    autoVoice: "تلقائي",
+    you: "أنت",
+    tutor: "المساعد",
+    replay: "إعادة التشغيل",
+    micStart: "ابدأ الاستماع",
+    micStop: "أوقف الاستماع",
+    heard: "سمعت",
+    welcomeMessage: "اضغط على الميكروفون واسألني عن الحروف أو الكلمات أو الجمل العربية، وسأجيبك بصوت مسموع.",
+    chatCleared: "تم مسح المحادثة",
+    conversationSaved: "تم حفظ المحادثة",
+    memoryRestored: "عادت محادثتك السابقة",
+    syntheticVoice: "يُستخدم صوت عربي بسيط. أضف صوتًا عربيًا من إعدادات النظام لنطق أوضح",
+    errorUnreachable: "تعذّر الاتصال الآن. تحقّق من الإنترنت ثم حاول مرة أخرى.",
+    errorOffline: "أنت غير متصل بالإنترنت. اتصل بالإنترنت ثم حاول مرة أخرى.",
+    stopped: "توقفتُ. اسألني من جديد عندما تكون مستعدًا.",
+    tryAgain: "حاول مرة أخرى",
+    unsupported: "الإدخال الصوتي لا يعمل في هذا المتصفح. يمكنك الكتابة إلى المساعد بدلًا من ذلك، أو فتح الصفحة في Chrome أو Edge.",
+    openChat: "اكتب بدلًا من ذلك",
+    micDenied: "الميكروفون محظور. اسمح به من إعدادات الموقع في المتصفح، ثم اضغط على الميكروفون مرة أخرى.",
+    micMissing: "لم يتم العثور على ميكروفون. وصّل ميكروفونًا، أو اكتب إلى المساعد بدلًا من ذلك.",
+    clearTitle: "مسح هذه المحادثة",
+    clearConfirmTitle: "مسح هذه المحادثة؟",
+    clearConfirmBody: "ستُحذف الرسائل الظاهرة على هذه الشاشة. المحادثات التي حفظتها تبقى في المحادثات الصوتية المحفوظة.",
+    cancel: "إلغاء"
+  }
+};
+
+// The greeting is stored with the conversation; any known greeting is
+// shown in the current language instead of the one it was saved in
+const KNOWN_WELCOMES = new Set([TRANSLATIONS.en.welcomeMessage, TRANSLATIONS.ar.welcomeMessage]);
+// Older versions saved the "can't connect" notice as an ordinary reply
+const LEGACY_ERRORS = new Set([
+  "I can't connect right now. Try again in a moment.",
+  "تعذّر الاتصال الآن. حاول مرة أخرى بعد قليل."
+]);
+
+const readVoices = () => {
+  try {
+    return window.speechSynthesis?.getVoices?.() || [];
+  } catch (error) {
+    return [];
+  }
+};
+
 export default function VoiceInterface({
   language,
   voices: extVoices,
@@ -309,46 +467,9 @@ export default function VoiceInterface({
   onBack
 }) {
 
-  // Translations for Arabic/English
-  const translations = {
-    en: {
-      voiceAssistant: "Stellar Voice Assistant",
-      listening: "Listening...",
-      speaking: "Speaking...",
-      processing: "Processing...",
-      ready: "Ready to Listen",
-      save: "Save Conversation",
-      explore: "Explore",
-      chatMode: "Switch to Chat",
-      stop: "Stop Speaking",
-      clear: "Clear History",
-      welcomeMessage: "Welcome to Stellar Voice Assistant! I'm ready to help with voice-powered conversations. You can speak naturally and I'll respond to your questions.",
-      newSession: "Voice session started. What would you like to discuss today?",
-      chatCleared: "Conversation history cleared",
-      conversationSaved: "Your conversation has been saved successfully!",
-      memoryRestored: "Previous conversation restored!"
-    },
-    ar: {
-      voiceAssistant: "مساعد مميز الصوتي",
-      listening: "جاري الاستماع...",
-      speaking: "أتحدث الآن...",
-      processing: "جاري المعالجة...",
-      ready: "جاهز للاستماع",
-      save: "حفظ المحادثة",
-      explore: "استكشاف",
-      chatMode: "التبديل للمحادثة",
-      stop: "إيقاف التحدث",
-      clear: "مسح المحادثات",
-      welcomeMessage: "مرحباً بك في مساعد مميز الصوتي! أنا جاهز للمساعدة في المحادثات الصوتية. يمكنك التحدث بشكل طبيعي وسأجيب على أسئلتك.",
-      newSession: "تم بدء جلسة صوتية جديدة. ما الذي تود مناقشته اليوم؟",
-      chatCleared: "تم مسح محفوظات المحادثة",
-      conversationSaved: "تم حفظ محادثتك بنجاح!",
-      memoryRestored: "تم استعادة المحادثة السابقة!"
-    }
-  };
-
-  const t = translations[language] || translations.en;
-
+  const t = TRANSLATIONS[language] || TRANSLATIONS.en;
+  const isArabic = language === 'ar';
+  const timeFormat = new Intl.DateTimeFormat(isArabic ? 'ar-u-nu-latn' : 'en', { hour: 'numeric', minute: '2-digit' });
 
   // Initialize messages with memory or welcome message (simplified like chat interface)
   const [messages, setMessages] = useState(() => {
@@ -356,36 +477,36 @@ export default function VoiceInterface({
     if (savedMessages && savedMessages.length > 0) {
       return savedMessages;
     }
-
-    const welcomeMsg = language === 'ar'
-      ? "مرحباً! أنا مساعدك في المحادثة\n• يمكنني مساعدتك في الأسئلة وتقديم المعلومات\n• كيف يمكنني مساعدتك اليوم؟"
-      : "Hello! I'm your Chat Assistant\n• I can help you with questions and provide information\n• How can I help you today?";
-
-    return [{
-      sender: "assistant",
-      text: welcomeMsg,
-      id: Date.now()
-    }];
+    return [{ sender: "assistant", text: t.welcomeMessage, id: newMessageId(), welcome: true }];
   });
 
   // Voice System State
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [, setVoiceLevel] = useState(0);
-  const [, setLastTranscript] = useState("");
+  const [isSlow, setIsSlow] = useState(false);
+  const [voiceLevel, setVoiceLevel] = useState(0);
+  const [lastTranscript, setLastTranscript] = useState("");
   const [confidence, setConfidence] = useState(0);
+  const [speechSupported, setSpeechSupported] = useState(true);
+  const [micIssue, setMicIssue] = useState(null); // 'denied' | 'missing' | null
 
   // UI State
-  
   const [showExploreModal, setShowExploreModal] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [notification, setNotification] = useState(null);
   const [showMemoryStatus, setShowMemoryStatus] = useState(false);
   const [userEmail, setUserEmail] = useState(null);
 
-  // Voice Settings
-  const [voices] = useState(extVoices || []);
+  // Voice Settings. The voice list comes from the browser itself and
+  // updates when it finishes loading: the app passes English voices only,
+  // which left Arabic replies being read by an English voice.
+  const [voices, setVoices] = useState(() => {
+    const live = readVoices();
+    return live.length ? live : (extVoices || []);
+  });
+  const [voicesChecked, setVoicesChecked] = useState(false);
   const [selectedVoiceLocal, setSelectedVoiceLocal] = useState(selectedVoice || "");
   const [speedLocal] = useState(speed || 1.0);
   const [pitchLocal] = useState(pitch || 1.0);
@@ -404,7 +525,19 @@ export default function VoiceInterface({
   const bottomRef = useRef(null);
   const silenceTimeoutRef = useRef(null);
   const finalTranscriptRef = useRef("");
+  const interimTranscriptRef = useRef("");
+  const stopRequestedRef = useRef(false);
+  const confidenceRef = useRef(0);
   const handleVoiceInputCallbackRef = useRef(null);
+  const notificationTimerRef = useRef(null);
+  const latestMessagesRef = useRef(messages);
+  latestMessagesRef.current = messages;
+  const requestIdRef = useRef(0);
+  const utterancesRef = useRef([]);
+  const speakTokenRef = useRef(0);
+  const speechEngineRef = useRef(null); // 'browser' | 'elevenlabs' | null
+  const clearButtonRef = useRef(null);
+  const clearCancelRef = useRef(null);
 
   // Save messages to memory whenever they change (like chat interface)
   useEffect(() => {
@@ -435,9 +568,6 @@ export default function VoiceInterface({
           behavior: "auto",
           block: "end"
         });
-        if (messagesRef.current) {
-          messagesRef.current.parentElement?.classList.add('auto-scroll-active');
-        }
       } else {
         bottomRef.current.scrollIntoView({
           behavior: reducedMotion ? "auto" : "smooth",
@@ -470,20 +600,39 @@ export default function VoiceInterface({
     }
   }, []);
 
-  // Arabic voice status notification
-  const [showArabicVoiceInfo, setShowArabicVoiceInfo] = useState(false);
+  // Keep the voice list current: browsers load voices after the page
   useEffect(() => {
-    if (language === 'ar') {
-      const arabicVoices = getNaturalVoices('ar', voices);
-      if (arabicVoices.length === 0) {
-        setShowArabicVoiceInfo(true);
-        const timer = setTimeout(() => setShowArabicVoiceInfo(false), 8000);
-        return () => clearTimeout(timer);
-      }
-    } else {
-      setShowArabicVoiceInfo(false);
+    const synth = window.speechSynthesis;
+    const update = () => {
+      const live = readVoices();
+      if (live.length) setVoices(live);
+    };
+    update();
+    // Voices that never arrive are treated as "none" after a short wait
+    const settle = setTimeout(() => { update(); setVoicesChecked(true); }, 1500);
+    if (synth && typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', update);
     }
-  }, [language, voices]);
+    return () => {
+      clearTimeout(settle);
+      if (synth && typeof synth.removeEventListener === 'function') {
+        synth.removeEventListener('voiceschanged', update);
+      }
+    };
+  }, []);
+
+  // Arabic voice status notification, once the voice list is known
+  const [showArabicVoiceInfo, setShowArabicVoiceInfo] = useState(false);
+  const hasRealArabicVoice = getNaturalVoices('ar', voices).length > 0;
+  useEffect(() => {
+    if (isArabic && voicesChecked && !hasRealArabicVoice && !isElevenLabsConfigured()) {
+      setShowArabicVoiceInfo(true);
+      const timer = setTimeout(() => setShowArabicVoiceInfo(false), 8000);
+      return () => clearTimeout(timer);
+    }
+    setShowArabicVoiceInfo(false);
+    return undefined;
+  }, [isArabic, voicesChecked, hasRealArabicVoice]);
 
   // Initialize user email from session
   useEffect(() => {
@@ -504,13 +653,26 @@ export default function VoiceInterface({
     }
   }, []);
 
+  useEffect(() => () => clearTimeout(notificationTimerRef.current), []);
+
+  // Utility Functions
+  const showNotification = useCallback((message, type = "info") => {
+    // A new notice replaces the old one and gets its own full three seconds
+    clearTimeout(notificationTimerRef.current);
+    setNotification({ message, type });
+    notificationTimerRef.current = setTimeout(() => setNotification(null), 3000);
+  }, []);
+
   // Voice Recognition Setup
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      showNotification("Speech recognition not supported in this browser", "error");
+      // Shown on the screen itself (with a way to type instead), not as a toast
+      setSpeechSupported(false);
+      recognitionRef.current = null;
       return;
     }
+    setSpeechSupported(true);
 
     const recognition = new SpeechRecognition();
     recognition.continuous = true; // Enable continuous listening
@@ -523,12 +685,14 @@ export default function VoiceInterface({
       setIsListening(true);
       setLastTranscript("");
       setConfidence(0);
+      setMicIssue(null);
       finalTranscriptRef.current = "";
+      interimTranscriptRef.current = "";
+      stopRequestedRef.current = false;
     };
 
     recognition.onresult = (event) => {
       let interimTranscript = "";
-      let finalTranscript = "";
 
       // Process all results
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -537,8 +701,10 @@ export default function VoiceInterface({
         const confidence = result[0].confidence;
 
         if (result.isFinal) {
-          finalTranscript += transcript;
-          finalTranscriptRef.current = finalTranscript;
+          // Added to what was already heard: two phrases finalised within
+          // the silence window used to overwrite each other
+          finalTranscriptRef.current = `${finalTranscriptRef.current} ${transcript}`.trim();
+          confidenceRef.current = confidence;
 
           // Start 0.8-second silence timer
           if (silenceTimeoutRef.current) {
@@ -547,8 +713,10 @@ export default function VoiceInterface({
 
           silenceTimeoutRef.current = setTimeout(() => {
             if (finalTranscriptRef.current.trim()) {
-              handleVoiceInputCallbackRef.current?.(finalTranscriptRef.current.trim(), confidence);
+              const heard = finalTranscriptRef.current.trim();
               finalTranscriptRef.current = "";
+              interimTranscriptRef.current = "";
+              handleVoiceInputCallbackRef.current?.(heard, confidence);
             }
             // Stop listening after processing
             if (recognitionRef.current) {
@@ -557,10 +725,11 @@ export default function VoiceInterface({
           }, 800); // 0.8-second buffer
         } else {
           interimTranscript += transcript;
-          setLastTranscript(finalTranscriptRef.current + interimTranscript);
           setConfidence(confidence);
         }
       }
+      interimTranscriptRef.current = interimTranscript;
+      setLastTranscript(`${finalTranscriptRef.current} ${interimTranscript}`.trim());
     };
 
     recognition.onend = () => {
@@ -568,6 +737,20 @@ export default function VoiceInterface({
       setVoiceLevel(0);
       if (silenceTimeoutRef.current) {
         clearTimeout(silenceTimeoutRef.current);
+      }
+      // Speech finalised just before the end (for example when the learner
+      // taps Stop mid-sentence, which makes the browser deliver its last
+      // result and then end) used to be dropped with the silence timer.
+      // It is sent now instead. After a tap on Stop, words still marked
+      // as interim are sent too.
+      const heard = finalTranscriptRef.current.trim() ||
+        (stopRequestedRef.current ? interimTranscriptRef.current.trim() : "");
+      finalTranscriptRef.current = "";
+      interimTranscriptRef.current = "";
+      stopRequestedRef.current = false;
+      setLastTranscript("");
+      if (heard) {
+        handleVoiceInputCallbackRef.current?.(heard, confidenceRef.current);
       }
     };
 
@@ -577,7 +760,8 @@ export default function VoiceInterface({
       if (silenceTimeoutRef.current) {
         clearTimeout(silenceTimeoutRef.current);
       }
-      console.error("Speech recognition error:", event.error);
+      // An expected condition (no speech, blocked mic), shown to the learner below
+      console.warn("Speech recognition error:", event.error);
 
       // Surface a clear, actionable message instead of failing silently
       const messages = language === 'ar' ? {
@@ -593,6 +777,8 @@ export default function VoiceInterface({
         'no-speech': "I didn't hear anything. Please try again.",
         'network': "Couldn't reach the speech recognition service.",
       };
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') setMicIssue('denied');
+      if (event.error === 'audio-capture') setMicIssue('missing');
       if (messages[event.error]) {
         showNotification(messages[event.error], event.error === 'no-speech' ? "info" : "error");
       }
@@ -609,17 +795,28 @@ export default function VoiceInterface({
         recognition.onresult = null;
         recognition.onend = null;
         recognition.onerror = null;
+        // Leaving the screen must not leave the microphone on
+        try { recognition.abort(); } catch (error) { /* not started */ }
       }
     };
-  }, [language]);
+  }, [language, showNotification]);
 
   // Audio Level Monitoring
   useEffect(() => {
     if (!isListening) return;
+    // Set when this effect is cleaned up. getUserMedia can resolve after
+    // listening has already ended; without this flag that late stream was
+    // never stopped (the browser's mic indicator stayed on) and its level
+    // loop ran forever.
+    let cancelled = false;
 
     const setupAudioContext = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         micStreamRef.current = stream;
         audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
         analyserRef.current = audioContextRef.current.createAnalyser();
@@ -632,7 +829,7 @@ export default function VoiceInterface({
         const dataArray = new Uint8Array(bufferLength);
 
         const updateLevel = () => {
-          if (!isListening) return;
+          if (cancelled) return;
 
           analyserRef.current.getByteFrequencyData(dataArray);
           const average = dataArray.reduce((sum, value) => sum + value, 0) / bufferLength;
@@ -650,6 +847,7 @@ export default function VoiceInterface({
     setupAudioContext();
 
     return () => {
+      cancelled = true;
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
@@ -666,188 +864,169 @@ export default function VoiceInterface({
     };
   }, [isListening]);
 
+  // The voice the tutor speaks with: the learner's pick when it suits the
+  // language, otherwise the best one found for it
+  const voiceOptions = isArabic ? getArabicVoices(voices) : getNaturalVoices(language, voices);
+  const pickVoice = useCallback(() => {
+    const options = isArabic ? getArabicVoices(voices) : getNaturalVoices(language, voices);
+    const chosen = (selectedVoiceLocal && options.find((v) => v.name === selectedVoiceLocal)) || options[0] || null;
+    if (chosen) return chosen;
+    const fallback = voices.find((v) => (v.lang || '').toLowerCase().startsWith(isArabic ? 'ar' : 'en'));
+    return fallback || null;
+  }, [isArabic, language, voices, selectedVoiceLocal]);
+
   // Enhanced Voice Synthesis for Arabic/English
   const speak = useCallback((text) => {
     if (!text || !autoSpeak) return;
+    const cleanText = speechText(text);
+    if (!cleanText) return;
 
-    if (extSpeak) {
-      extSpeak(text);
-      return;
-    }
-
-    // Use ElevenLabs for Arabic when API key is configured
-    if (language === 'ar' && isElevenLabsConfigured()) {
-      if (recognitionRef.current && isListening) {
-        recognitionRef.current.stop();
-        setIsListening(false);
-      }
-      setIsSpeaking(true);
-      const cleanText = text
-        .replace(/🎙️|📱|⚙️|🔊|🎯|✨|💬|📋|🗑️|💾|🧭/g, '')
-        .replace(/\*\*([^*]+)\*\*/g, '$1')
-        .replace(/\n+/g, '. ')
-        .replace(/\. \. +/g, '. ')
-        .trim();
-      speakWithElevenLabs(cleanText, {
-        rate: speedLocal,
-        onStart: () => setIsSpeaking(true),
-        onEnd: () => setIsSpeaking(false),
-      }).catch((err) => {
-        console.warn('ElevenLabs TTS error, falling back to browser TTS:', err);
-        setIsSpeaking(false);
-        // fall through to browser speech synthesis below
-        window.speechSynthesis?.cancel();
-        const fallbackUtterance = new SpeechSynthesisUtterance(cleanText);
-        fallbackUtterance.lang = 'ar-SA';
-        fallbackUtterance.rate = speedLocal;
-        fallbackUtterance.pitch = pitchLocal;
-        fallbackUtterance.volume = volumeLocal;
-        fallbackUtterance.onstart = () => setIsSpeaking(true);
-        fallbackUtterance.onend = () => setIsSpeaking(false);
-        window.speechSynthesis?.speak(fallbackUtterance);
-      });
-      return;
-    }
-
-    if (!window.speechSynthesis) {
-      console.warn('🚨 SpeechSynthesis not supported in this browser');
-      return;
-    }
-
-    // Ensure voices are loaded (important for Arabic voices)
-    if (voices.length === 0) {
-      const availableVoices = window.speechSynthesis.getVoices();
-      if (availableVoices.length === 0) {
-        // Wait for voices to load
-        setTimeout(() => {
-          speak(text);
-        }, 100);
-        return;
-      }
-    }
-
-    // Stop any ongoing speech recognition when starting to speak
+    // Speaking and listening at once would make the tutor hear itself
     if (recognitionRef.current && isListening) {
-      recognitionRef.current.stop();
+      try { recognitionRef.current.stop(); } catch (error) { /* already stopped */ }
       setIsListening(false);
     }
 
-    window.speechSynthesis.cancel();
-    setIsSpeaking(true);
+    const token = speakTokenRef.current + 1;
+    speakTokenRef.current = token;
 
-    // Clean text for better speech
-    const cleanText = text
-      .replace(/🎙️|📱|⚙️|🔊|🎯|✨|💬|📋|🗑️|💾|🧭/g, '')
-      .replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/\n+/g, '. ')
-      .replace(/\. \. +/g, '. ')
-      .trim();
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-
-    // Get voices for current language (enhanced for Arabic)
-    let naturalVoices;
-    if (language === 'ar') {
-      naturalVoices = getArabicVoices(voices); // Always returns at least synthetic Arabic voices
-    } else {
-      naturalVoices = getNaturalVoices(language, voices);
-    }
-
-
-    let selectedVoice = null;
-
-    // First try to use user's selected voice if it's natural
-    if (selectedVoiceLocal && naturalVoices.find(v => v.name === selectedVoiceLocal)) {
-      selectedVoice = voices.find(v => v.name === selectedVoiceLocal);
-    }
-    // Otherwise use the best natural voice available
-    else if (naturalVoices.length > 0) {
-      selectedVoice = naturalVoices[0]; // Use the highest quality voice
-    }
-    // Enhanced fallback for Arabic
-    else if (language === 'ar') {
-      // Try any Arabic voice
-      selectedVoice = voices.find(v =>
-        v.lang?.toLowerCase().includes('ar') ||
-        v.name.toLowerCase().includes('arab') ||
-        v.name.includes('العربية')
-      );
-
-      if (selectedVoice) {
-      } else {
-        console.warn('🚨 No Arabic voices found! Creating synthetic voice.');
-        // Create a synthetic Arabic voice entry
-        selectedVoice = {
-          name: 'Arabic Synthetic',
-          lang: 'ar-SA',
-          voiceURI: 'ar-SA'
-        };
-      }
-    }
-    // Final fallback to any voice in the language
-    else {
-      selectedVoice = voices.find(v => {
-        return v.lang?.startsWith('en');
-      });
-    }
-
-    if (selectedVoice) {
-      // Handle synthetic Arabic voices specially
-      if (selectedVoice.synthetic && language === 'ar') {
-        utterance.lang = selectedVoice.lang;
-      } else if (!selectedVoice.synthetic) {
-        utterance.voice = selectedVoice;
-        utterance.lang = selectedVoice.lang;
-      }
-    } else {
-      // Absolute fallback to language setting
-      if (language === 'ar') {
-        utterance.lang = 'ar-SA';
-      } else {
-        utterance.lang = 'en-US';
-      }
-    }
-
-    // Ensure Arabic text is properly handled
-    if (language === 'ar' && cleanText) {
-      // Force Arabic language settings for better pronunciation
-      if (!utterance.lang || !utterance.lang.startsWith('ar')) {
-        utterance.lang = 'ar-SA';
-      }
-    }
-
-    // Natural speech settings for AI responses
-    utterance.rate = Math.max(0.8, Math.min(speedLocal, 1.1)); // Constrain speed for naturalness
-    utterance.pitch = Math.max(0.8, Math.min(pitchLocal, 1.2)); // Natural pitch range
-    utterance.volume = volumeLocal;
-
-    // Enhanced settings for premium voices
-    if (selectedVoice && selectedVoice.name.includes('Natural')) {
-      utterance.rate = Math.max(0.85, Math.min(speedLocal, 1.0)); // Slower for premium voices
-      utterance.pitch = Math.max(0.9, Math.min(pitchLocal, 1.1)); // More natural pitch
-    }
-
-    utterance.onstart = () => {
+    // Use ElevenLabs for Arabic when API key is configured
+    if (isArabic && isElevenLabsConfigured()) {
+      window.speechSynthesis?.cancel();
+      speechEngineRef.current = 'elevenlabs';
       setIsSpeaking(true);
-    };
+      speakWithElevenLabs(cleanText, {
+        rate: speedLocal,
+        onStart: () => { if (speakTokenRef.current === token) setIsSpeaking(true); },
+        onEnd: () => { if (speakTokenRef.current === token) setIsSpeaking(false); },
+      }).catch((err) => {
+        console.warn('ElevenLabs TTS error, falling back to browser TTS:', err);
+        if (speakTokenRef.current !== token) return;
+        setIsSpeaking(false);
+        speakWithBrowser(cleanText, token);
+      });
+      return;
+    }
 
-    utterance.onend = () => {
-      setIsSpeaking(false);
-    };
+    speakWithBrowser(cleanText, token);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSpeak, isArabic, isListening, speedLocal, pickVoice, pitchLocal, volumeLocal, voices]);
 
-    utterance.onerror = (event) => {
-      setIsSpeaking(false);
-      console.warn(`Speech synthesis error: ${event.error}`);
-    };
+  // Browser speech: the text is queued a sentence or two at a time. The
+  // utterances are kept in a ref, because Chrome can drop an utterance that
+  // nothing references and then never report that it ended.
+  const speakWithBrowser = (cleanText, token) => {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
+      console.warn('SpeechSynthesis not supported in this browser');
+      return;
+    }
 
-    window.speechSynthesis.speak(utterance);
-  }, [extSpeak, autoSpeak, voices, selectedVoiceLocal, speedLocal, pitchLocal, volumeLocal, language, isListening]);
+    synth.cancel();
+    speechEngineRef.current = 'browser';
+    const uiLang = isArabic ? 'ar' : 'en';
+    // The learner's chosen voice for the interface language; the best
+    // available voice for the other language
+    const voiceFor = (lang) => {
+      if (lang === uiLang) return pickVoice();
+      const options = lang === 'ar' ? getArabicVoices(voices) : getNaturalVoices('en', voices);
+      return options[0] || null;
+    };
+    const chunks = splitForSpeech(cleanText);
+    if (chunks.length === 0) return;
+
+    const utterances = chunks.map((chunk, index) => {
+      const lang = chunkLanguage(chunk, uiLang);
+      const voice = voiceFor(lang);
+      // Natural speech settings, a little slower for the premium voices
+      const premium = Boolean(voice && !voice.synthetic && /Natural/.test(voice.name));
+      const utterance = new window.SpeechSynthesisUtterance(chunk);
+      if (voice && !voice.synthetic) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+      } else {
+        // A synthetic entry (or none): ask for the language and let the browser choose
+        utterance.lang = voice?.lang || (lang === 'ar' ? 'ar-SA' : 'en-US');
+      }
+      utterance.rate = premium ? Math.max(0.85, Math.min(speedLocal, 1.0)) : Math.max(0.8, Math.min(speedLocal, 1.1));
+      utterance.pitch = premium ? Math.max(0.9, Math.min(pitchLocal, 1.1)) : Math.max(0.8, Math.min(pitchLocal, 1.2));
+      utterance.volume = volumeLocal;
+      utterance.onstart = () => {
+        if (speakTokenRef.current === token) setIsSpeaking(true);
+      };
+      utterance.onend = () => {
+        if (speakTokenRef.current === token && index === chunks.length - 1) setIsSpeaking(false);
+      };
+      utterance.onerror = (event) => {
+        if (speakTokenRef.current !== token) return;
+        // "interrupted"/"canceled" come from our own cancel() and are expected
+        if (event?.error !== 'interrupted' && event?.error !== 'canceled') {
+          console.warn(`Speech synthesis error: ${event?.error}`);
+        }
+        setIsSpeaking(false);
+      };
+      return utterance;
+    });
+
+    utterancesRef.current = utterances;
+    setIsSpeaking(true);
+    utterances.forEach((utterance) => synth.speak(utterance));
+  };
+
+  // Safety net: if the browser never reports the end of speech, the
+  // "Speaking" state still ends once nothing is speaking or queued
+  useEffect(() => {
+    if (!isSpeaking || speechEngineRef.current !== 'browser') return undefined;
+    let idleChecks = 0;
+    const timer = setInterval(() => {
+      const synth = window.speechSynthesis;
+      if (!synth || (!synth.speaking && !synth.pending)) {
+        idleChecks += 1;
+        if (idleChecks >= 2) setIsSpeaking(false);
+      } else {
+        idleChecks = 0;
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isSpeaking]);
 
   const stopSpeaking = useCallback(() => {
+    speakTokenRef.current += 1;
     stopElevenLabsSpeech();
-    window.speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
+    utterancesRef.current = [];
     setIsSpeaking(false);
   }, []);
+
+  // Stop speaking when leaving the screen
+  useEffect(() => () => {
+    stopElevenLabsSpeech();
+    window.speechSynthesis?.cancel();
+  }, []);
+
+  const clearCurrentSession = useCallback(() => {
+    // Clear enhanced memory system
+    clearVoiceConversationMemory();
+    requestIdRef.current += 1;
+    setIsProcessing(false);
+    setIsSlow(false);
+
+    // Reset to just welcome message (like chat interface)
+    const fresh = [{ sender: "assistant", text: t.welcomeMessage, id: newMessageId(), welcome: true }];
+    latestMessagesRef.current = fresh;
+    setMessages(fresh);
+    setShowClearConfirm(false);
+  }, [t.welcomeMessage]);
+
+  const repeatLastMessage = useCallback(() => {
+    const lastAssistantMessage = [...latestMessagesRef.current]
+      .reverse()
+      .find(m => m.sender !== "user" && !m.isCommand && !m.error && m.text);
+
+    if (lastAssistantMessage) {
+      speak(lastAssistantMessage.text);
+    }
+  }, [speak]);
 
   // Voice Command Processing
   const processVoiceCommand = useCallback((text) => {
@@ -883,112 +1062,101 @@ export default function VoiceInterface({
       }
     }
     return false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onSwitchMode, stopSpeaking, language]);
+  }, [onSwitchMode, stopSpeaking, language, showNotification, clearCurrentSession, repeatLastMessage]);
+
+  /**
+   * Send what was heard to the tutor. `retry` asks again for the last
+   * question after an error, without adding it a second time.
+   */
+  const askTutor = useCallback(async (transcript, { retry = false, confidence: heardConfidence } = {}) => {
+    const text = (transcript || '').trim();
+    if (!text) return;
+
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    setIsProcessing(true);
+    setIsSlow(false);
+
+    const current = latestMessagesRef.current.filter((m) => !m.error);
+    const next = retry
+      ? current
+      : [...current, { sender: "user", text, id: newMessageId(), confidence: heardConfidence }];
+    latestMessagesRef.current = next;
+    setMessages(next);
+    saveVoiceConversationMemory(next);
+
+    // Track message and award points
+    if (!retry && userEmail) {
+      recordMessage(userEmail);
+      awardPoints(userEmail, 'VOICE_MESSAGE');
+      // The "send messages" daily task counts spoken questions too
+      updateTaskProgress(userEmail, 'chat_messages', 1);
+    }
+
+    const slowTimer = setTimeout(() => {
+      if (requestIdRef.current === requestId) setIsSlow(true);
+    }, SLOW_REPLY_MS);
+
+    const append = (message) => {
+      const updated = [...latestMessagesRef.current, message];
+      latestMessagesRef.current = updated;
+      setMessages(updated);
+      saveVoiceConversationMemory(updated);
+    };
+
+    try {
+      const responseText = await getVoiceAIResponse(text, buildConversationContext(next));
+      if (requestIdRef.current !== requestId) return; // stopped or cleared meanwhile
+
+      append({ sender: "assistant", text: responseText, id: newMessageId() });
+      if (autoSpeak) {
+        speak(responseText);
+      }
+    } catch (error) {
+      if (requestIdRef.current !== requestId) return;
+      console.warn("AI processing error:", error?.message || error);
+      const code = typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'unreachable';
+      append({ sender: "assistant", error: code, text: '', id: newMessageId() });
+      // A voice learner may not be reading the screen, so the notice is spoken too
+      speak(code === 'offline' ? t.errorOffline : t.errorUnreachable);
+    } finally {
+      clearTimeout(slowTimer);
+      if (requestIdRef.current === requestId) {
+        setIsProcessing(false);
+        setIsSlow(false);
+      }
+    }
+  }, [autoSpeak, speak, userEmail, t.errorOffline, t.errorUnreachable]);
 
   // Handle Voice Input - defined after speak and processVoiceCommand to satisfy dependencies
-  const handleVoiceInputCallback = useCallback(async (transcript, confidence) => {
+  const handleVoiceInputCallback = useCallback(async (transcript, heardConfidence) => {
     if (!transcript.trim()) return;
-
 
     // Check for voice commands first
     if (commandMode && processVoiceCommand(transcript)) {
       return;
     }
 
-    setIsProcessing(true);
-
-    const newUserMessage = {
-      sender: "user",
-      text: transcript,
-      id: Date.now(),
-      confidence: confidence
-    };
-
-    // Update messages immediately with user message (like chat interface)
-    setMessages(prev => {
-      const updated = [...prev, newUserMessage];
-      // Save immediately when user sends message
-      saveVoiceConversationMemory(updated);
-      return updated;
-    });
-
-    // Track message and award points
-    if (userEmail) {
-      recordMessage(userEmail);
-      awardPoints(userEmail, 'VOICE_MESSAGE');
-    }
-
-    try {
-      // Build conversation context from ALL previous messages (like chat interface)
-      const updatedMessages = [...messages, newUserMessage];
-      const conversationContext = buildConversationContext(updatedMessages);
-
-
-      const responseText = await getVoiceAIResponse(transcript, conversationContext);
-
-      // Add AI response to messages (like chat interface)
-      setMessages(prev => {
-        const updated = [...prev, { sender: "assistant", text: responseText, id: Date.now() + 1 }];
-        // Save after AI response
-        saveVoiceConversationMemory(updated);
-        return updated;
-      });
-
-      if (autoSpeak) {
-        speak(responseText);
-      }
-
-    } catch (error) {
-      console.error("AI processing error:", error);
-      const errorMsg = "I'm having trouble connecting right now. Please try again in a moment.";
-      setMessages(prev => {
-        const updated = [...prev, { sender: "assistant", text: errorMsg, id: Date.now() + 1 }];
-        saveVoiceConversationMemory(updated);
-        return updated;
-      });
-
-      showNotification("Failed to process voice input", "error");
-    } finally {
-      setIsProcessing(false);
-    }
-  }, [messages, commandMode, processVoiceCommand, speak, autoSpeak, userEmail]);
+    await askTutor(transcript, { confidence: heardConfidence });
+  }, [commandMode, processVoiceCommand, askTutor]);
 
   // Keep ref in sync so the recognition useEffect always calls the latest version
   handleVoiceInputCallbackRef.current = handleVoiceInputCallback;
 
-  // Utility Functions
-  const showNotification = (message, type = "info") => {
-    setNotification({ message, type });
-    setTimeout(() => setNotification(null), 3000);
+  const handleRetry = () => {
+    const lastUser = [...latestMessagesRef.current].reverse().find((m) => m.sender === 'user');
+    if (lastUser) askTutor(lastUser.text, { retry: true });
   };
 
-  const clearCurrentSession = () => {
-    const welcomeMsg = language === 'ar'
-      ? "مرحباً! أنا مساعدك في المحادثة\n• يمكنني مساعدتك في الأسئلة وتقديم المعلومات\n• كيف يمكنني مساعدتك اليوم؟"
-      : "Hello! I'm your Chat Assistant\n• I can help you with questions and provide information\n• How can I help you today?";
-
-    // Clear enhanced memory system
-    clearVoiceConversationMemory();
-
-    // Reset to just welcome message (like chat interface)
-    setMessages([{
-      sender: "assistant",
-      text: welcomeMsg,
-      id: Date.now()
-    }]);
+  // Stop waiting for a slow reply
+  const handleStopWaiting = () => {
+    requestIdRef.current += 1;
+    setIsProcessing(false);
+    setIsSlow(false);
+    const updated = [...latestMessagesRef.current, { sender: "assistant", error: 'stopped', text: '', id: newMessageId() }];
+    latestMessagesRef.current = updated;
+    setMessages(updated);
   };
-
-  const repeatLastMessage = () => {
-    const lastAssistantMessage = [...messages]
-      .reverse()
-      .find(m => m.sender === "assistant" && !m.isCommand);
-
-    if (lastAssistantMessage) {
-      speak(lastAssistantMessage.text);
-    }
-  };
-
 
   const startListening = async () => {
     const recognition = recognitionRef.current;
@@ -1025,11 +1193,16 @@ export default function VoiceInterface({
         stream.getTracks().forEach((track) => track.stop());
       }
     } catch (err) {
-      console.error("Microphone permission error:", err);
+      console.warn("Microphone permission error:", err);
+      // "No microphone" and "permission denied" need different next steps
+      const missing = err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError' || err.name === 'OverconstrainedError');
+      setMicIssue(missing ? 'missing' : 'denied');
       showNotification(
-        language === 'ar'
-          ? "لا يمكن الوصول إلى الميكروفون. يرجى السماح بالإذن من المتصفح."
-          : "Can't access the microphone. Please allow mic permission in your browser.",
+        missing
+          ? t.micMissing
+          : (language === 'ar'
+            ? "لا يمكن الوصول إلى الميكروفون. يرجى السماح بالإذن من المتصفح."
+            : "Can't access the microphone. Please allow mic permission in your browser."),
         "error"
       );
       return;
@@ -1062,8 +1235,13 @@ export default function VoiceInterface({
 
     // Process any accumulated speech before stopping
     if (finalTranscriptRef.current.trim()) {
-      handleVoiceInputCallback(finalTranscriptRef.current.trim(), confidence);
+      const heard = finalTranscriptRef.current.trim();
       finalTranscriptRef.current = "";
+      interimTranscriptRef.current = "";
+      handleVoiceInputCallback(heard, confidence);
+    } else {
+      // Nothing final yet: what the browser delivers as it ends is sent (see onend)
+      stopRequestedRef.current = true;
     }
 
     if (recognitionRef.current && isListening) {
@@ -1071,514 +1249,389 @@ export default function VoiceInterface({
     }
   };
 
-  // Navigation Configuration - Split into left and right groups
+  // Load a saved conversation. "continue" adds it after the current one.
+  const handleLoadSaved = (loaded, mode = 'replace') => {
+    const saved = (Array.isArray(loaded) ? loaded : loaded?.messages || [])
+      .filter((m) => m && typeof m.text === 'string' && !m.error);
+    setShowExploreModal(false);
+    if (saved.length === 0) return;
+    requestIdRef.current += 1;
+    setIsProcessing(false);
+    stopSpeaking();
+    const current = latestMessagesRef.current.filter((m) => !m.error);
+    const incoming = (mode === 'continue' ? saved.slice(1) : saved)
+      .map((m) => ({ ...m, sender: m.sender === 'user' ? 'user' : 'assistant' }));
+    // Unique ids, so a conversation continued twice never repeats a React key
+    const taken = new Set(mode === 'continue' ? current.map((m) => m.id) : []);
+    const withIds = incoming.map((m) => {
+      const id = typeof m.id === 'number' && !taken.has(m.id) ? m.id : newMessageId();
+      taken.add(id);
+      return { ...m, id };
+    });
+    const next = mode === 'continue' ? [...current, ...withIds] : withIds;
+    latestMessagesRef.current = next;
+    setMessages(next);
+    saveVoiceConversationMemory(next);
+  };
+
+  // Escape closes the clear confirmation; focus returns to the Clear button
+  useEffect(() => {
+    if (!showClearConfirm) return undefined;
+    clearCancelRef.current?.focus();
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setShowClearConfirm(false);
+        clearButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showClearConfirm]);
+
+  const hasConversation = messages.some((m) => m.sender === 'user');
+
+  // Navigation: where to go (start side) and what to do with the conversation (end side)
   const leftButtons = [
     ...(onBack ? [{
       id: 'home',
-      icon: '🏠',
-      label: language === 'ar' ? 'الرئيسية' : 'Home',
-      onClick: onBack,
-      variant: 'white'
+      Icon: Home,
+      label: t.home,
+      onClick: onBack
     }] : []),
     {
       id: 'chat-mode',
-      icon: '💬',
+      Icon: MessageSquare,
       label: t.chatMode,
-      onClick: () => onSwitchMode?.('chat'),
-      variant: 'white'
+      onClick: () => onSwitchMode?.('chat')
     }
   ];
 
   const rightButtons = [
     {
       id: 'save',
-      icon: '💾',
+      Icon: Bookmark,
       label: t.save,
       onClick: () => setShowSaveModal(true),
-      variant: 'white',
-      disabled: messages.length <= 1
+      disabled: !hasConversation
     },
     {
       id: 'explore',
-      icon: '🌟',
-      label: t.explore || 'Explore',
+      Icon: Compass,
+      label: t.explore,
       onClick: () => setShowExploreModal(true),
-      variant: 'white',
       className: 'explore-button'
     }
   ];
 
+  // One state at a time for the microphone, shown as a steady ring + a word
+  const micState = isProcessing ? 'processing' : isListening ? 'listening' : isSpeaking ? 'speaking' : 'idle';
+  const idleText = !speechSupported
+    ? t.unsupported
+    : micIssue === 'denied' ? t.micDenied
+    : micIssue === 'missing' ? t.micMissing
+    : t.ready;
+  const statusText = {
+    processing: t.processing,
+    listening: t.listening,
+    speaking: t.speaking,
+    idle: idleText
+  }[micState];
+
+  const fade = reducedMotion
+    ? { initial: false, animate: { opacity: 1 } }
+    : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } };
+
+  const toastMotion = {
+    initial: { opacity: 0, y: -6 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0 },
+    transition: { duration: reducedMotion ? 0 : 0.2 }
+  };
+
+  const errorText = (code) => (
+    code === 'offline' ? t.errorOffline : code === 'stopped' ? t.stopped : t.errorUnreachable
+  );
+  const lastIndex = messages.length - 1;
+
+  const renderNavButton = (button) => (
+    <button
+      key={button.id}
+      type="button"
+      className={`header-button mz-conv-btn ${button.className || ''}`}
+      onClick={button.onClick}
+      disabled={button.disabled}
+      aria-label={button.label}
+    >
+      <button.Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+      <span className="button-text">{button.label}</span>
+    </button>
+  );
+
   return (
     <motion.div
       className="voice-area"
+      dir={isArabic ? 'rtl' : 'ltr'}
+      lang={isArabic ? 'ar' : 'en'}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: reducedMotion ? 0 : 0.6 }}
+      transition={{ duration: reducedMotion ? 0 : 0.2 }}
     >
-      {/* Notification System */}
-      <AnimatePresence>
-        {notification && (
-          <motion.div
-            className={`voice-notification ${notification.type}`}
-            style={{
-              position: 'fixed',
-              top: '20px',
-              right: '20px',
-              zIndex: 1000,
-              padding: '12px 16px',
-              borderRadius: '8px',
-              color: 'white',
-              fontWeight: '500',
-              background: notification.type === 'error' ? 'rgba(239, 68, 68, 0.9)' : 'rgba(16, 185, 129, 0.9)'
-            }}
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-          >
-            {notification.message}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <h1 className="mz-visually-hidden">{t.voiceAssistant}</h1>
 
-      {/* Memory Status Notification */}
-      <AnimatePresence>
-        {showMemoryStatus && (
-          <motion.div
-            style={{
-              position: 'fixed',
-              top: '20px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'rgba(16, 185, 129, 0.9)',
-              color: 'white',
-              padding: '12px 16px',
-              borderRadius: '12px',
-              fontSize: '0.9rem',
-              fontWeight: '500',
-              zIndex: 1001,
-              backdropFilter: 'blur(10px)',
-              boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)'
-            }}
-            initial={{ opacity: 0, y: -20, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.9 }}
-          >
-            💾 {t.memoryRestored}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Notices */}
+      <div className="mz-toast-stack">
+        <AnimatePresence>
+          {notification && (
+            <motion.div
+              key="notification"
+              className={`mz-conv-toast voice-notification is-${notification.type}`}
+              role={notification.type === 'error' ? 'alert' : 'status'}
+              {...toastMotion}
+            >
+              {notification.type === 'error'
+                ? <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+                : notification.type === 'success'
+                  ? <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+                  : <Info size={18} strokeWidth={1.75} aria-hidden="true" />}
+              <span>{notification.message}</span>
+            </motion.div>
+          )}
+          {showMemoryStatus && (
+            <motion.div key="memory" className="mz-conv-toast is-success" role="status" {...toastMotion}>
+              <History size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.memoryRestored}</span>
+            </motion.div>
+          )}
+          {showArabicVoiceInfo && (
+            <motion.div key="arabic-voice" className="mz-conv-toast" role="status" {...toastMotion}>
+              <Info size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.syntheticVoice}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
-      {/* Arabic Voice Information */}
-      <AnimatePresence>
-        {showArabicVoiceInfo && (
-          <motion.div
-            style={{
-              position: 'fixed',
-              top: '80px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'rgba(59, 130, 246, 0.9)',
-              color: 'white',
-              padding: '16px 20px',
-              borderRadius: '12px',
-              fontSize: '0.85rem',
-              fontWeight: '500',
-              zIndex: 1001,
-              backdropFilter: 'blur(10px)',
-              boxShadow: '0 4px 15px rgba(59, 130, 246, 0.3)',
-              maxWidth: '90%',
-              textAlign: 'center'
-            }}
-            initial={{ opacity: 0, y: -20, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.9 }}
-          >
-            🎙️ {language === 'ar' ?
-              'استخدام صوت عربي اصطناعي - لتحسين الجودة، قم بتثبيت أصوات عربية من إعدادات النظام' :
-              'Using synthetic Arabic voice - Install Arabic voices in system settings for better quality'
-            }
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <header className="voice-topbar">
+        <div className="mz-conv-group floating-nav-buttons-left">
+          {leftButtons.map(renderNavButton)}
+        </div>
+        <div className="mz-conv-group floating-nav-buttons-right">
+          {rightButtons.map(renderNavButton)}
+        </div>
+      </header>
 
-      {/* Left Navigation Buttons */}
-      <motion.div
-        className="floating-nav-buttons-left"
-        style={{
-          position: 'fixed',
-          top: '20px',
-          left: '20px',
-          display: 'flex',
-          flexDirection: 'row',
-          gap: '12px',
-          zIndex: 1000,
-          direction: language === 'ar' ? 'rtl' : 'ltr'
-        }}
-        initial={{ x: -100, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: reducedMotion ? 0.1 : 0.6, ease: 'easeOut' }}
-      >
-        {leftButtons.map((button, index) => (
-          <motion.button
-            key={button.id}
-            className={`header-button ${button.variant || ''} ${button.className || ''}`}
-            onClick={button.onClick}
-            disabled={button.disabled}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: (index + 1) * 0.1, duration: reducedMotion ? 0.1 : 0.3 }}
-            whileHover={!button.disabled && !reducedMotion ? { scale: 1.05, y: -2 } : {}}
-            whileTap={!button.disabled ? { scale: 0.95 } : {}}
-            style={{
-              opacity: button.disabled ? 0.5 : 1,
-              justifyContent: 'center',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <span>{button.icon}</span>
-            <span className="button-text">{button.label}</span>
-          </motion.button>
-        ))}
-      </motion.div>
-
-      {/* Right Navigation Buttons */}
-      <motion.div
-        className="floating-nav-buttons-right"
-        style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          display: 'flex',
-          flexDirection: 'row',
-          gap: '12px',
-          zIndex: 1000,
-          direction: language === 'ar' ? 'rtl' : 'ltr'
-        }}
-        initial={{ x: 100, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: reducedMotion ? 0.1 : 0.6, ease: 'easeOut' }}
-      >
-        {rightButtons.map((button, index) => (
-          <motion.button
-            key={button.id}
-            className={`header-button ${button.variant || ''} ${button.className || ''}`}
-            onClick={button.onClick}
-            disabled={button.disabled}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: (index + 1) * 0.1, duration: reducedMotion ? 0.1 : 0.3 }}
-            whileHover={!button.disabled && !reducedMotion ? { scale: 1.05, y: -2 } : {}}
-            whileTap={!button.disabled ? { scale: 0.95 } : {}}
-            style={{
-              opacity: button.disabled ? 0.5 : 1,
-              justifyContent: 'center',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <span>{button.icon}</span>
-            <span className="button-text">{button.label}</span>
-          </motion.button>
-        ))}
-      </motion.div>
-
-
-
-      {/* Main Voice Controls */}
-      <motion.div
-        className="voice-main-controls"
-        style={{
-          padding: '2rem',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '1.5rem',
-          marginTop: '20px'
-        }}
-      >
+      {/* The moment: one big, calm microphone */}
+      <section className="voice-stage voice-main-controls" aria-label={t.voiceAssistant}>
         <motion.button
-          className="voice-main-button"
+          type="button"
+          className={`voice-main-button is-${micState} ${speechSupported ? '' : 'is-unsupported'}`}
           onClick={isListening ? stopListening : startListening}
-          disabled={isProcessing}
-          style={{
-            width: '120px',
-            height: '120px',
-            borderRadius: '50%',
-            border: 'none',
-            background: isListening
-              ? 'linear-gradient(45deg, #ef4444, #dc2626)'
-              : 'linear-gradient(45deg, #10b981, #059669)',
-            color: 'white',
-            fontSize: '2.5rem',
-            cursor: isProcessing ? 'not-allowed' : 'pointer',
-            boxShadow: '0 8px 25px rgba(0,0,0,0.3)',
-            transition: 'all 0.3s ease'
-          }}
-          whileHover={!isProcessing ? { scale: 1.05 } : {}}
-          whileTap={!isProcessing ? { scale: 0.95 } : {}}
-          animate={isListening ? {
-            scale: [1, 1.1, 1],
-            boxShadow: [
-              '0 8px 25px rgba(0,0,0,0.3)',
-              '0 12px 35px rgba(239, 68, 68, 0.4)',
-              '0 8px 25px rgba(0,0,0,0.3)'
-            ]
-          } : {}}
-          transition={{ repeat: isListening ? Infinity : 0, duration: 1.5 }}
-          title={isListening ? 'Click to stop listening (or wait 0.8 seconds after speaking)' : 'Click to start listening'}
+          disabled={isProcessing || !speechSupported}
+          aria-pressed={isListening}
+          aria-label={isListening ? t.micStop : t.micStart}
+          aria-describedby="mz-voice-status"
+          title={isListening ? t.micStop : t.micStart}
+          whileTap={!isProcessing && speechSupported && !reducedMotion ? { scale: 0.97 } : undefined}
         >
-          {isListening ? '🔴' : isProcessing ? '⚡' : '🗣️'}
+          {isProcessing ? (
+            <LoaderCircle size={40} strokeWidth={1.75} className="mz-spin" aria-hidden="true" />
+          ) : isListening ? (
+            <Square size={32} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+          ) : !speechSupported || micIssue ? (
+            <MicOff size={40} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Mic size={40} strokeWidth={1.75} aria-hidden="true" />
+          )}
         </motion.button>
 
-        <div className="voice-controls-row" style={{
-          display: 'flex',
-          gap: '1rem',
-          flexWrap: 'wrap',
-          justifyContent: 'center'
-        }}>
-          {isSpeaking && (
-            <motion.button
-              onClick={stopSpeaking}
-              style={{
-                padding: '0.75rem 1.5rem',
-                borderRadius: '8px',
-                border: '2px solid rgba(239, 68, 68, 0.3)',
-                background: 'linear-gradient(135deg, #ef4444, #dc2626)',
-                color: 'white',
-                cursor: 'pointer'
-              }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0 }}
-            >
-              🔇 {t.stop}
-            </motion.button>
-          )}
-
-          <motion.button
-            onClick={clearCurrentSession}
-            style={{
-              padding: '0.75rem 1.5rem',
-              borderRadius: '8px',
-              border: '2px solid rgba(156, 163, 175, 0.3)',
-              background: 'rgba(156, 163, 175, 0.1)',
-              color: 'var(--text-color)',
-              cursor: 'pointer',
-              direction: language === 'ar' ? 'rtl' : 'ltr'
-            }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            🗑️ {t.clear}
-          </motion.button>
+        {/* Live input level while listening (real data, not decoration) */}
+        <div className={`voice-level ${isListening ? 'is-on' : ''}`} aria-hidden="true">
+          <span style={{ transform: `scaleX(${isListening ? Math.max(0.04, voiceLevel) : 0})` }} />
         </div>
 
-        {/* Natural Voice Selector */}
-        <motion.div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.75rem',
-            marginTop: '1rem'
-          }}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          <span style={{
-            fontSize: '0.9rem',
-            color: 'var(--text-light)',
-            opacity: 0.8,
-            fontWeight: '500'
-          }}>
-            🎙️ AI Voice
-          </span>
-          <select
-            value={selectedVoiceLocal}
-            onChange={(e) => setSelectedVoiceLocal(e.target.value)}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: '8px',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              background: 'rgba(255, 255, 255, 0.1)',
-              color: 'white',
-              fontSize: '0.9rem',
-              backdropFilter: 'blur(10px)',
-              cursor: 'pointer',
-              minWidth: '200px',
-              textAlign: 'center'
-            }}
+        <p id="mz-voice-status" className={`voice-status ${micState === 'idle' && idleText !== t.ready ? 'is-note' : ''}`} role="status" aria-live="polite">{statusText}</p>
+
+        {/* What the microphone has heard so far, so the learner knows it is working */}
+        {isListening && lastTranscript && (
+          <p className="voice-heard" dir="auto">
+            <span className="mz-visually-hidden">{t.heard}: </span>
+            {lastTranscript}
+          </p>
+        )}
+
+        <div className="voice-controls-row">
+          {!speechSupported && onSwitchMode && (
+            <button type="button" className="mz-voice-btn is-primary" onClick={() => onSwitchMode('chat')}>
+              <MessageSquare size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.openChat}</span>
+            </button>
+          )}
+          {isProcessing && isSlow && (
+            <button type="button" className="mz-voice-btn secondary-btn" onClick={handleStopWaiting}>
+              <Square size={14} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+              <span>{t.stopWaiting}</span>
+            </button>
+          )}
+          {isSpeaking && (
+            <button type="button" className="mz-voice-btn secondary-btn" onClick={stopSpeaking}>
+              <VolumeX size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.stop}</span>
+            </button>
+          )}
+          <button
+            ref={clearButtonRef}
+            type="button"
+            className="mz-voice-btn is-quiet"
+            onClick={() => setShowClearConfirm(true)}
+            disabled={messages.length <= 1}
+            aria-label={t.clearTitle}
           >
-            <option value="" style={{ background: '#1a1a1a', color: 'white' }}>
-              Auto-select best voice
-            </option>
-            {(language === 'ar' ? getArabicVoices(voices) : getNaturalVoices(language, voices)).map(voice => (
-              <option
-                key={voice.name}
-                value={voice.name}
-                style={{ background: '#1a1a1a', color: 'white' }}
-              >
-                {voice.name.includes('Natural') ? '⭐ ' : ''}
-                {voice.name.length > 40 ? voice.name.substring(0, 40) + '...' : voice.name}
-              </option>
-            ))}
+            <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span>{t.clear}</span>
+          </button>
+        </div>
+        {isProcessing && isSlow && <p className="voice-slow">{t.slow}</p>}
+
+        <label className="voice-picker">
+          <span className="voice-picker-label">{t.voice}</span>
+          <select
+            value={voiceOptions.some((v) => v.name === selectedVoiceLocal) ? selectedVoiceLocal : ''}
+            onChange={(e) => setSelectedVoiceLocal(e.target.value)}
+          >
+            <option value="">{t.autoVoice}</option>
+            {voiceOptions.map(voice => {
+              const name = voice.synthetic ? (voice.label?.[isArabic ? 'ar' : 'en'] || voice.name) : voice.name;
+              return (
+                <option key={voice.name} value={voice.name}>
+                  {name.length > 40 ? name.substring(0, 40) + '…' : name}
+                </option>
+              );
+            })}
           </select>
-        </motion.div>
-      </motion.div>
+        </label>
+      </section>
 
+      {/* Conversation */}
+      <section className="voice-conversation" ref={messagesRef} role="log" aria-live="polite" aria-relevant="additions">
+        {messages.map((message, index) => {
+          const isUser = message.sender === 'user';
+          const isWelcome = index === 0 && !isUser && (message.welcome || KNOWN_WELCOMES.has(message.text));
+          const shownText = isWelcome ? t.welcomeMessage : message.text;
 
-      {/* Conversation History */}
-      <motion.div
-        className="voice-conversation"
-        ref={messagesRef}
-        style={{
-          margin: '2rem',
-          maxHeight: '40vh',
-          overflowY: 'auto',
-          padding: '1rem',
-          background: 'var(--glass-bg)',
-          backdropFilter: 'blur(10px)',
-          borderRadius: '12px',
-          border: '1px solid var(--glass-border)',
-          /* Hide scrollbar but keep functionality */
-          scrollbarWidth: 'none', /* Firefox */
-          msOverflowStyle: 'none', /* IE and Edge */
-          WebkitScrollbar: { display: 'none' } /* Chrome, Safari, Opera - handled below */
-        }}
-      >
-        <AnimatePresence mode="popLayout">
-          {messages.map((message, index) => (
-            <motion.div
-              key={message.id}
-              className={`message ${message.sender}`}
-              style={{
-                padding: '1.25rem',
-                margin: '0.75rem 0',
-                borderRadius: '12px',
-                background: message.sender === 'user'
-                  ? 'linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(99, 102, 241, 0.1))'
-                  : 'linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1))',
-                border: `1px solid ${message.sender === 'user' ? 'rgba(59, 130, 246, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
-                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05)',
-                position: 'relative',
-                overflow: 'hidden',
-                backdropFilter: 'blur(10px)'
-              }}
-              initial={{
-                opacity: 0,
-                y: 30,
-                scale: 0.95,
-                rotateX: -15
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                scale: 1,
-                rotateX: 0
-              }}
-              exit={{
-                opacity: 0,
-                y: -20,
-                scale: 0.98
-              }}
-              transition={{
-                type: "spring",
-                stiffness: 300,
-                damping: 25,
-                duration: 0.6
-              }}
-              whileHover={!reducedMotion ? {
-                scale: 1.02,
-                y: -2,
-                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.1)',
-                transition: { duration: 0.2 }
-              } : {}}
-              layout
-            >
-              {/* Shine effect overlay */}
-              <motion.div
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: '-100%',
-                  width: '100%',
-                  height: '100%',
-                  background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent)',
-                  pointerEvents: 'none',
-                  zIndex: 1
-                }}
-                initial={{ left: '-100%' }}
-                whileHover={{
-                  left: '100%',
-                  transition: { duration: 0.6, ease: "easeInOut" }
-                }}
-              />
+          if (message.error) {
+            return (
+              <motion.div key={message.id} className="message-container assistant" {...fade}>
+                <div className="chat-bubble mz-error-bubble" role={message.error === 'stopped' ? undefined : 'alert'}>
+                  <p className="mz-error-text">
+                    <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{errorText(message.error)}</span>
+                  </p>
+                  {index === lastIndex && !isProcessing && (
+                    <button type="button" className="mz-retry-btn" onClick={handleRetry}>
+                      <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{t.tryAgain}</span>
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            );
+          }
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', position: 'relative', zIndex: 2 }}>
-                <span style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
-                  {message.sender === 'user' ? '👤 You' : '🤖 Assistant'}
-                </span>
+          return (
+            <motion.div key={message.id} className={`message-container ${isUser ? 'user' : 'assistant'}`} {...fade}>
+              <div className="chat-bubble">
+                {isWelcome
+                  ? <div dir="auto">{shownText}</div>
+                  : <div dangerouslySetInnerHTML={{ __html: chatHtml(shownText) }} />}
+                {(!isWelcome || !isUser) && (
+                  <div className="mz-msg-meta">
+                    {!isWelcome && (
+                      <>
+                        <span>{isUser ? t.you : t.tutor}</span>
+                        <span aria-hidden="true">·</span>
+                        <time>{timeFormat.format(new Date(message.id))}</time>
+                      </>
+                    )}
+                    {!isUser && !message.isCommand && (
+                      <button
+                        type="button"
+                        className="replay-btn mz-replay"
+                        onClick={() => speak(shownText)}
+                      >
+                        <Volume2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                        <span>{t.replay}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-              <div
-                style={{
-                  position: 'relative',
-                  zIndex: 2,
-                  fontSize: '1.1rem',
-                  lineHeight: '1.6',
-                  color: 'var(--text-color)',
-                  fontWeight: '500'
-                }}
-                dangerouslySetInnerHTML={{
-                  __html: chatHtml(message.text)
-                }}
-              />
-              {message.sender === 'assistant' && !message.isCommand && (
-                <motion.button
-                  onClick={() => speak(chatPlainText(message.text))}
-                  style={{
-                    background: 'rgba(16, 185, 129, 0.1)',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    borderRadius: '8px',
-                    padding: '0.75rem 1rem',
-                    cursor: 'pointer',
-                    fontSize: '1rem',
-                    opacity: 0.8,
-                    marginTop: '1rem',
-                    position: 'relative',
-                    zIndex: 2,
-                    backdropFilter: 'blur(5px)',
-                    fontWeight: '500'
-                  }}
-                  whileHover={!reducedMotion ? {
-                    scale: 1.05,
-                    opacity: 1,
-                    background: 'rgba(16, 185, 129, 0.2)',
-                    transition: { duration: 0.2 }
-                  } : {}}
-                  whileTap={{ scale: 0.95 }}
-                  title="Replay message"
-                >
-                  🔄 Replay
-                </motion.button>
-              )}
             </motion.div>
-          ))}
-        </AnimatePresence>
+          );
+        })}
         <div ref={bottomRef} />
-      </motion.div>
-          
+      </section>
+
+      {/* Clear confirmation */}
+      <AnimatePresence>
+        {showClearConfirm && (
+          <motion.div
+            className="mz-modal-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.15 }}
+            onClick={() => setShowClearConfirm(false)}
+          >
+            <motion.div
+              className="mz-modal mz-confirm"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="mz-voice-clear-title"
+              aria-describedby="mz-voice-clear-body"
+              dir={isArabic ? 'rtl' : 'ltr'}
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={trapTab}
+            >
+              <h2 id="mz-voice-clear-title" className="mz-modal-title">{t.clearConfirmTitle}</h2>
+              <p id="mz-voice-clear-body" className="mz-confirm-body">{t.clearConfirmBody}</p>
+              <div className="mz-actions">
+                <button
+                  ref={clearCancelRef}
+                  type="button"
+                  className="mz-btn mz-btn-secondary"
+                  onClick={() => { setShowClearConfirm(false); clearButtonRef.current?.focus(); }}
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="button"
+                  className="mz-btn mz-btn-danger"
+                  onClick={() => { stopSpeaking(); clearCurrentSession(); }}
+                >
+                  <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t.clear}</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Modals */}
       <SaveVoiceChatModal
         isOpen={showSaveModal}
         onClose={() => setShowSaveModal(false)}
         onSave={(result) => {
           if (result.success) {
-            showNotification('Conversation saved successfully!', 'success');
+            showNotification(t.conversationSaved, 'success');
           }
         }}
-        messages={messages}
+        messages={messages.filter((m) => !m.error)}
         t={t}
         language={language}
         reducedMotion={reducedMotion}
@@ -1591,10 +1644,8 @@ export default function VoiceInterface({
         t={t}
         language={language}
         onSignOut={onSignOut}
-        onLoadVoiceChat={(loadedMessages) => {
-          setMessages(loadedMessages);
-          setShowExploreModal(false);
-        }}
+        onLoadVoiceChat={handleLoadSaved}
+        onLoadChat={handleLoadSaved}
       />
     </motion.div>
   );

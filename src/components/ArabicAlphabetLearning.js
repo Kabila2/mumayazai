@@ -2,15 +2,17 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import Speech from 'speak-tts';
 import './ArabicAlphabetLearning.css';
-import PointNotification from './PointNotification';
 import { awardPoints, POINT_VALUES } from '../utils/pointsUtils';
 import { recordModuleItemLearned, syncModuleLearned } from '../utils/progressUtils';
 import { useVoiceOver } from '../hooks/useVoiceOver';
 import { checkAchievements } from '../utils/achievementsSystem';
 import { PASS_PERCENT } from '../utils/moduleUnlockUtils';
 import { learnedPhrase, moduleCompletePhrase } from '../utils/speechPhrasing';
-import { playClickSound } from '../utils/soundEffects';
+import { playClickSound, playCorrectSound } from '../utils/soundEffects';
 import CelebrationPopup from './CelebrationPopup';
+import StarMark from './StarMark';
+import LessonPathNote from './LessonPathNote';
+import { Volume2, Check, PenLine, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 
 /**
  * The 28 letters this module teaches. Exported so the Quiz Centre can build
@@ -76,7 +78,7 @@ export const letterForms = (letter) => {
   };
 };
 
-const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMotion, speak, onPracticeWriting }) => {
+const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMotion, speak, onPracticeWriting, onNavigate }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [learnedLetters, setLearnedLetters] = useState([]);
   const [userEmail, setUserEmail] = useState(null);
@@ -92,12 +94,25 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
   const forms = useMemo(() => letterForms(currentLetter.letter), [currentLetter.letter]);
   const ar = language === 'ar';
 
+  // speak-tts calls the global speechSynthesis directly, which throws in a
+  // browser without speech — and this runs on unmount and on every page turn.
+  const cancelSpeech = () => {
+    try {
+      speechRef.current?.cancel();
+    } catch (error) {
+      // No speech engine to stop.
+    }
+  };
+
   // Initialize Speech TTS for the Arabic letter sounds. Kept separate from
   // the voice-over hook because this one is pinned to an Arabic voice: the
   // name of a letter must be said in Arabic even when the interface is
   // English, and an English voice reading Arabic script is unintelligible.
   useEffect(() => {
     const initSpeech = async () => {
+      // speak-tts polls the global speechSynthesis from a timer; without one
+      // (some embedded browsers) that timer throws an uncaught error.
+      if (typeof window === 'undefined' || !window.speechSynthesis) return;
       try {
         const speech = new Speech();
         speechRef.current = speech;
@@ -125,11 +140,7 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
 
     initSpeech();
 
-    return () => {
-      if (speechRef.current) {
-        speechRef.current.cancel();
-      }
-    };
+    return () => cancelSpeech();
   }, []);
 
   // Get user email on mount
@@ -145,6 +156,17 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
 
         // Mirror existing progress into the central store the dashboard reads
         syncModuleLearned(session.email, 'alphabet', learned, arabicAlphabet.length);
+
+        // Re-run the badge check for progress made before the badges existed.
+        // Without it a learner already past the pass mark stayed locked out of
+        // Colours until they learned ANOTHER letter — and one who had learned
+        // all 28 had no letter left to learn. The check is idempotent.
+        checkAchievements(session.email, 'module_progress', {
+          moduleId: 'alphabet',
+          learnedCount: learned.length,
+          totalCount: arabicAlphabet.length,
+          passPercent: PASS_PERCENT
+        });
 
         // Open on the first letter not yet learned, so "continue" means
         // continue rather than starting from alif every time.
@@ -204,7 +226,7 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
   const speakWord = () => sayArabic(currentLetter.word);
 
   const goTo = (index) => {
-    if (speechRef.current) speechRef.current.cancel();
+    cancelSpeech();
     const next = (index + arabicAlphabet.length) % arabicAlphabet.length;
     setCurrentIndex(next);
     markLetterAsViewed(arabicAlphabet[next]);
@@ -215,7 +237,16 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
     voiceOver.speakAuto(ar ? `الحرف ${entry.name}` : `Letter ${entry.pronunciation}`);
   };
 
-  const nextLetter = () => goTo(currentIndex + 1);
+  // From the last letter, Next goes to the first letter still to learn
+  // rather than wrapping blindly back to alif.
+  const nextLetter = () => {
+    if (currentIndex === arabicAlphabet.length - 1) {
+      const firstUnlearned = arabicAlphabet.findIndex((entry) => !learnedLetters.includes(entry.letter));
+      goTo(firstUnlearned >= 0 ? firstUnlearned : 0);
+      return;
+    }
+    goTo(currentIndex + 1);
+  };
   const previousLetter = () => goTo(currentIndex - 1);
 
   const jumpTo = (index) => {
@@ -248,8 +279,11 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
       passPercent: PASS_PERCENT
     });
 
-    // Show celebration popup (it plays the success chime)
-    setShowCelebration(true);
+    // One soft chime per letter; the popup is kept for the end of the set
+    // (all 28 letters), so it means something when it comes.
+    const finishedAll = newLearned.length === arabicAlphabet.length;
+    if (finishedAll) setShowCelebration(true);
+    else playCorrectSound();
 
     // Voice over announcement. Phrased by speechPhrasing.js rather than built
     // here: "Letter baa marked as learned. You earned 5 points" reads like a
@@ -265,7 +299,7 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
     );
 
     // Check if completed all letters
-    if (newLearned.length === arabicAlphabet.length) {
+    if (finishedAll) {
       awardPoints(userEmail, 'MODULE_COMPLETED');
 
       // Voice over for completion
@@ -306,70 +340,86 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
     ? { isolated: 'منفصل', initial: 'في البداية', medial: 'في الوسط', final: 'في النهاية' }
     : { isolated: 'On its own', initial: 'At the start', medial: 'In the middle', final: 'At the end' };
 
+  // Prev/next follow the reading direction: in Arabic "previous" sits on the
+  // right and its chevron points right. The icons flip via CSS ([dir=rtl]).
   return (
     <div className="arabic-alphabet-learning">
-      {/* Point Notification */}
-      {userEmail && <PointNotification userEmail={userEmail} language={language} />}
+      {/* No per-letter points toast here: the points bar at the bottom of the
+          screen already counts up, and a toast per letter stacked into a
+          column over the lesson when a learner went quickly. */}
 
       <div className="learning-header">
         <h2 className="learning-title">
-          {ar ? 'تعلم الحروف العربية' : 'Learn Arabic Alphabet'}
+          {ar ? 'الحروف العربية' : 'Arabic alphabet'}
         </h2>
         {/* Where the learner stands in the whole alphabet, always visible:
             28 letters is a long road, and the counter is the map. */}
         <div className="alphabet-learned-summary" aria-live="off">
+          <StarMark size={16} className="alphabet-learned-star" />
           <span className="alphabet-learned-count">{learnedCount}/{arabicAlphabet.length}</span>
-          <span className="alphabet-learned-label">{ar ? 'حرفاً تعلمتها' : 'letters learned'}</span>
+          <span className="alphabet-learned-label">{ar ? 'حرفاً تعلّمتها' : 'letters learned'}</span>
           <span className="alphabet-learned-bar" aria-hidden="true">
             <span style={{ width: `${percent}%` }} />
           </span>
         </div>
       </div>
 
-      {/* Card View */}
+      {/* What this lesson leads to, and how far away it is. */}
+      <LessonPathNote
+        moduleId="alphabet"
+        learnedCount={learnedCount}
+        totalCount={arabicAlphabet.length}
+        language={language}
+        userEmail={userEmail}
+        onNavigate={onNavigate}
+      />
+
+      {/* The page: one letter, set like a page in an exercise book. */}
       <div className="letter-container">
         <motion.div
           key={currentIndex}
           className="letter-card"
-          initial={{ scale: 0.96, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.3 }}
+          initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
         >
-          <div
-            className="letter-display"
-            role="button"
-            tabIndex={0}
-            onClick={speakLetter}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speakLetter(); } }}
-            aria-label={ar ? `اسمع الحرف ${currentLetter.name}` : `Hear the letter ${currentLetter.pronunciation}`}
-          >
-            <motion.div
-              className="arabic-letter"
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.96 }}
-              transition={{ duration: 0.25 }}
+          <div className="letter-display">
+            <div
+              className="arabic-letter mz-arabic-display"
+              lang="ar"
+              onClick={speakLetter}
+              aria-hidden="true"
             >
               {currentLetter.letter}
-            </motion.div>
-            <div className="letter-name">{currentLetter.name}</div>
+            </div>
+            <div className="letter-name mz-arabic-display" lang="ar">{currentLetter.name}</div>
             <div className="letter-pronunciation">
-              {ar ? currentLetter.pronunciation : `(${currentLetter.pronunciation})`}
+              <span>{currentLetter.pronunciation}</span>
+              <span className="letter-pronunciation-sep" aria-hidden="true">·</span>
+              <span>{ar ? 'بالإنجليزية' : 'English'} <bdi className="letter-english">{currentLetter.english}</bdi></span>
             </div>
-            <div className="pronunciation-hint">
-              🔊 {ar ? 'اضغط للاستماع' : 'Click to hear'}
-            </div>
+            <motion.button
+              type="button"
+              className="listen-btn"
+              onClick={speakLetter}
+              whileTap={{ scale: 0.97 }}
+              aria-label={ar ? `استمع إلى الحرف ${currentLetter.name}` : `Listen to the letter ${currentLetter.pronunciation}`}
+            >
+              <Volume2 size={18} strokeWidth={1.75} aria-hidden="true" />
+              {ar ? 'استمع' : 'Listen'}
+            </motion.button>
           </div>
 
           {/* The four shapes of the letter. */}
           <div className="letter-forms" role="group" aria-label={ar ? 'أشكال الحرف' : 'Letter shapes'}>
             <div className="letter-forms-title">
               {ar ? 'كيف يُكتب في الكلمة' : 'How it looks inside a word'}
-              {forms.nonConnecting && (
-                <span className="letter-forms-note">
-                  {ar ? ' — هذا الحرف لا يتصل بما بعده' : ' — this letter does not join to the next one'}
-                </span>
-              )}
             </div>
+            {forms.nonConnecting && (
+              <div className="letter-forms-note">
+                {ar ? 'هذا الحرف لا يتصل بما بعده' : 'This letter does not join to the next one'}
+              </div>
+            )}
             {/* The row follows the interface direction, so in English it reads
                 own → start → middle → end left to right, and in Arabic the
                 natural right-to-left way. Each glyph is Arabic text in its own
@@ -377,117 +427,108 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
             <div className="letter-forms-row" dir={ar ? 'rtl' : 'ltr'}>
               {['isolated', 'initial', 'medial', 'final'].map((position) => (
                 <div className="letter-form" key={position}>
-                  <span className="letter-form-glyph" lang="ar">{forms[position]}</span>
+                  <span className="letter-form-glyph mz-arabic-display" lang="ar">{forms[position]}</span>
                   <span className="letter-form-label">{formLabels[position]}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Visual Example - Image/Emoji */}
-          <motion.div
-            key={`visual-${currentIndex}`}
-            className="letter-visual"
-            role="button"
-            tabIndex={0}
-            onClick={speakWord}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speakWord(); } }}
-            aria-label={ar ? `اسمع كلمة ${currentLetter.word}` : `Hear the word ${currentLetter.word}, ${currentLetter.wordMeaning}`}
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            transition={{ delay: 0.15, duration: 0.3 }}
-          >
+          {/* The example word with its picture. The picture is content. */}
+          <div className="letter-visual">
             <div className="visual-emoji" aria-hidden="true">{currentLetter.emoji}</div>
             <div className="visual-word">
-              <div className="arabic-word-main">{currentLetter.word}</div>
-              <div className="word-meaning-main">
-                ({currentLetter.wordMeaning})
-              </div>
-              <div className="word-pronunciation-hint">
-                🔊 {ar ? 'اضغط لسماع الكلمة' : 'Click to hear word'}
-              </div>
+              <div className="arabic-word-main mz-arabic-display" lang="ar">{currentLetter.word}</div>
+              <div className="word-meaning-main">{currentLetter.wordMeaning}</div>
             </div>
-          </motion.div>
-
-          <div className="letter-info">
-            <div className="english-equivalent">
-              {ar ? 'بالإنجليزية' : 'English'}: <strong>{currentLetter.english}</strong>
-            </div>
+            <motion.button
+              type="button"
+              className="listen-btn listen-btn--word"
+              onClick={speakWord}
+              whileTap={{ scale: 0.97 }}
+              aria-label={ar ? `استمع إلى كلمة ${currentLetter.word}` : `Listen to the word ${currentLetter.word}, ${currentLetter.wordMeaning}`}
+            >
+              <Volume2 size={18} strokeWidth={1.75} aria-hidden="true" />
+              {ar ? 'استمع' : 'Listen'}
+            </motion.button>
           </div>
 
-          {/* Mark as Learned Button */}
-          {userEmail && !isLearned && (
-            <motion.button
-              className="mark-learned-btn"
-              onClick={markLetterAsLearned}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.25 }}
-            >
-              ✓ {ar ? 'علّم كمتعلم' : 'Mark as Learned'}
-              <span className="points-badge">+{POINT_VALUES.LETTER_LEARNED}</span>
-            </motion.button>
-          )}
+          <div className="letter-actions">
+            {/* Mark as Learned Button — the one primary action on the page */}
+            {userEmail && !isLearned && (
+              <motion.button
+                type="button"
+                className="mark-learned-btn"
+                onClick={markLetterAsLearned}
+                whileTap={{ scale: 0.97 }}
+              >
+                <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+                {ar ? 'تعلّمت هذا الحرف' : 'I learned it'}
+                <span className="points-badge">
+                  <StarMark size={14} />
+                  <bdi dir="ltr">+{POINT_VALUES.LETTER_LEARNED}</bdi>
+                </span>
+              </motion.button>
+            )}
 
-          {userEmail && isLearned && (
-            <div className="learned-badge">
-              ✓ {ar ? 'متعلم' : 'Learned'}
-            </div>
-          )}
+            {userEmail && isLearned && (
+              <div className="learned-badge">
+                <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+                {ar ? 'تعلّمته' : 'Learned'}
+              </div>
+            )}
 
-          {/* See it, hear it, now write it: the handwriting screen opens on
-              this exact letter. Multisensory practice is what makes a letter
-              shape stick for a learner who finds shapes slippery. */}
-          {onPracticeWriting && (
-            <button
-              type="button"
-              className="practice-writing-btn"
-              onClick={() => { playClickSound(); onPracticeWriting(currentIndex); }}
-            >
-              ✍️ {ar ? 'تدرّب على كتابة هذا الحرف' : 'Practise writing this letter'}
-            </button>
-          )}
+            {/* See it, hear it, now write it: the handwriting screen opens on
+                this exact letter. Multisensory practice is what makes a letter
+                shape stick for a learner who finds shapes slippery. */}
+            {onPracticeWriting && (
+              <button
+                type="button"
+                className="practice-writing-btn"
+                onClick={() => { playClickSound(); onPracticeWriting(currentIndex); }}
+              >
+                <PenLine size={18} strokeWidth={1.75} aria-hidden="true" />
+                {ar ? 'تدرّب على كتابة هذا الحرف' : 'Practice writing this letter'}
+              </button>
+            )}
+          </div>
         </motion.div>
       </div>
 
       {/* Navigation Controls */}
       <div className="navigation-controls">
         <motion.button
+          type="button"
           className="nav-btn prev"
           onClick={previousLetter}
-          whileHover={{ scale: 1.08 }}
-          whileTap={{ scale: 0.92 }}
+          whileTap={{ scale: 0.97 }}
           aria-label={ar ? 'الحرف السابق' : 'Previous letter'}
         >
-          {ar ? '→' : '←'}
+          <ChevronLeft size={18} strokeWidth={1.75} className="icon-directional" aria-hidden="true" />
+          <span className="nav-btn-label">{ar ? 'السابق' : 'Previous'}</span>
         </motion.button>
 
         <div className="progress-section">
           <div className="progress-indicator">
             {currentIndex + 1} / {arabicAlphabet.length}
           </div>
-          <div className="progress-bar">
-            <motion.div
+          <div className="progress-bar" aria-hidden="true">
+            <div
               className="progress-fill"
-              initial={{ width: 0 }}
-              animate={{ width: `${((currentIndex + 1) / arabicAlphabet.length) * 100}%` }}
-              transition={{ duration: 0.3 }}
+              style={{ width: `${((currentIndex + 1) / arabicAlphabet.length) * 100}%` }}
             />
           </div>
         </div>
 
         <motion.button
-          className="nav-btn next"
+          type="button"
+          className={`nav-btn next ${isLearned ? 'is-primary' : ''}`}
           onClick={nextLetter}
-          whileHover={{ scale: 1.08 }}
-          whileTap={{ scale: 0.92 }}
+          whileTap={{ scale: 0.97 }}
           aria-label={ar ? 'الحرف التالي' : 'Next letter'}
         >
-          {ar ? '←' : '→'}
+          <span className="nav-btn-label">{ar ? 'التالي' : 'Next'}</span>
+          <ChevronRight size={18} strokeWidth={1.75} className="icon-directional" aria-hidden="true" />
         </motion.button>
       </div>
 
@@ -502,10 +543,15 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
           aria-expanded={showOverview}
           aria-controls="alphabet-overview-grid"
         >
-          <span aria-hidden="true">{showOverview ? '▾' : '▸'}</span>
+          <ChevronDown
+            size={18}
+            strokeWidth={1.75}
+            className={`alphabet-overview-chevron ${showOverview ? 'is-open' : ''}`}
+            aria-hidden="true"
+          />
           {ar ? 'كل الحروف' : 'All letters'}
           <span className="alphabet-overview-hint">
-            {ar ? `${learnedCount} متعلمة` : `${learnedCount} learned`}
+            {ar ? `${learnedCount} متعلَّمة` : `${learnedCount} learned`}
           </span>
         </button>
 
@@ -522,12 +568,12 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
                   className={`alphabet-tile ${learned ? 'is-learned' : ''} ${active ? 'is-active' : ''}`}
                   onClick={() => jumpTo(index)}
                   aria-current={active ? 'true' : undefined}
-                  aria-label={`${entry.name} ${entry.pronunciation}${learned ? (ar ? '، متعلم' : ', learned') : ''}`}
+                  aria-label={`${entry.name} ${entry.pronunciation}${learned ? (ar ? '، متعلَّم' : ', learned') : ''}`}
                   title={entry.pronunciation}
                 >
-                  <span className="alphabet-tile-letter" lang="ar">{entry.letter}</span>
+                  <span className="alphabet-tile-letter mz-arabic-display" lang="ar">{entry.letter}</span>
                   <span className="alphabet-tile-name">{entry.pronunciation}</span>
-                  {learned && <span className="alphabet-tile-tick" aria-hidden="true">✓</span>}
+                  {learned && <Check size={14} strokeWidth={2} className="alphabet-tile-tick" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -536,15 +582,16 @@ const ArabicAlphabetLearning = ({ t, language, fontSize, highContrast, reducedMo
       </div>
 
       <div className="keyboard-hints" aria-hidden="true">
-        <span className="hint">← →  {ar ? 'تنقّل' : 'move'}</span>
-        <span className="hint">{ar ? 'مسافة: اسمع' : 'Space: hear'}</span>
-        <span className="hint">{ar ? 'إدخال: تعلمت' : 'Enter: learned'}</span>
+        <span className="hint"><kbd>←</kbd><kbd>→</kbd> {ar ? 'تنقّل' : 'Move'}</span>
+        <span className="hint"><kbd>{ar ? 'مسافة' : 'Space'}</kbd> {ar ? 'استمع' : 'Listen'}</span>
+        <span className="hint"><kbd>{ar ? 'إدخال' : 'Enter'}</kbd> {ar ? 'تعلّمته' : 'Learned'}</span>
       </div>
 
       {/* Celebration Popup */}
       <CelebrationPopup
         show={showCelebration}
         language={language}
+        message={ar ? 'تعلّمت الحروف العربية كلها' : 'You learned all 28 letters'}
         userEmail={userEmail}
         onClose={() => setShowCelebration(false)}
       />

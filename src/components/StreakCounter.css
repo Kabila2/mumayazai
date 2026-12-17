@@ -1,10 +1,8 @@
 /* ============================================================================
-   STREAK SUMMARY (home page)
-   A compact strip: current streak on the left, best streak / days active /
-   points as tiles on the right. Built on --mz-* tokens so light, dark and high
-   contrast all come through the token layer. Every class is `sc-` prefixed —
-   the old generic .stat-box / .stat-label / .celebration-* names collided with
-   the learning modules' stylesheets.
+   STREAK (home page)
+   A calm card: label, one big figure, one line of context, the week drawn as
+   seven marks (gold stars for days earned), then three quiet stats. Every class
+   is `sc-` prefixed: generic stat names collide across the global sheet.
    ============================================================================ */
 
 .streak-counter-container {
@@ -12,232 +10,217 @@
   width: 100%;
 }
 
-.sc-card {
-  position: relative;
+.streak-counter-container .sc-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-lg);
+  box-shadow: var(--mz-shadow-sm);
+}
+
+.streak-counter-container .sc-label {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--mz-text-2);
+}
+
+.streak-counter-container .sc-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  line-height: 1;
+  color: var(--mz-text);
+}
+
+.streak-counter-container .sc-figure strong {
+  display: inline-block;
+  font-size: 2.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.streak-counter-container .sc-figure-unit {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--mz-text-2);
+}
+
+.streak-counter-container .sc-hint {
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
+}
+
+/* Toward the next milestone */
+.streak-counter-container .sc-track {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 24px;
-  padding: 20px 24px;
-  background: var(--mz-surface);
-  border: 1px solid var(--mz-border);
-  border-radius: 20px;
-  box-shadow: var(--mz-shadow-sm);
-  overflow: hidden;
+  gap: 8px 12px;
+  margin-top: 16px;
 }
 
-.sc-card::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
-}
-
-.sc-hero {
-  flex: 1 1 260px;
-  min-width: 0;
+.streak-counter-container .sc-week {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.sc-flame {
-  width: 64px;
-  height: 64px;
-  flex-shrink: 0;
+.streak-counter-container .sc-week li {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #fff7ed, #fef3c7);
-  font-size: 2.1rem;
-  line-height: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--mz-surface-3);
 }
 
-.sc-hero-text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.streak-counter-container .sc-week li.is-earned {
+  background: var(--mz-star-soft);
+  color: var(--mz-star);
 }
 
-.sc-hero-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.streak-counter-container .sc-week-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mz-border-strong);
+}
+
+.streak-counter-container .sc-bar {
+  flex: 1 1 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--mz-surface-3);
+  overflow: hidden;
+}
+
+.streak-counter-container .sc-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mz-star);
+}
+
+.streak-counter-container .sc-track-label {
+  font-size: 0.8125rem;
   color: var(--mz-text-3);
-}
-
-.sc-hero-value {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--mz-text-2);
-  line-height: 1.2;
-}
-
-.sc-hero-value strong {
-  display: inline-block;
-  font-size: 2.1rem;
-  font-weight: 900;
-  color: var(--mz-text);
-  line-height: 1;
-}
-
-.sc-hero-hint {
-  font-size: 0.85rem;
-  color: var(--mz-success);
-  font-weight: 600;
-}
-
-.sc-stats {
-  flex: 2 1 360px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.sc-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 12px 8px;
-  background: var(--mz-surface-2);
-  border: 1px solid var(--mz-border);
-  border-radius: 14px;
-  text-align: center;
-  min-width: 0;
-}
-
-.sc-stat-icon {
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-
-.sc-stat-value {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: var(--mz-text);
-  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
-.sc-stat-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--mz-text-3);
-  overflow-wrap: anywhere;
-}
-
-.sc-freeze-btn,
-.sc-freeze-active {
-  flex-basis: 100%;
-  justify-self: start;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.sc-card .sc-freeze-btn {
-  flex: 0 0 auto;
-  padding: 8px 16px;
-  border: 1px solid color-mix(in srgb, var(--mz-info) 40%, var(--mz-border));
-  background: var(--mz-info-soft);
-  color: var(--mz-info);
-  border-radius: 999px;
-  transition: background 0.18s ease;
-}
-
-.sc-card .sc-freeze-btn:hover {
-  background: color-mix(in srgb, var(--mz-info) 22%, var(--mz-surface));
-}
-
-.sc-freeze-active {
-  flex: 0 0 auto;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--mz-info-soft);
-  color: var(--mz-info);
-}
-
-:root.dark-mode .sc-flame {
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(249, 115, 22, 0.14));
-}
-
-/* Milestone celebration */
-.sc-celebration {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
+/* Three quiet stats under a hairline */
+.streak-counter-container .sc-stats {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: var(--mz-scrim);
-  backdrop-filter: blur(6px);
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--mz-border);
 }
 
-.sc-celebration-content {
-  max-width: 440px;
-  width: 100%;
-  padding: 40px 32px;
-  text-align: center;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  border: 4px solid #fff;
-  border-radius: 28px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+.streak-counter-container .sc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.sc-celebration-emoji {
-  font-size: 5rem;
-  line-height: 1;
-  margin-bottom: 16px;
+.streak-counter-container .sc-stat dt {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--mz-text-3);
 }
 
-.sc-celebration-title {
-  margin: 0 0 10px;
-  font-size: 2rem;
-  font-weight: 900;
-  color: #fff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-}
-
-.sc-celebration-message {
+.streak-counter-container .sc-stat dd {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #fff;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 600px) {
-  .sc-card {
-    padding: 18px 16px 16px;
-  }
+.streak-counter-container .sc-stat-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 
-  .sc-flame {
-    width: 54px;
-    height: 54px;
-    font-size: 1.8rem;
-  }
+.streak-counter-container .sc-star {
+  color: var(--mz-star);
+  flex-shrink: 0;
+}
 
-  .sc-stats {
-    gap: 8px;
-  }
+/* Streak freeze */
+.streak-counter-container button.sc-freeze-btn,
+.streak-counter-container .sc-freeze-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin-top: 16px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 10px;
+}
 
-  .sc-stat {
-    padding: 10px 4px;
-  }
+.streak-counter-container button.sc-freeze-btn {
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  cursor: pointer;
+  transition: background-color var(--mz-fast) var(--mz-ease);
+}
 
-  .sc-stat-value {
-    font-size: 1.15rem;
-  }
+.streak-counter-container button.sc-freeze-btn:hover {
+  background: var(--mz-surface-3);
+}
 
-  .sc-stat-label {
-    font-size: 0.62rem;
-  }
+.streak-counter-container .sc-freeze-active {
+  background: var(--mz-info-soft);
+  color: var(--mz-info);
+}
+
+/* What the freeze does, said once under the button. */
+.streak-counter-container .sc-freeze-help {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--mz-text-3);
+}
+
+/* The milestone celebration is CelebrationPopup (portalled), styled there. */
+
+/* High contrast strips backgrounds, so the week marks need outlines to stay
+   visible as seven slots. */
+:root.high-contrast .streak-counter-container .sc-week li {
+  border: 1px solid #8a8a8a;
+}
+:root.high-contrast .streak-counter-container .sc-week li.is-earned {
+  border-color: #ffff00;
+  color: #ffff00;
+}
+:root.high-contrast .streak-counter-container .sc-week-dot {
+  background: #8a8a8a !important;
+}
+
+/* Livelier: the streak is earned, so its card is a soft sheet of star gold. */
+.streak-counter-container .sc-card {
+  background: linear-gradient(180deg, var(--mz-star-soft) 0%, var(--mz-surface) 100%);
+  border-color: color-mix(in srgb, var(--mz-star) 35%, var(--mz-border));
+}
+:root.high-contrast .streak-counter-container .sc-card {
+  background: var(--mz-surface);
 }

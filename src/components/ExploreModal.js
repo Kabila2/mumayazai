@@ -1,12 +1,24 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Compass, X, ListChecks, MessageSquareText, Mic, ChevronRight, ChevronLeft, User, LogOut } from "lucide-react";
 import DailyTasksModal from './DailyTasksModal';
 import SavedChatsModal from './SavedChatsModal';
+import ConfirmDialog from './ConfirmDialog';
 import "./ExploreModal.css";
+
+const EASE = [0.22, 1, 0.36, 1];
 
 export default function ExploreModal({ isOpen, onClose, currentUserEmail, t, language, onSignOut, onLoadVoiceChat, onLoadChat }) {
   const [activeModal, setActiveModal] = useState(null);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+
+  // Anything that is not Arabic is English (an undefined language used to
+  // fall through to the Arabic strings).
+  const en = language !== 'ar';
+  const closeRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const Chevron = en ? ChevronRight : ChevronLeft;
 
   // No leaderboard card here: the leaderboard lives on the platform home
   // page (HomeLeaderboard), and the chat/voice Explore menu is for things
@@ -14,180 +26,31 @@ export default function ExploreModal({ isOpen, onClose, currentUserEmail, t, lan
   const exploreItems = [
     {
       id: 'tasks',
-      title: language === 'en' ? 'Daily Tasks' : 'المهام اليومية',
-      description: language === 'en' ? 'Complete challenges and earn points' : 'أكمل التحديات واكسب النقاط',
-      icon: '📋',
-      color: '#4CAF50',
-      gradient: 'linear-gradient(135deg, #4CAF50 0%, #45a049 100%)'
+      title: en ? 'Daily tasks' : 'المهام اليومية',
+      description: en ? 'Complete challenges and earn points' : 'أكمل التحديات واكسب النقاط',
+      Icon: ListChecks
     },
     {
       id: 'savedChats',
-      title: language === 'en' ? 'Saved Chats' : 'المحادثات المحفوظة',
-      description: language === 'en' ? 'Access your saved text conversations' : 'الوصول إلى محادثاتك النصية المحفوظة',
-      icon: '💬',
-      color: '#9C27B0',
-      gradient: 'linear-gradient(135deg, #9C27B0 0%, #7B1FA2 100%)'
+      title: en ? 'Saved chats' : 'المحادثات المحفوظة',
+      description: en ? 'Your saved text conversations' : 'محادثاتك النصية المحفوظة',
+      Icon: MessageSquareText
     },
     {
       id: 'savedVoiceChats',
-      title: language === 'en' ? 'Saved Voice Chats' : 'المحادثات الصوتية المحفوظة',
-      description: language === 'en' ? 'Access your saved voice conversations' : 'الوصول إلى محادثاتك الصوتية المحفوظة',
-      icon: '🎤',
-      color: '#8A2BE2',
-      gradient: 'linear-gradient(135deg, #8A2BE2 0%, #9932CC 100%)'
+      title: en ? 'Saved voice chats' : 'المحادثات الصوتية المحفوظة',
+      description: en ? 'Your saved voice conversations' : 'محادثاتك الصوتية المحفوظة',
+      Icon: Mic
     }
   ];
 
-  const modalVariants = {
-    hidden: {
-      opacity: 0,
-      scale: 0.3,
-      y: 100,
-      rotateX: -30,
-      rotateY: 10,
-      z: -200
-    },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      y: 0,
-      rotateX: 0,
-      rotateY: 0,
-      z: 0,
-      transition: {
-        duration: 0.8,
-        ease: [0.34, 1.56, 0.64, 1],
-        staggerChildren: 0.1,
-        delayChildren: 0.2
-      }
-    },
-    exit: {
-      opacity: 0,
-      scale: 0.2,
-      y: -150,
-      rotateX: 45,
-      rotateY: -20,
-      z: -300,
-      transition: {
-        duration: 0.7,
-        ease: [0.76, 0, 0.24, 1],
-        staggerChildren: 0.08,
-        staggerDirection: -1
-      }
-    }
-  };
-
-  const overlayVariants = {
-    hidden: {
-      opacity: 0,
-      backdropFilter: "blur(0px)"
-    },
-    visible: {
-      opacity: 1,
-      backdropFilter: "blur(8px)",
-      transition: {
-        duration: 0.6,
-        ease: "easeOut"
-      }
-    },
-    exit: {
-      opacity: 0,
-      backdropFilter: "blur(0px)",
-      transition: {
-        duration: 0.8,
-        ease: "easeIn",
-        delay: 0.2
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: {
-      opacity: 0,
-      y: 60,
-      scale: 0.7,
-      rotateX: -20,
-      filter: "blur(5px)"
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      rotateX: 0,
-      filter: "blur(0px)",
-      transition: {
-        duration: 0.6,
-        ease: [0.25, 0.46, 0.45, 0.94],
-        type: "spring",
-        damping: 20,
-        stiffness: 100
-      }
-    },
-    exit: {
-      opacity: 0,
-      y: -40,
-      scale: 0.6,
-      rotateX: 30,
-      filter: "blur(3px)",
-      transition: {
-        duration: 0.4,
-        ease: [0.76, 0, 0.24, 1]
-      }
-    }
-  };
-
-  const headerVariants = {
-    hidden: {
-      opacity: 0,
-      y: -30,
-      scale: 0.8
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: {
-        duration: 0.5,
-        delay: 0.3,
-        ease: "easeOut"
-      }
-    },
-    exit: {
-      opacity: 0,
-      y: -50,
-      scale: 0.7,
-      transition: {
-        duration: 0.3,
-        ease: "easeIn"
-      }
-    }
-  };
-
-  const footerVariants = {
-    hidden: {
-      opacity: 0,
-      y: 30,
-      scale: 0.9
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: {
-        duration: 0.5,
-        delay: 0.6,
-        ease: "easeOut"
-      }
-    },
-    exit: {
-      opacity: 0,
-      y: 50,
-      scale: 0.8,
-      transition: {
-        duration: 0.3,
-        ease: "easeIn"
-      }
-    }
+  // One short fade and rise. The old modal flew in through a 3D tumble with
+  // blur and overshoot, which is the opposite of what these learners need.
+  const fadeRise = {
+    initial: { opacity: 0, y: 8 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: 8 },
+    transition: { duration: 0.24, ease: EASE }
   };
 
   const handleItemClick = (itemId) => {
@@ -214,112 +77,112 @@ export default function ExploreModal({ isOpen, onClose, currentUserEmail, t, lan
     setShowSignOutConfirm(false);
   };
 
+  // Escape closes the menu (a sub-list or the sign-out question handles its
+  // own Escape first), and focus moves into it on open and back out after.
+  const mainOpen = isOpen && !activeModal && !showSignOutConfirm;
+  useEffect(() => {
+    if (!mainOpen) return undefined;
+    const opener = document.activeElement;
+    const raf = requestAnimationFrame(() => closeRef.current?.focus());
+    const onKey = (event) => {
+      if (event.key === 'Escape') onCloseRef.current?.();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
+      if (opener && typeof opener.focus === 'function' && document.contains(opener) && !opener.closest?.('.explore-modal')) opener.focus();
+    };
+  }, [mainOpen]);
+
   if (!isOpen) return null;
 
   return (
     <>
-      {/* Main Explore Modal - Hide when sub-modal is active */}
+      {/* Main Explore modal, hidden while a sub-modal is open */}
       <AnimatePresence mode="wait">
         {!activeModal && isOpen && (
           <motion.div
             className="explore-overlay"
             onClick={onClose}
-            variants={overlayVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
           >
             <motion.div
               className="explore-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="explore-title"
+              dir={en ? 'ltr' : 'rtl'}
               onClick={(e) => e.stopPropagation()}
-              variants={modalVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
+              {...fadeRise}
             >
-              <motion.div
-                className="explore-header"
-                variants={headerVariants}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-              >
+              <div className="explore-header">
                 <div className="explore-title">
-                  <span className="explore-icon">🌟</span>
-                  <h2>{language === 'en' ? 'Explore' : 'استكشف'}</h2>
+                  <span className="explore-icon" aria-hidden="true">
+                    <Compass size={20} strokeWidth={1.75} />
+                  </span>
+                  <h2 id="explore-title">{en ? 'Explore' : 'استكشف'}</h2>
                 </div>
-                <button className="explore-close" onClick={onClose}>×</button>
-              </motion.div>
-
-          <div className="explore-content">
-            <p className="explore-subtitle">
-              {language === 'en'
-                ? 'Discover features, track progress, and enhance your experience'
-                : 'اكتشف الميزات، وتتبع التقدم، وحسن تجربتك'
-              }
-            </p>
-
-            <motion.div className="explore-grid">
-              {exploreItems.map((item, index) => (
-                <motion.div
-                  key={item.id}
-                  className="explore-item"
-                  onClick={() => handleItemClick(item.id)}
-                  variants={itemVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                  transition={{ delay: index * 0.1 }}
-                  whileHover={{
-                    scale: 1.02,
-                    y: -5,
-                    transition: { duration: 0.2 }
-                  }}
-                  whileTap={{ scale: 0.98 }}
-                  style={{
-                    background: item.gradient,
-                    '--item-color': item.color
-                  }}
-                >
-                  <div className="explore-item-icon">{item.icon}</div>
-                  <div className="explore-item-content">
-                    <h3 className="explore-item-title">{item.title}</h3>
-                    <p className="explore-item-description">{item.description}</p>
-                  </div>
-                  <div className="explore-item-arrow">→</div>
-                </motion.div>
-              ))}
-            </motion.div>
-
-            <motion.div
-              className="explore-footer"
-              variants={footerVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-            >
-              <div className="user-info">
-                {currentUserEmail && (
-                  <div className="current-user">
-                    <span className="user-icon">👤</span>
-                    <span className="user-email">{currentUserEmail}</span>
-                  </div>
-                )}
+                <button type="button" ref={closeRef} className="explore-close" onClick={onClose} aria-label={en ? 'Close' : 'إغلاق'}>
+                  <X size={20} strokeWidth={1.75} aria-hidden="true" />
+                </button>
               </div>
 
-              <div className="explore-actions">
-                <motion.button
-                  className="sign-out-button"
-                  onClick={handleSignOutClick}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <span className="sign-out-icon">🚪</span>
-                  <span>{language === 'en' ? 'Sign Out' : 'تسجيل الخروج'}</span>
-                </motion.button>
+              <div className="explore-content">
+                <p className="explore-subtitle">
+                  {en
+                    ? 'Your tasks and saved conversations'
+                    : 'مهامك ومحادثاتك المحفوظة'}
+                </p>
+
+                <div className="explore-grid">
+                  {exploreItems.map((item) => (
+                    <motion.button
+                      type="button"
+                      key={item.id}
+                      className="explore-item"
+                      onClick={() => handleItemClick(item.id)}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <span className="explore-item-icon" aria-hidden="true">
+                        <item.Icon size={20} strokeWidth={1.75} />
+                      </span>
+                      <span className="explore-item-content">
+                        <span className="explore-item-title">{item.title}</span>
+                        <span className="explore-item-description">{item.description}</span>
+                      </span>
+                      <span className="explore-item-arrow" aria-hidden="true">
+                        <Chevron size={18} strokeWidth={1.75} />
+                      </span>
+                    </motion.button>
+                  ))}
+                </div>
+
+                <div className="explore-footer">
+                  <div className="user-info">
+                    {currentUserEmail && (
+                      <div className="current-user">
+                        <User size={16} strokeWidth={1.75} aria-hidden="true" />
+                        <bdi className="user-email">{currentUserEmail}</bdi>
+                      </div>
+                    )}
+                  </div>
+                  <div className="explore-actions">
+                    <motion.button
+                      type="button"
+                      className="sign-out-button"
+                      onClick={handleSignOutClick}
+                      whileTap={{ scale: 0.97 }}
+                    >
+                      <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{en ? 'Sign out' : 'تسجيل الخروج'}</span>
+                    </motion.button>
+                  </div>
+                </div>
               </div>
-            </motion.div>
-          </div>
             </motion.div>
           </motion.div>
         )}
@@ -354,58 +217,21 @@ export default function ExploreModal({ isOpen, onClose, currentUserEmail, t, lan
         onLoadVoiceChat={onLoadVoiceChat}
       />
 
-      {/* Sign Out Confirmation Dialog */}
-      <AnimatePresence>
-        {showSignOutConfirm && (
-          <div className="confirm-overlay" onClick={handleSignOutCancel}>
-            <motion.div
-              className="confirm-dialog"
-              onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="confirm-header">
-                <div className="confirm-icon">⚠️</div>
-                <h3 className="confirm-title">
-                  {language === 'en' ? 'Confirm Sign Out' : 'تأكيد تسجيل الخروج'}
-                </h3>
-              </div>
-
-              <div className="confirm-content">
-                <p className="confirm-message">
-                  {language === 'en'
-                    ? 'Are you sure you want to sign out? You will need to sign in again to continue using the app.'
-                    : 'هل أنت متأكد من أنك تريد تسجيل الخروج؟ ستحتاج إلى تسجيل الدخول مرة أخرى لمواصلة استخدام التطبيق.'
-                  }
-                </p>
-              </div>
-
-              <div className="confirm-actions">
-                <motion.button
-                  className="confirm-button cancel"
-                  onClick={handleSignOutCancel}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <span>{language === 'en' ? 'Cancel' : 'إلغاء'}</span>
-                </motion.button>
-
-                <motion.button
-                  className="confirm-button confirm"
-                  onClick={handleSignOutConfirm}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <span className="confirm-icon-small">🚪</span>
-                  <span>{language === 'en' ? 'Sign Out' : 'تسجيل الخروج'}</span>
-                </motion.button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* Sign-out confirmation: the shared in-app dialog (Cancel focused
+          first, Escape cancels, focus returns to the menu). */}
+      <ConfirmDialog
+        open={showSignOutConfirm}
+        icon={<LogOut size={20} strokeWidth={1.75} />}
+        title={en ? 'Sign out?' : 'تسجيل الخروج؟'}
+        message={en
+          ? 'Your progress is saved. You will need your email and password to sign in again.'
+          : 'تقدّمك محفوظ. ستحتاج إلى بريدك الإلكتروني وكلمة المرور لتسجيل الدخول مرة أخرى.'}
+        confirmLabel={en ? 'Sign out' : 'تسجيل الخروج'}
+        cancelLabel={en ? 'Stay' : 'البقاء'}
+        onConfirm={handleSignOutConfirm}
+        onCancel={handleSignOutCancel}
+        language={en ? 'en' : 'ar'}
+      />
     </>
   );
 }

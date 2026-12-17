@@ -13,6 +13,8 @@ describe('transliterate: curated vocabulary', () => {
   it('uses the hand-written pronunciation for words the app teaches', () => {
     expect(transliterate('كِتَاب')).toBe('ki-taab');
     expect(transliterate('أحمر')).toBe('ah-mar');
+    // The alphabet lesson's example word for qaaf (it used to read 'qittaa').
+    expect(transliterate('قِطَّة')).toBe('qit-ta');
     expect(transliterate('بَيْت')).toBe('bayt');
   });
 

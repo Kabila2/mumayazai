@@ -1,92 +1,138 @@
 /* ============================================================================
-   BREAK NUDGE — the gentle "take a breather" card.
-   Bottom-centre so it never covers the points bar (bottom-left) or the point
-   toasts (top-right). Scoped under .break-nudge.
+   BREAK NUDGE: the gentle "take a breather" card.
+   Bottom-centre, sitting just above the docked points bar (it only appears on
+   the screens that show that bar), and clear of the point toasts at the top.
+   Scoped under .break-nudge.
    ============================================================================ */
 
 .break-nudge {
   position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 64px;
+  /* Centred with auto margins, not translateX(-50%): framer-motion writes its
+     own inline transform for the rise-in, which replaced the translate and
+     left the card hanging off the right edge. */
+  inset-inline: 0;
+  margin-inline: auto;
   z-index: 1100;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   width: min(560px, calc(100vw - 32px));
-  padding: 14px 18px;
+  padding: 16px 20px;
   background: var(--mz-surface);
   border: 1px solid var(--mz-border);
-  border-inline-start: 6px solid var(--mz-success);
-  border-radius: 18px;
+  border-radius: var(--mz-radius-lg);
   box-shadow: var(--mz-shadow-lg);
   color: var(--mz-text);
 }
 
-.break-nudge.is-stretching {
-  border-inline-start-color: var(--mz-info);
-}
-
-.break-nudge-icon {
-  font-size: 2rem;
-  line-height: 1;
+.break-nudge .break-nudge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--mz-success-soft);
+  color: var(--mz-success);
 }
 
-.break-nudge-text {
-  flex: 1;
-  min-width: 0;
+.break-nudge.is-stretching .break-nudge-icon {
+  background: var(--mz-info-soft);
+  color: var(--mz-info);
+}
+
+.break-nudge .break-nudge-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
-.break-nudge-text strong {
+.break-nudge .break-nudge-text strong {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
-.break-nudge-text span {
-  font-size: 0.85rem;
+.break-nudge .break-nudge-text span {
+  font-size: 0.875rem;
+  line-height: 1.45;
   color: var(--mz-text-2);
-  line-height: 1.4;
 }
 
-.break-nudge-actions {
+/* The breather countdown: a plain number in a ring, no motion of its own. */
+.break-nudge .break-nudge-timer {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--mz-info);
+  color: var(--mz-text);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.break-nudge .break-nudge-actions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   flex-shrink: 0;
+  gap: 8px;
 }
 
-.break-nudge .break-nudge-btn {
-  padding: 8px 14px;
+.break-nudge button.break-nudge-btn {
+  min-height: 44px;
+  padding: 0 16px;
   border: 1px solid var(--mz-border);
   border-radius: 10px;
   background: var(--mz-surface-2);
   color: var(--mz-text);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   white-space: nowrap;
+  transition: background-color var(--mz-fast) var(--mz-ease);
 }
 
-.break-nudge .break-nudge-btn--primary {
-  background: var(--mz-success);
-  border-color: var(--mz-success);
-  color: #fff;
+.break-nudge button.break-nudge-btn:hover {
+  background: var(--mz-surface-3);
+}
+
+.break-nudge button.break-nudge-btn--primary {
+  background: var(--mz-accent);
+  border-color: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+}
+
+.break-nudge button.break-nudge-btn--primary:hover {
+  background: var(--mz-accent-hover);
 }
 
 @media (max-width: 560px) {
   .break-nudge {
     flex-wrap: wrap;
-    bottom: 12px;
+    bottom: 56px;
   }
 
-  .break-nudge-actions {
+  .break-nudge .break-nudge-actions {
     flex-direction: row;
     width: 100%;
   }
 
-  .break-nudge .break-nudge-btn {
+  .break-nudge button.break-nudge-btn {
     flex: 1;
+  }
+
+  /* During the breather: pacer, words and countdown on one line, "Done"
+     across the full width under them, so the words are not squeezed. */
+  .break-nudge.is-stretching .break-nudge-text {
+    flex: 1 1 0;
+  }
+
+  .break-nudge.is-stretching > button.break-nudge-btn {
+    flex: 1 1 100%;
   }
 }

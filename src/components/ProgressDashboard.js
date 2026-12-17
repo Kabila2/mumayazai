@@ -1,335 +1,306 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import {
+  ArrowLeft, ArrowRight, FileDown, Lightbulb, Check, Sprout,
+  Type, Palette, BookA, MessageSquareText, Target, PenLine
+} from 'lucide-react';
 import { playClickSound } from '../utils/soundEffects';
-import { getModuleProgress } from '../utils/progressUtils';
-import { getTotalPoints, POINTS_CHANGED_EVENT } from '../utils/leaderboardUtils';
+import { POINTS_CHANGED_EVENT } from '../utils/leaderboardUtils';
+import { STREAK_CHANGED_EVENT } from '../utils/streakUtils';
+import {
+  getLearnerSnapshot,
+  getLearnerAdvice,
+  translateQuizName,
+  quizDate,
+  quizzesInPeriod,
+  quizzesInPreviousPeriod,
+  averageScore,
+  TOPIC_NAMES
+} from '../utils/learnerSnapshot';
+import { SECTION_GLYPHS } from './sectionGlyphs';
 import AnalyticsCharts from './AnalyticsCharts';
+import StarMark from './StarMark';
 import './ProgressDashboard.css';
 
-const ProgressDashboard = ({ userEmail, language = 'en', onClose }) => {
-  const [stats, setStats] = useState(null);
-  const [timeRange, setTimeRange] = useState('week'); // 'week', 'month', 'all'
+const ICON = { size: 18, strokeWidth: 1.75, 'aria-hidden': true };
 
-  const translations = {
-    en: {
-      title: 'Progress Dashboard',
-      overview: 'Overview',
-      performance: 'Performance',
-      strengths: 'Strengths',
-      weaknesses: 'Areas to Improve',
-      recommendations: 'Recommendations',
-      totalTime: 'Total Time Spent',
-      topicsCompleted: 'Topics Completed',
-      avgQuizScore: 'Avg Test Score',
-      currentStreak: 'Current Streak',
-      totalPoints: 'Total Points',
-      points: 'points',
-      week: 'This Week',
-      month: 'This Month',
-      all: 'All Time',
-      hours: 'hours',
-      days: 'days',
-      topics: 'topics',
-      close: 'Close',
-      exportPDF: 'Export PDF',
-      quizPerformance: 'Test Performance',
-      learningActivity: 'Learning Activity',
-      topAchievements: 'Top Achievements',
-      recentActivity: 'Recent Activity',
-      noData: 'No data available yet. Start learning to see your progress!',
-      excellent: 'Excellent',
-      good: 'Good',
-      needsWork: 'Needs Work'
+/* The lesson each next step opens: its colour, icon and soft letter are the
+   same ones the home tiles and the Learn hub use for that lesson. */
+const SECTION_LOOK = {
+  alphabet: { accent: '#8b5cf6', Icon: Type },
+  colors: { accent: '#ec4899', Icon: Palette },
+  words: { accent: '#10b981', Icon: BookA },
+  sentences: { accent: '#0ea5e9', Icon: MessageSquareText },
+  quiz: { accent: '#6366f1', Icon: Target },
+  handwriting: { accent: '#f59e0b', Icon: PenLine }
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A percentage inside Arabic text, isolated so it reads "50%" and not "%50"
+const pct = (n) => `\u2066${n}%\u2069`;
+
+const translations = {
+  en: {
+    title: 'Progress',
+    subtitle: 'How your Arabic is growing',
+    back: 'Back',
+    period: 'Period',
+    overview: 'Overview',
+    strengths: 'Going well',
+    weaknesses: 'To practice',
+    recommendations: 'More to try',
+    daysLearning: 'Days learning',
+    topicsCompleted: 'Topics finished',
+    avgQuizScore: 'Average test score',
+    currentStreak: 'Streak',
+    totalPoints: 'Points',
+    week: 'This week',
+    month: 'This month',
+    all: 'All time',
+    daysUnit: (n) => (n === 1 ? 'day' : 'days'),
+    ofTopics: 'of 4',
+    allTime: 'All time',
+    best: 'Best',
+    dayInRow: 'Days in a row',
+    noTests: 'No tests yet',
+    noTestsInPeriod: { week: 'No tests this week', month: 'No tests this month', all: 'No tests yet' },
+    testsOne: '1 test',
+    testsMany: (n) => `${n} tests`,
+    vsWeek: 'vs last week',
+    vsMonth: 'vs last month',
+    exportPDF: 'Export PDF',
+    quizPerformance: 'Recent tests',
+    takeTest: 'Take a test',
+    loading: 'Loading progress',
+    emptyTitle: 'Your progress starts here',
+    emptyBody: 'Learn your first letter, or try a short test. Your scores, streak and points will show up on this page.',
+    emptyLearn: 'Learn the first letter',
+    emptyTest: 'Try a short test',
+    nextKicker: 'Next step',
+    excellent: 'Excellent',
+    good: 'Good',
+    needsWork: 'Keep practicing',
+    testFallback: (n) => `Test ${n}`,
+    topic: (id) => TOPIC_NAMES.en[id] || id,
+    list: (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`),
+    advice: {
+      testsGreat: ({ avg }) => `Recent tests average ${avg}%`,
+      topicsDone: ({ names }) => `${names} finished`,
+      streak: ({ days }) => `${days} days in a row`,
+      badges: ({ count }) => `${count} badges earned`,
+      testsHard: ({ avg }) => `Recent tests average ${avg}%. Going over the lesson again will help`,
+      away: ({ days }) => `${days} days since your last visit. A short lesson today brings it back`,
+      start: () => 'Learn the first letter',
+      continue: ({ name }) => `Continue ${name}`,
+      continueMeta: ({ percent }) => `${percent}% learned`,
+      reviewAll: () => 'Keep it fresh with a quick review',
+      reviewAllMeta: () => 'All four topics are finished',
+      review: ({ name }) => `Go over ${name} once more before the next test`,
+      test: ({ name }) => `Take a short test on ${name}`,
+      write: () => 'Practice writing the letters you know',
+      daily: () => 'Learn a little each day to build a streak'
     },
-    ar: {
-      title: 'لوحة التقدم',
-      overview: 'نظرة عامة',
-      performance: 'الأداء',
-      strengths: 'نقاط القوة',
-      weaknesses: 'مجالات للتحسين',
-      recommendations: 'التوصيات',
-      totalTime: 'إجمالي الوقت المستغرق',
-      topicsCompleted: 'المواضيع المكتملة',
-      avgQuizScore: 'متوسط درجات الاختبار',
-      currentStreak: 'السلسلة الحالية',
-      totalPoints: 'إجمالي النقاط',
-      points: 'نقاط',
-      week: 'هذا الأسبوع',
-      month: 'هذا الشهر',
-      all: 'كل الأوقات',
-      hours: 'ساعات',
-      days: 'أيام',
-      topics: 'مواضيع',
-      close: 'إغلاق',
-      exportPDF: 'تصدير PDF',
-      quizPerformance: 'أداء الاختبارات',
-      learningActivity: 'نشاط التعلم',
-      topAchievements: 'أفضل الإنجازات',
-      recentActivity: 'النشاط الأخير',
-      noData: 'لا توجد بيانات بعد. ابدأ التعلم لرؤية تقدمك!',
-      excellent: 'ممتاز',
-      good: 'جيد',
-      needsWork: 'يحتاج تحسين'
+    go: {
+      start: 'Start',
+      continue: 'Continue',
+      reviewAll: 'Review',
+      review: 'Open lesson',
+      test: 'Take a test',
+      write: 'Write',
+      daily: 'Open lesson'
     }
-  };
+  },
+  ar: {
+    title: 'التقدم',
+    subtitle: 'كيف تنمو لغتك العربية',
+    back: 'رجوع',
+    period: 'الفترة',
+    overview: 'نظرة عامة',
+    strengths: 'ما يسير جيدًا',
+    weaknesses: 'ما يحتاج إلى تدريب',
+    recommendations: 'جرّب أيضًا',
+    daysLearning: 'أيام التعلّم',
+    topicsCompleted: 'المواضيع المكتملة',
+    avgQuizScore: 'متوسط درجة الاختبار',
+    currentStreak: 'أيام متتالية',
+    totalPoints: 'النقاط',
+    week: 'هذا الأسبوع',
+    month: 'هذا الشهر',
+    all: 'كل الأوقات',
+    daysUnit: (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? 'أيام' : 'يومًا'),
+    ofTopics: 'من 4',
+    allTime: 'كل الأوقات',
+    best: 'الأفضل',
+    dayInRow: 'أيام متتالية',
+    noTests: 'لا اختبارات بعد',
+    noTestsInPeriod: { week: 'لا اختبارات هذا الأسبوع', month: 'لا اختبارات هذا الشهر', all: 'لا اختبارات بعد' },
+    testsOne: 'اختبار واحد',
+    testsMany: (n) => (n === 2 ? 'اختباران' : n <= 10 ? `${n} اختبارات` : `${n} اختبارًا`),
+    vsWeek: 'مقارنة بالأسبوع الماضي',
+    vsMonth: 'مقارنة بالشهر الماضي',
+    exportPDF: 'تصدير PDF',
+    quizPerformance: 'آخر الاختبارات',
+    takeTest: 'قم باختبار',
+    loading: 'جارٍ تحميل التقدم',
+    emptyTitle: 'من هنا يبدأ تقدّمك',
+    emptyBody: 'تعلّم أول حرف، أو جرّب اختبارًا قصيرًا. ستظهر درجاتك وأيامك المتتالية ونقاطك في هذه الصفحة.',
+    emptyLearn: 'تعلّم أول حرف',
+    emptyTest: 'جرّب اختبارًا قصيرًا',
+    nextKicker: 'الخطوة التالية',
+    excellent: 'ممتاز',
+    good: 'جيد',
+    needsWork: 'واصل التدريب',
+    testFallback: (n) => `اختبار ${n}`,
+    topic: (id) => TOPIC_NAMES.ar[id] || id,
+    list: (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join('، ')} و${items[items.length - 1]}`),
+    advice: {
+      testsGreat: ({ avg }) => `متوسط آخر الاختبارات ${pct(avg)}`,
+      topicsDone: ({ names }) => `أنهيت ${names}`,
+      streak: ({ days }) => (days <= 10 ? `تعلّمت ${days} أيام متتالية` : `تعلّمت ${days} يومًا متتاليًا`),
+      badges: ({ count }) => `حصلت على ${count} ${count <= 10 ? 'شارات' : 'شارة'}`,
+      testsHard: ({ avg }) => `متوسط آخر الاختبارات ${pct(avg)}. مراجعة الدرس مرة أخرى ستساعدك`,
+      away: ({ days }) => (days <= 10
+        ? `مرّت ${days} أيام منذ آخر زيارة. درس قصير اليوم يعيدك إلى المسار`
+        : `مرّ ${days} يومًا منذ آخر زيارة. درس قصير اليوم يعيدك إلى المسار`),
+      start: () => 'تعلّم أول حرف',
+      continue: ({ name }) => `تابع ${name}`,
+      continueMeta: ({ percent }) => `تعلّمت ${pct(percent)}`,
+      reviewAll: () => 'حافظ على ما تعلّمته بمراجعة سريعة',
+      reviewAllMeta: () => 'أنهيت المواضيع الأربعة',
+      review: ({ name }) => `راجع ${name} مرة أخرى قبل الاختبار التالي`,
+      test: ({ name }) => `قم باختبار قصير في ${name}`,
+      write: () => 'تدرّب على كتابة الحروف التي تعرفها',
+      daily: () => 'تعلّم قليلًا كل يوم لتبني أيامًا متتالية'
+    },
+    go: {
+      start: 'ابدأ',
+      continue: 'تابع',
+      reviewAll: 'راجع',
+      review: 'افتح الدرس',
+      test: 'قم باختبار',
+      write: 'اكتب',
+      daily: 'افتح الدرس'
+    }
+  }
+};
+
+/* Average test score per week for the last 8 weeks. A week without tests has
+   no score: it is drawn as a gap, not as a drop to 0%. */
+const weeklyTrend = (quizzes) => {
+  const trend = [];
+  for (let i = 7; i >= 0; i--) {
+    const weekStart = new Date();
+    weekStart.setHours(0, 0, 0, 0);
+    weekStart.setDate(weekStart.getDate() - i * 7 - 6);
+    const start = weekStart.getTime();
+    const end = start + 7 * DAY_MS;
+    const week = quizzes.filter((q) => {
+      const t = quizDate(q);
+      return t !== null && t >= start && t < end;
+    });
+    trend.push({ start: weekStart.toISOString(), count: week.length, score: averageScore(week) });
+  }
+  return trend;
+};
+
+const ProgressDashboard = ({ userEmail, language = 'en', onClose, onNavigate }) => {
+  const [snap, setSnap] = useState(null);
+  const [timeRange, setTimeRange] = useState('week'); // 'week', 'month', 'all'
 
   const t = translations[language] || translations.en;
 
-  useEffect(() => {
-    loadStatistics();
-    // Refresh the moment points land, and poll as a backstop for the stats
-    // that no event announces (quiz history, streaks, module progress).
-    window.addEventListener(POINTS_CHANGED_EVENT, loadStatistics);
-    const interval = setInterval(loadStatistics, 5000);
-    return () => {
-      window.removeEventListener(POINTS_CHANGED_EVENT, loadStatistics);
-      clearInterval(interval);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userEmail, timeRange]);
-
-  const loadStatistics = () => {
+  const load = useCallback(() => {
     try {
-
-      // Load progress data with proper defaults
-      const progressRaw = localStorage.getItem('arabic_learning_progress');
-      const progress = progressRaw ? JSON.parse(progressRaw) : {};
-
-      // Per-user module progress is the source of truth for topic completion.
-      // (The legacy `arabic_learning_progress` key only ever stored sessions/
-      // streak, so its topic-progress fields were always 0.)
-      const moduleProgress = getModuleProgress(userEmail);
-
-      // Ensure all progress fields have defaults
-      const safeProgress = {
-        alphabetProgress: moduleProgress.alphabetProgress || progress.alphabetProgress || 0,
-        colorsProgress: moduleProgress.colorsProgress || progress.colorsProgress || 0,
-        wordsProgress: moduleProgress.wordsProgress || progress.wordsProgress || 0,
-        sentencesProgress: moduleProgress.sentencesProgress || progress.sentencesProgress || 0,
-        totalSessions: progress.totalSessions || 0,
-        streak: progress.streak || 0,
-        lastSessionDate: progress.lastSessionDate || null
-      };
-
-      // Load quiz history
-      const quizKey = `stellar_quiz_history_${userEmail}`;
-      const quizHistoryRaw = localStorage.getItem(quizKey);
-      const quizHistory = quizHistoryRaw ? JSON.parse(quizHistoryRaw) : [];
-
-      // Load streak
-      const streakKey = `stellar_streak_${userEmail}`;
-      const streakRaw = localStorage.getItem(streakKey);
-      const streakData = streakRaw ? JSON.parse(streakRaw) : { currentStreak: 0, longestStreak: 0 };
-
-      // Load achievements
-      const achievementsKey = `stellar_achievements_${userEmail}`;
-      const achievementsRaw = localStorage.getItem(achievementsKey);
-      const achievements = achievementsRaw ? JSON.parse(achievementsRaw) : [];
-
-      // Load user stats (points, time, messages all stored here)
-      const allUserStats = JSON.parse(localStorage.getItem('stellar_user_stats') || '{}');
-      const userStats = allUserStats[userEmail?.toLowerCase()] || {
-        totalMessages: 0,
-        totalChats: 0,
-        totalTimeSpent: 0,
-        totalPoints: 0,
-        lastActive: null
-      };
-
-      // One canonical total — the same helper the Explore leaderboard uses, so
-      // the two screens can never drift apart.
-      const pointsData = { total: getTotalPoints(userEmail) };
-
-      // Calculate statistics
-      const filteredQuizzes = filterByTimeRange(quizHistory);
-      const avgScore = filteredQuizzes.length > 0
-        ? Math.round(filteredQuizzes.reduce((sum, q) => sum + (q.score || 0), 0) / filteredQuizzes.length)
-        : 0;
-
-      const topicsCompleted = [
-        safeProgress.alphabetProgress >= 100 ? 'Alphabet' : null,
-        safeProgress.colorsProgress >= 100 ? 'Colors' : null,
-        safeProgress.wordsProgress >= 100 ? 'Words' : null,
-        safeProgress.sentencesProgress >= 100 ? 'Sentences' : null,
-      ].filter(Boolean).length;
-
-      // Calculate time spent - totalTimeSpent is stored in minutes, convert to hours
-      const estimatedTime = userStats.totalTimeSpent > 0
-        ? Math.round(userStats.totalTimeSpent / 60 * 10) / 10
-        : Math.round((safeProgress.totalSessions || 0) * 5 / 60 * 10) / 10;
-
-      // Analyze strengths and weaknesses
-      const analysis = analyzePerformance(quizHistory, safeProgress);
-
-      // Prepare chart data
-      const chartData = prepareChartData(filteredQuizzes, safeProgress);
-
-      const finalStats = {
-        totalTime: estimatedTime,
-        topicsCompleted,
-        avgQuizScore: avgScore,
-        currentStreak: streakData.currentStreak || 0,
-        totalQuizzes: filteredQuizzes.length,
-        totalPoints: pointsData.total || 0,
-        achievements: achievements.length,
-        totalMessages: userStats.totalMessages || 0,
-        totalChatSessions: userStats.totalChats || 0,
-        quizHistory: filteredQuizzes.slice(0, 10),
-        strengths: analysis.strengths,
-        weaknesses: analysis.weaknesses,
-        recommendations: analysis.recommendations,
-        progressData: safeProgress,
-        chartData
-      };
-
-      setStats(finalStats);
+      setSnap(getLearnerSnapshot(userEmail));
     } catch (error) {
       console.error('Error loading statistics:', error);
-      setStats({
-        totalTime: 0,
-        topicsCompleted: 0,
-        avgQuizScore: 0,
-        currentStreak: 0,
-        totalQuizzes: 0,
-        totalPoints: 0,
-        achievements: 0,
-        quizHistory: [],
-        strengths: [],
-        weaknesses: [],
-        recommendations: []
-      });
+      setSnap(null);
+    }
+  }, [userEmail]);
+
+  useEffect(() => {
+    load();
+    // Refresh the moment points or the streak change, and poll as a backstop
+    // for what no event announces (quiz history, module progress).
+    window.addEventListener(POINTS_CHANGED_EVENT, load);
+    window.addEventListener(STREAK_CHANGED_EVENT, load);
+    const interval = setInterval(load, 5000);
+    return () => {
+      window.removeEventListener(POINTS_CHANGED_EVENT, load);
+      window.removeEventListener(STREAK_CHANGED_EVENT, load);
+      clearInterval(interval);
+    };
+  }, [load]);
+
+  const go = (section) => {
+    if (!onNavigate || !section) return;
+    onNavigate(section); // the platform plays the click sound
+  };
+
+  // "Export" opens the browser's print dialog, where "Save as PDF" is one of
+  // the destinations on every platform. ProgressDashboard.css hides the nav
+  // and controls for print.
+  const handleExportPDF = () => {
+    playClickSound();
+    try {
+      window.print();
+    } catch (error) {
+      console.error('Print failed:', error);
     }
   };
 
-  const filterByTimeRange = (data) => {
-    if (!Array.isArray(data)) return [];
-
-    const now = new Date();
-    const cutoff = new Date();
-
-    if (timeRange === 'week') {
-      cutoff.setDate(now.getDate() - 7);
-    } else if (timeRange === 'month') {
-      cutoff.setMonth(now.getMonth() - 1);
-    } else {
-      return data;
+  const locale = language === 'ar' ? 'ar-u-nu-latn' : 'en-GB';
+  const learnerName = (() => {
+    try {
+      const users = JSON.parse(localStorage.getItem('stellar_users') || '{}');
+      return users[(userEmail || '').toLowerCase()]?.name || '';
+    } catch (error) {
+      return '';
     }
+  })();
+  const fmt = (n, digits = 0) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(n);
 
-    return data.filter(item => {
-      const itemDate = new Date(item.completedAt || item.timestamp);
-      return itemDate >= cutoff;
+  if (!snap) {
+    return (
+      <div className="progress-dashboard-container">
+        <div className="progress-dashboard-loading" role="status">
+          <span className="pd-spinner" aria-hidden="true" />
+          <p>{t.loading}</p>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---- figures ---- */
+  const periodQuizzes = quizzesInPeriod(snap.quizzes, timeRange);
+  const avgScore = averageScore(periodQuizzes);
+  const prevAvg = averageScore(quizzesInPreviousPeriod(snap.quizzes, timeRange));
+  const scoreChange = avgScore !== null && prevAvg !== null ? avgScore - prevAvg : null;
+  const chartData = {
+    progressTrend: weeklyTrend(snap.quizzes),
+    topicScores: snap.topics.map((topic) => ({ id: topic.id, score: topic.percent }))
+  };
+
+  /* ---- advice ---- */
+  const advice = getLearnerAdvice(snap);
+  const [featured, ...moreSteps] = advice.next;
+  const nameOf = (id) => t.topic(id);
+  const sayAdvice = (item) => {
+    const fn = t.advice[item.key];
+    if (!fn) return '';
+    return fn({
+      ...item,
+      name: item.topic ? nameOf(item.topic) : '',
+      names: item.topics ? t.list(item.topics.map(nameOf)) : ''
     });
   };
 
-  const analyzePerformance = (quizHistory, progress) => {
-    const strengths = [];
-    const weaknesses = [];
-    const recommendations = [];
-
-    // Ensure quizHistory is an array
-    const safeQuizHistory = Array.isArray(quizHistory) ? quizHistory : [];
-
-    // Analyze test performance
-    if (safeQuizHistory.length >= 3) {
-      const recentScores = safeQuizHistory.slice(0, 3).map(q => q.score || 0);
-      const avgRecent = recentScores.reduce((a, b) => a + b, 0) / recentScores.length;
-
-      if (avgRecent >= 90) {
-        strengths.push({ icon: '🎯', text: 'Excellent test performance!' });
-      } else if (avgRecent < 60) {
-        weaknesses.push({ icon: '📝', text: 'Test scores need improvement' });
-        recommendations.push({ icon: '💡', text: 'Review topics before taking tests' });
-      }
-    } else if (safeQuizHistory.length === 0) {
-      recommendations.push({ icon: '💡', text: 'Take quizzes to test your knowledge' });
-    }
-
-    // Analyze alphabet progress
-    const alphabetProgress = progress?.alphabetProgress || 0;
-    if (alphabetProgress >= 80) {
-      strengths.push({ icon: '📚', text: 'Great progress on Arabic alphabet' });
-    } else if (alphabetProgress < 30 && alphabetProgress > 0) {
-      weaknesses.push({ icon: '🔤', text: 'More practice needed on alphabet' });
-      recommendations.push({ icon: '💡', text: 'Spend 10 minutes daily on alphabet lessons' });
-    } else if (alphabetProgress === 0) {
-      recommendations.push({ icon: '💡', text: 'Start with alphabet learning to build foundation' });
-    }
-
-    // Analyze streak
-    const streak = progress?.streak || 0;
-    if (streak >= 7) {
-      strengths.push({ icon: '🔥', text: 'Consistent learning streak!' });
-    } else if (streak >= 3) {
-      strengths.push({ icon: '🔥', text: 'Building a good learning habit!' });
-    } else if (streak === 0) {
-      recommendations.push({ icon: '💡', text: 'Build a daily learning habit for better results' });
-    }
-
-    // Analyze session count
-    const totalSessions = progress?.totalSessions || 0;
-    if (totalSessions >= 20) {
-      strengths.push({ icon: '⭐', text: 'Dedicated learner with many sessions' });
-    } else if (totalSessions >= 10) {
-      strengths.push({ icon: '⭐', text: 'Making good progress with regular practice' });
-    } else if (totalSessions < 5 && totalSessions > 0) {
-      recommendations.push({ icon: '💡', text: 'Try to practice more regularly for faster progress' });
-    } else if (totalSessions === 0) {
-      recommendations.push({ icon: '💡', text: 'Start your learning journey today!' });
-    }
-
-    return { strengths, weaknesses, recommendations };
-  };
-
-  const prepareChartData = (quizHistory, progress) => {
-    // Ensure quizHistory is an array
-    const safeQuizHistory = Array.isArray(quizHistory) ? quizHistory : [];
-
-    // Progress trend (last 8 weeks)
-    const progressTrend = [];
-    for (let i = 7; i >= 0; i--) {
-      const weekAgo = new Date();
-      weekAgo.setDate(weekAgo.getDate() - i * 7);
-      const weekQuizzes = safeQuizHistory.filter(q => {
-        try {
-          const qDate = new Date(q.completedAt || q.timestamp);
-          return qDate >= weekAgo && qDate < new Date(weekAgo.getTime() + 7 * 24 * 60 * 60 * 1000);
-        } catch (e) {
-          return false;
-        }
-      });
-      const avgScore = weekQuizzes.length > 0
-        ? weekQuizzes.reduce((sum, q) => sum + (q.score || 0), 0) / weekQuizzes.length
-        : 0;
-      progressTrend.push({
-        label: `W${8 - i}`,
-        score: Math.round(avgScore)
-      });
-    }
-
-    // Topic scores - use optional chaining for safety
-    const topicScores = [
-      { name: 'Alphabet', score: progress?.alphabetProgress || 0, color: '#10b981' },
-      { name: 'Colors', score: progress?.colorsProgress || 0, color: '#3b82f6' },
-      { name: 'Words', score: progress?.wordsProgress || 0, color: '#f59e0b' },
-      { name: 'Sentences', score: progress?.sentencesProgress || 0, color: '#ef4444' }
-    ];
-
-    // Skills radar - use optional chaining for safety
-    const skills = [
-      { name: 'Reading', score: progress?.alphabetProgress || 0 },
-      { name: 'Writing', score: Math.round((progress?.alphabetProgress || 0) * 0.8) },
-      { name: 'Listening', score: progress?.colorsProgress || 0 },
-      { name: 'Speaking', score: Math.round((progress?.colorsProgress || 0) * 0.9) },
-      { name: 'Vocabulary', score: progress?.wordsProgress || 0 }
-    ];
-
-    return { progressTrend, topicScores, skills };
-  };
-
-  const getScoreColor = (score) => {
-    if (score >= 90) return '#10b981';
-    if (score >= 70) return '#f59e0b';
-    return '#ef4444';
+  const getScoreTone = (score) => {
+    if (score >= 90) return 'excellent';
+    if (score >= 70) return 'good';
+    return 'practice';
   };
 
   const getScoreLabel = (score) => {
@@ -338,222 +309,260 @@ const ProgressDashboard = ({ userEmail, language = 'en', onClose }) => {
     return t.needsWork;
   };
 
-  // "Export" opens the browser's print dialog, where "Save as PDF" is one of
-  // the destinations on every platform. ProgressDashboard.css hides the nav
-  // and controls for print. (This used to be an alert() promising the feature
-  // "soon" — a button that explains it does nothing is worse than no button.)
-  const handleExportPDF = () => {
-    playClickSound();
-    window.print();
+  const testsMeta = () => {
+    if (scoreChange !== null) {
+      const sign = scoreChange > 0 ? '+' : scoreChange < 0 ? '−' : '±';
+      return (
+        <>
+          <bdi dir="ltr" className={`pd-change ${scoreChange > 0 ? 'up' : ''}`}>
+            {sign}{fmt(Math.abs(scoreChange))}
+          </bdi>{' '}
+          {timeRange === 'week' ? t.vsWeek : t.vsMonth}
+        </>
+      );
+    }
+    if (periodQuizzes.length === 0) return snap.quizzes.length === 0 ? t.noTests : t.noTestsInPeriod[timeRange];
+    return periodQuizzes.length === 1 ? t.testsOne : t.testsMany(periodQuizzes.length);
   };
 
-  if (!stats) {
+  const periods = [
+    { id: 'week', label: t.week },
+    { id: 'month', label: t.month },
+    { id: 'all', label: t.all }
+  ];
+
+  const insightGroups = [
+    { id: 'strength', title: t.strengths, items: advice.strengths, Icon: Check },
+    { id: 'weakness', title: t.weaknesses, items: advice.practise, Icon: Sprout },
+    { id: 'recommendation', title: t.recommendations, items: moreSteps, Icon: Lightbulb }
+  ].filter((g) => g.items.length > 0);
+
+  // The featured next step, drawn as a page from that lesson
+  const renderFeatured = () => {
+    if (!featured || !snap.hasActivity) return null;
+    const look = SECTION_LOOK[featured.action] || SECTION_LOOK.alphabet;
+    const { Icon } = look;
+    const title = sayAdvice(featured);
+    const meta = featured.key === 'continue'
+      ? t.advice.continueMeta(featured)
+      : featured.key === 'reviewAll' ? t.advice.reviewAllMeta() : null;
     return (
-      <div className="progress-dashboard-container">
-        <div className="progress-dashboard-loading">
-          <div className="loading-spinner">⏳</div>
-          <p>Loading statistics...</p>
+      <section className="pd-next" style={{ '--pd-next-accent': look.accent }} aria-label={t.nextKicker}>
+        <span className="pd-next-glyph mz-arabic-display" aria-hidden="true">{SECTION_GLYPHS[featured.action] || ''}</span>
+        <span className="pd-next-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.75} /></span>
+        <div className="pd-next-body">
+          <p className="pd-next-kicker">{t.nextKicker}</p>
+          <p className="pd-next-title">{title}</p>
+          {meta && <p className="pd-next-meta">{meta}</p>}
+          {featured.key === 'continue' && (
+            <div className="pd-next-track" aria-hidden="true">
+              <span style={{ width: `${Math.min(100, Math.max(0, featured.percent))}%` }} />
+            </div>
+          )}
         </div>
-      </div>
+        {onNavigate && (
+          <button type="button" className="pd-next-btn" onClick={() => go(featured.action)}>
+            <span>{t.go[featured.key]}</span>
+            <ArrowRight {...ICON} className="pd-dir-icon" />
+          </button>
+        )}
+      </section>
     );
-  }
+  };
 
   return (
     <motion.div
       className="progress-dashboard-container"
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.4 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
     >
       <div className="progress-dashboard-page">
-        <div className="progress-dashboard-header">
-          <div className="header-left">
-            <button className="back-button" onClick={onClose}>
-              ← Back
+        <header className="progress-dashboard-header mz-sky">
+          <div className="pd-sky-bar">
+            <button type="button" className="pd-back" onClick={onClose}>
+              <ArrowLeft {...ICON} className="pd-dir-icon" />
+              <span>{t.back}</span>
             </button>
-            <h2>📊 {t.title}</h2>
-          </div>
-          <div className="header-actions">
-            <button className="export-pdf-btn" onClick={handleExportPDF}>
-              📄 {t.exportPDF}
+            <button type="button" className="pd-export" onClick={handleExportPDF}>
+              <FileDown {...ICON} />
+              <span>{t.exportPDF}</span>
             </button>
           </div>
-        </div>
-
-        {/* Time Range Filter */}
-        <div className="time-range-filter">
-          <button
-            className={`range-btn ${timeRange === 'week' ? 'active' : ''}`}
-            onClick={() => {
-              playClickSound();
-              setTimeRange('week');
-            }}
-          >
-            {t.week}
-          </button>
-          <button
-            className={`range-btn ${timeRange === 'month' ? 'active' : ''}`}
-            onClick={() => {
-              playClickSound();
-              setTimeRange('month');
-            }}
-          >
-            {t.month}
-          </button>
-          <button
-            className={`range-btn ${timeRange === 'all' ? 'active' : ''}`}
-            onClick={() => {
-              playClickSound();
-              setTimeRange('all');
-            }}
-          >
-            {t.all}
-          </button>
-        </div>
+          <h2 className="pd-title">{t.title}</h2>
+          <p className="pd-subtitle">{t.subtitle}</p>
+          {/* Only on paper: whose progress this is, and when it was printed */}
+          <p className="pd-print-meta">
+            <bdi>{learnerName}</bdi> · {new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+        </header>
 
         <div className="progress-dashboard-content">
-          {/* Overview Cards */}
-          <section className="overview-section">
-            <h3>{t.overview}</h3>
-            <div className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-icon">⏱️</div>
-                <div className="stat-value">{stats.totalTime}</div>
-                <div className="stat-label">{t.totalTime} ({t.hours})</div>
+          {!snap.hasActivity && (
+            <section className="no-data-message">
+              <p className="pd-empty-title">{t.emptyTitle}</p>
+              <p className="pd-empty-body">{t.emptyBody}</p>
+              {onNavigate && (
+                <div className="pd-empty-actions">
+                  <button type="button" className="pd-btn-primary" onClick={() => go('alphabet')}>
+                    <Type {...ICON} />
+                    <span>{t.emptyLearn}</span>
+                  </button>
+                  <button type="button" className="pd-btn-secondary" onClick={() => go('quiz')}>
+                    <Target {...ICON} />
+                    <span>{t.emptyTest}</span>
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {renderFeatured()}
+
+          {/* Time range — a segmented control. It changes the test figures. */}
+          <div className="time-range-filter" role="radiogroup" aria-label={t.period}>
+            {periods.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={timeRange === p.id}
+                tabIndex={timeRange === p.id ? 0 : -1}
+                className={`range-btn ${timeRange === p.id ? 'active' : ''}`}
+                onClick={() => {
+                  playClickSound();
+                  setTimeRange(p.id);
+                }}
+                onKeyDown={(e) => {
+                  // Arrow keys move between the options, like any radio group
+                  const keys = language === 'ar' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+                  const i = periods.findIndex((x) => x.id === timeRange);
+                  let n = null;
+                  if (e.key === keys[0] || e.key === 'ArrowDown') n = (i + 1) % periods.length;
+                  if (e.key === keys[1] || e.key === 'ArrowUp') n = (i - 1 + periods.length) % periods.length;
+                  if (n === null) return;
+                  e.preventDefault();
+                  setTimeRange(periods[n].id);
+                  const group = e.currentTarget.parentElement;
+                  requestAnimationFrame(() => group?.querySelectorAll('button')[n]?.focus());
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Overview — one strip of figures */}
+          <section className="overview-section" aria-label={t.overview}>
+            <dl className="pd-stats">
+              <div className="pd-stat">
+                <dt>{t.daysLearning}</dt>
+                <dd className="pd-figure">
+                  {fmt(snap.daysLearned)}<span className="pd-unit">{t.daysUnit(snap.daysLearned)}</span>
+                </dd>
+                <dd className="pd-meta">{t.allTime}</dd>
               </div>
-              <div className="stat-card">
-                <div className="stat-icon">📚</div>
-                <div className="stat-value">{stats.topicsCompleted}</div>
-                <div className="stat-label">{t.topicsCompleted}</div>
+              <div className="pd-stat">
+                <dt>{t.topicsCompleted}</dt>
+                <dd className="pd-figure">
+                  {fmt(snap.topicsDone)}<span className="pd-unit">{t.ofTopics}</span>
+                </dd>
+                <dd className="pd-meta">{t.allTime}</dd>
               </div>
-              <div className="stat-card">
-                <div className="stat-icon">🎯</div>
-                <div className="stat-value">{stats.avgQuizScore}%</div>
-                <div className="stat-label">{t.avgQuizScore}</div>
+              <div className="pd-stat">
+                <dt>{t.avgQuizScore}</dt>
+                <dd className="pd-figure">
+                  {avgScore === null ? '—' : <>{fmt(avgScore)}<span className="pd-unit">%</span></>}
+                </dd>
+                <dd className="pd-meta">{testsMeta()}</dd>
               </div>
-              <div className="stat-card">
-                <div className="stat-icon">🔥</div>
-                <div className="stat-value">{stats.currentStreak}</div>
-                <div className="stat-label">{t.currentStreak} ({t.days})</div>
+              <div className="pd-stat earned">
+                <dt>{t.currentStreak}</dt>
+                <dd className="pd-figure">
+                  <StarMark size={18} className={`pd-star ${snap.currentStreak > 0 ? 'on' : ''}`} />
+                  {fmt(snap.currentStreak)}<span className="pd-unit">{t.daysUnit(snap.currentStreak)}</span>
+                </dd>
+                <dd className="pd-meta">
+                  {snap.longestStreak > snap.currentStreak ? `${t.best} ${fmt(snap.longestStreak)}` : t.dayInRow}
+                </dd>
               </div>
-              <div className="stat-card">
-                <div className="stat-icon">🪙</div>
-                <div className="stat-value">{stats.totalPoints}</div>
-                <div className="stat-label">{t.totalPoints}</div>
+              <div className="pd-stat earned">
+                <dt>{t.totalPoints}</dt>
+                <dd className="pd-figure">
+                  <StarMark size={18} className={`pd-star ${snap.points > 0 ? 'on' : ''}`} />
+                  {fmt(snap.points)}
+                </dd>
+                <dd className="pd-meta">{t.allTime}</dd>
               </div>
-            </div>
+            </dl>
           </section>
 
-          {/* Strengths */}
-          {stats.strengths.length > 0 && (
-            <section className="strengths-section">
-              <h3>💪 {t.strengths}</h3>
-              <div className="insights-list">
-                {stats.strengths.map((strength, index) => (
-                  <motion.div
-                    key={index}
-                    className="insight-item strength"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <span className="insight-icon">{strength.icon}</span>
-                    <span className="insight-text">{strength.text}</span>
-                  </motion.div>
-                ))}
-              </div>
+          {/* Main chart + topic list */}
+          <section className="analytics-section">
+            <AnalyticsCharts data={chartData} language={language} />
+          </section>
+
+          {/* Going well / to practise / more to try */}
+          {insightGroups.length > 0 && (
+            <section className="pd-insights">
+              {insightGroups.map(({ id, title, items, Icon }) => (
+                <div key={id} className={`pd-insight-group ${id}`}>
+                  <h3>{title}</h3>
+                  <ul className="insights-list">
+                    {items.map((item) => (
+                      <li key={item.key} className={`insight-item ${id}`}>
+                        <Icon {...ICON} className="insight-icon" />
+                        <span className="insight-text">{sayAdvice(item)}</span>
+                        {item.action && onNavigate && t.go[item.key] && (
+                          <button type="button" className="pd-insight-btn" onClick={() => go(item.action)}>
+                            {t.go[item.key]}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </section>
           )}
 
-          {/* Weaknesses */}
-          {stats.weaknesses.length > 0 && (
-            <section className="weaknesses-section">
-              <h3>📈 {t.weaknesses}</h3>
-              <div className="insights-list">
-                {stats.weaknesses.map((weakness, index) => (
-                  <motion.div
-                    key={index}
-                    className="insight-item weakness"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <span className="insight-icon">{weakness.icon}</span>
-                    <span className="insight-text">{weakness.text}</span>
-                  </motion.div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Recommendations */}
-          {stats.recommendations.length > 0 && (
-            <section className="recommendations-section">
-              <h3>💡 {t.recommendations}</h3>
-              <div className="insights-list">
-                {stats.recommendations.map((rec, index) => (
-                  <motion.div
-                    key={index}
-                    className="insight-item recommendation"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <span className="insight-icon">{rec.icon}</span>
-                    <span className="insight-text">{rec.text}</span>
-                  </motion.div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Analytics Charts */}
-          {stats.chartData && (
-            <section className="analytics-section">
-              <AnalyticsCharts data={stats.chartData} language={language} />
-            </section>
-          )}
-
-          {/* Recent Quiz Performance */}
-          {stats.quizHistory.length > 0 && (
-            <section className="quiz-performance-section">
-              <h3>📝 {t.quizPerformance}</h3>
-              <div className="quiz-list">
-                {stats.quizHistory.map((quiz, index) => (
-                  <div key={index} className="quiz-item">
-                    <div className="quiz-info">
-                      <div className="quiz-name">{quiz.quizName || `Test ${index + 1}`}</div>
-                      <div className="quiz-date">
-                        {new Date(quiz.completedAt || quiz.timestamp).toLocaleDateString()}
-                      </div>
-                    </div>
-                    <div className="quiz-score-container">
-                      <div
-                        className="quiz-score"
-                        style={{ color: getScoreColor(quiz.score || 0) }}
-                      >
-                        {quiz.score || 0}%
-                      </div>
-                      <div
-                        className="quiz-label"
-                        style={{ color: getScoreColor(quiz.score || 0) }}
-                      >
-                        {getScoreLabel(quiz.score || 0)}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {stats.totalQuizzes === 0 && stats.topicsCompleted === 0 && (
-            <div className="no-data-message">
-              <div className="no-data-icon">📊</div>
-              <p>{t.noData}</p>
+          {/* Recent tests in the chosen period */}
+          <section className="quiz-performance-section">
+            <div className="pd-section-head">
+              <h3>{t.quizPerformance}</h3>
             </div>
-          )}
+            {periodQuizzes.length > 0 ? (
+              <ul className="quiz-list">
+                {periodQuizzes.slice(0, 10).map((quiz, index) => (
+                  <li key={`${quiz.completedAt || quiz.timestamp}-${index}`} className="quiz-item">
+                    <div className="quiz-info">
+                      <div className="quiz-name">
+                        <bdi>{translateQuizName(quiz.quizName, language) || t.testFallback(index + 1)}</bdi>
+                      </div>
+                      <time className="quiz-date" dateTime={new Date(quizDate(quiz)).toISOString()}>
+                        {new Date(quizDate(quiz)).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </time>
+                    </div>
+                    <div className={`quiz-score-container ${getScoreTone(quiz.score || 0)}`}>
+                      <div className="quiz-score">{fmt(quiz.score || 0)}%</div>
+                      <div className="quiz-label">{getScoreLabel(quiz.score || 0)}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="pd-quiz-empty">
+                <p>{snap.quizzes.length === 0 ? t.noTests : t.noTestsInPeriod[timeRange]}</p>
+                {onNavigate && (
+                  <button type="button" className="pd-btn-secondary" onClick={() => go('quiz')}>
+                    <Target {...ICON} />
+                    <span>{t.takeTest}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </motion.div>

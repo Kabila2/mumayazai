@@ -1,0 +1,73 @@
+/* ============================================================================
+   LESSON PICTURE — a photo frame that never shows an empty grey box.
+   Paper (with the word's picture) underneath; the photo settles in on top.
+   Colours come from the host lesson's --lesson-* variables.
+   ============================================================================ */
+
+.lesson-picture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--lesson-paper, var(--mz-surface-2));
+}
+
+.lesson-picture .lesson-picture-paper {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  background-color: var(--lesson-paper, var(--mz-surface-2));
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent 31px,
+    var(--lesson-rule, var(--mz-border)) 31px,
+    var(--lesson-rule, var(--mz-border)) 32px
+  );
+}
+
+.lesson-picture .lesson-picture-emoji {
+  font-size: clamp(3.5rem, 12vw, 5.5rem);
+  line-height: 1.1;
+}
+
+.lesson-picture .lesson-picture-caption {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  line-height: 1.5;
+  color: var(--lesson-ink, var(--mz-text));
+}
+
+.lesson-picture .lesson-picture-img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+  border-radius: 0;
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity var(--mz-med, 200ms) var(--mz-ease, ease);
+}
+
+.lesson-picture.is-loaded .lesson-picture-img {
+  opacity: 1;
+}
+
+.reduced-motion .lesson-picture .lesson-picture-img {
+  transition: none;
+}
+
+:root.high-contrast .lesson-picture,
+:root.high-contrast .lesson-picture .lesson-picture-paper {
+  background: #000000;
+}
+
+:root.high-contrast .lesson-picture .lesson-picture-caption {
+  color: #ffffff;
+}

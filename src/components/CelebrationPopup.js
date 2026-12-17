@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getCelebrationStyle } from '../utils/rewardsStore';
 import { getComfort, shouldReduceMotion } from '../utils/comfortSettings';
 import { playSuccessSound } from '../utils/soundEffects';
+import StarMark from './StarMark';
 import './CelebrationPopup.css';
 
 /**
@@ -32,8 +33,8 @@ import './CelebrationPopup.css';
  *    popup unmounts before the loop does. For a learner who is here *because*
  *    they find a busy screen hard, a reward that thrashes is a punishment.
  *
- *    The default is now `calm`: a soft scale-and-lift, a gentle confetti fall
- *    that settles, one breath of movement on the icon, and no infinite loops.
+ *    The default is now `calm`: the box rises in with a gold star, with no
+ *    particles and no loops.
  *    Louder styles are a reward the learner can choose to unlock
  *    (see rewardsStore.js) rather than the thing everyone is given.
  *
@@ -46,20 +47,21 @@ const STYLE_PRESETS = {
   // a shorter hold, and no sound. For a learner who finds sudden visual
   // bursts distressing, the praise still arrives — just gently.
   quiet: { confetti: 0, balloons: 0, stars: 0, hold: 1500, spread: 0 },
-  calm: { confetti: 10, balloons: 0, stars: 0, hold: 2200, spread: 0.5 },
+  // The default: no particles, just the box rising in with the gold star.
+  calm: { confetti: 0, balloons: 0, stars: 0, hold: 2200, spread: 0 },
   cheerful: { confetti: 22, balloons: 5, stars: 6, hold: 2800, spread: 0.7 },
   fireworks: { confetti: 40, balloons: 8, stars: 14, hold: 3400, spread: 0.9 }
 };
 
 const PALETTE = ['#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#14b8a6'];
 
+// Fallbacks for callers that pass no message. Calm, plain statements: the
+// gold star already says "you earned this".
 const MESSAGES = {
-  excellent: { en: 'Excellent!', ar: 'ممتاز!' },
-  great: { en: 'Great Job!', ar: 'عمل رائع!' },
-  wellDone: { en: 'Well Done!', ar: 'أحسنت!' },
-  amazing: { en: 'Amazing!', ar: 'رائع!' },
-  perfect: { en: 'Perfect!', ar: 'مثالي!' },
-  keepGoing: { en: 'Keep Going!', ar: 'استمر!' }
+  wellDone: { en: 'Well done', ar: 'أحسنت' },
+  didIt: { en: 'You did it', ar: 'لقد أنجزتها' },
+  niceWork: { en: 'Nice work', ar: 'عمل جميل' },
+  goodWork: { en: 'Good work', ar: 'عمل جيد' }
 };
 
 const CelebrationPopup = ({
@@ -182,35 +184,31 @@ const CelebrationPopup = ({
               key={`star-${star.id}`}
               className="celebration-star"
               style={{ left: star.left, top: star.top }}
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: [0, 1, 0.9], opacity: [0, 1, 0] }}
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: [0, 1, 0] }}
               transition={{ duration: 1.4, delay: star.delay, ease: 'easeOut' }}
             >
-              ⭐
+              <StarMark size={20} />
             </motion.span>
           ))}
 
           <motion.div
             className="celebration-message-box"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 16 }}
-            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
-            transition={
-              reduceMotion
-                ? { duration: 0.2 }
-                : { type: 'spring', stiffness: 260, damping: 24, mass: 0.8 }
-            }
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            transition={{ duration: reduceMotion ? 0.2 : 0.36, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* One slow breath, not an endless wiggle. */}
+            {/* The earned star, settling once. No overshoot, no loop. */}
             <motion.div
-              className="celebration-icon"
+              className={`celebration-icon celebration-icon--${type}`}
               aria-hidden="true"
-              initial={{ scale: 0.7, opacity: 0 }}
-              animate={reduceMotion ? { scale: 1, opacity: 1 } : { scale: [0.7, 1.08, 1], opacity: 1 }}
-              transition={{ duration: 0.7, ease: [0.34, 1.26, 0.64, 1] }}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.36, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             >
-              {type === 'success' ? '🎉' : '🌟'}
+              <StarMark size={36} />
             </motion.div>
 
             <motion.h2
@@ -226,7 +224,6 @@ const CelebrationPopup = ({
               type="button"
               className="celebration-close-btn"
               onClick={onClose}
-              whileHover={reduceMotion ? undefined : { scale: 1.04 }}
               whileTap={reduceMotion ? undefined : { scale: 0.97 }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

@@ -1,0 +1,75 @@
+/* The "what is next" line on a lesson page. Scoped under .lesson-path-note. */
+.lesson-path-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 44px;
+  padding: 8px 16px;
+  margin: 0 0 16px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  color: var(--mz-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.lesson-path-note.is-open {
+  background: var(--mz-star-soft);
+  border-color: color-mix(in srgb, var(--mz-star) 35%, transparent);
+  color: var(--mz-text);
+}
+
+.lesson-path-note .lesson-path-note-star {
+  color: var(--mz-star);
+  flex-shrink: 0;
+}
+
+.lesson-path-note .lesson-path-note-lock {
+  color: var(--mz-text-3);
+  flex-shrink: 0;
+}
+
+.lesson-path-note .lesson-path-note-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lesson-path-note .lesson-path-note-text bdi {
+  font-weight: 600;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A secondary button: the lesson's own action stays the one solid accent
+   on the page. */
+.lesson-path-note button.lesson-path-note-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  gap: 6px;
+  background: var(--mz-surface);
+  border: 1px solid var(--mz-border-strong);
+  border-radius: var(--mz-radius-md);
+  color: var(--mz-accent-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.lesson-path-note button.lesson-path-note-btn:hover {
+  background: var(--mz-accent-soft);
+}
+
+[dir="rtl"] .lesson-path-note .lesson-path-note-dir {
+  transform: scaleX(-1);
+}
+
+:root.high-contrast .lesson-path-note {
+  background: #000000;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+
+:root.high-contrast .lesson-path-note .lesson-path-note-text bdi {
+  color: #ffffff;
+}

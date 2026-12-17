@@ -3,6 +3,20 @@ import { motion } from 'framer-motion';
 import { playClickSound, playSuccessSound, playErrorSound } from '../utils/soundEffects';
 import { exportUserData, importUserData, clearAllUserData } from '../utils/dataExport';
 import { toast } from '../hooks/useToast';
+import ConfirmDialog from './ConfirmDialog';
+import {
+  FONTS,
+  getFont,
+  getTextSize,
+  setFont,
+  stepTextSize,
+  TEXT_SIZE_MIN,
+  TEXT_SIZE_MAX
+} from '../utils/appearanceSettings';
+import {
+  Settings, X, User, Lock, Image as ImageIcon, HardDrive, Palette, Save, Upload, Smile,
+  Trash2, Download, AArrowDown, AArrowUp
+} from 'lucide-react';
 import './ProfileSettings.css';
 
 const DEFAULT_AVATARS = [
@@ -36,75 +50,104 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
   const [importing, setImporting] = useState(false);
   const dataFileInputRef = useRef(null);
 
-  // Appearance
-  const FONTS = [
-    { label: 'OpenDyslexic', value: "'OpenDyslexic', sans-serif", preview: 'أَبْجَد', previewEn: 'The quick fox' },
-    { label: 'Roboto', value: "'Roboto', sans-serif", preview: 'أَبْجَد', previewEn: 'The quick fox' },
-    { label: 'Cairo', value: "'Cairo', sans-serif", preview: 'أَبْجَد', previewEn: 'The quick fox' },
-    { label: 'System Default', value: 'system-ui, sans-serif', preview: 'أَبْجَد', previewEn: 'The quick fox' },
-  ];
-  const [selectedFont, setSelectedFont] = useState(
-    localStorage.getItem('stellar_font') || "'OpenDyslexic', sans-serif"
-  );
-  const [textSize, setTextSize] = useState(
-    parseInt(localStorage.getItem('stellar_text_size') || '100', 10)
-  );
+  // Appearance — the same font list and text-size steps as the Comfort panel
+  // (utils/appearanceSettings.js), so the setting moves the same way from both.
+  const [selectedFont, setSelectedFont] = useState(getFont);
+  const [textSize, setTextSize] = useState(getTextSize);
+
+  // Which "are you sure?" is open: null | 'clear' | 'import' | 'removePhoto'.
+  const [confirming, setConfirming] = useState(null);
+  // A backup file that has been read and checked, waiting for the learner to
+  // confirm that it should replace what is on this device.
+  const [pendingImport, setPendingImport] = useState(null);
+
+  const modalRef = useRef(null);
+  const closeRef = useRef(null);
+  const tabRefs = useRef({});
+  // Kept in a ref so the keyboard effect below does not re-run (and re-steal
+  // focus) every time the parent re-renders with a new onClose function.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const confirmingRef = useRef(confirming);
+  confirmingRef.current = confirming;
 
   const translations = {
     en: {
-      title: 'Profile Settings',
+      title: 'Profile settings',
       profile: 'Profile',
       security: 'Security',
       picture: 'Picture',
       data: 'Data',
       preferences: 'Preferences',
-      name: 'Full Name',
-      email: 'Email Address',
-      phone: 'Phone Number',
+      name: 'Full name',
+      email: 'Email address',
+      phone: 'Phone number',
       bio: 'Bio',
-      currentPassword: 'Current Password',
-      newPassword: 'New Password',
-      confirmPassword: 'Confirm Password',
-      changePassword: 'Change Password',
-      uploadPhoto: 'Upload Photo',
-      chooseAvatar: 'Choose Avatar',
-      removePhoto: 'Remove Photo',
-      save: 'Save Changes',
+      currentPassword: 'Current password',
+      newPassword: 'New password',
+      confirmPassword: 'Confirm password',
+      changePassword: 'Change password',
+      uploadPhoto: 'Upload photo',
+      chooseAvatar: 'Choose avatar',
+      removePhoto: 'Remove photo',
+      save: 'Save changes',
       cancel: 'Cancel',
-      success: 'Settings saved successfully!',
+      success: 'Settings saved',
       error: 'Please check all fields',
       passwordMismatch: 'Passwords do not match',
       passwordWeak: 'Password must be at least 6 characters',
       invalidEmail: 'Invalid email address',
-      role: 'Account Type',
-      joinedDate: 'Member Since',
-      accountInfo: 'Account Information',
+      role: 'Account type',
+      joinedDate: 'Member since',
+      accountInfo: 'Account information',
       close: 'Close',
-      exportTitle: 'Export Your Data',
-      exportDesc: 'Download everything — progress, points, streaks, achievements, quizzes, certificates, chats and settings',
-      exportButton: 'Download Data',
-      importTitle: 'Import Data',
+      exportTitle: 'Export your data',
+      exportDesc: 'Download everything: progress, points, streaks, achievements, quizzes, certificates, chats and settings',
+      exportButton: 'Download data',
+      importTitle: 'Import data',
       importDesc: 'Restore everything from a previously exported file (replaces your current data)',
-      importButton: 'Choose File',
-      clearTitle: 'Clear All Data',
+      importButton: 'Choose file',
+      clearTitle: 'Clear all data',
       clearDesc: 'Permanently delete all your data on this device. Your account and password are kept so you can sign back in and re-import. Cannot be undone.',
-      clearButton: 'Delete All Data',
-      importSuccess: 'Data imported successfully!',
+      clearButton: 'Delete all data',
+      importSuccess: 'Data imported',
       importError: 'Failed to import data',
-      exportSuccess: 'Data exported successfully!',
+      exportSuccess: 'Data exported',
       exportError: 'Failed to export data',
       clearSuccess: 'All data deleted',
-      clearCancelled: 'Data deletion cancelled',
       clearError: 'Failed to delete data',
       entries: 'entries',
-      confirmDeletePrompt:
-        'This will permanently delete ALL your data on this device.\nType DELETE to confirm:',
-      foreignFilePrompt: (fileEmail) =>
-        `This file belongs to ${fileEmail}. Import it into your account anyway?`,
       appearance: 'Appearance',
-      fontLabel: 'Global Font',
-      textSizeLabel: 'Text Size',
-      appearanceSaved: 'Appearance saved!'
+      fontLabel: 'Font',
+      textSizeLabel: 'Text size',
+      appearanceSaved: 'Appearance saved',
+      notSet: 'Not recorded',
+      emailLocked: 'Your email address is your sign-in, so it cannot be changed',
+      pictureAlt: 'Your profile picture',
+      currentPicture: 'Current picture',
+      importing: 'Loading',
+      passwordWrong: 'Current password is incorrect',
+      passwordChanged: 'Password changed',
+      fileTooBig: 'Pick a picture smaller than 5 MB',
+      notImage: 'Pick a picture file (PNG, JPG or GIF)',
+      pictureError: 'That picture could not be opened. Try another one',
+      pictureSaved: 'Picture saved',
+      pictureRemoved: 'Picture removed',
+      notBackup: 'This is not a Stellar backup file',
+      clearConfirmTitle: 'Delete all your data?',
+      clearConfirmMessage:
+        'Your progress, points, streak, badges, chats and settings on this device will be deleted. Your account stays, so you can sign in and import a backup.\nThis cannot be undone.',
+      clearConfirmButton: 'Delete everything',
+      importConfirmTitle: 'Replace your data with this backup?',
+      importConfirmMessage: (date) =>
+        `Everything saved on this device now will be replaced by the backup${date ? ` from ${date}` : ''}.`,
+      importForeign: (fileEmail) =>
+        `This backup belongs to ${fileEmail}, not to this account.`,
+      importConfirmButton: 'Replace my data',
+      removeConfirmTitle: 'Remove your picture?',
+      removeConfirmMessage: 'Your photo will be removed from this device. You can upload it again at any time.',
+      removeConfirmButton: 'Remove picture',
+      dialogLabel: 'Profile settings'
     },
     ar: {
       title: 'إعدادات الملف الشخصي',
@@ -126,7 +169,7 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
       removePhoto: 'إزالة الصورة',
       save: 'حفظ التغييرات',
       cancel: 'إلغاء',
-      success: 'تم حفظ الإعدادات بنجاح!',
+      success: 'تم حفظ الإعدادات',
       error: 'يرجى التحقق من جميع الحقول',
       passwordMismatch: 'كلمات المرور غير متطابقة',
       passwordWeak: 'يجب أن تكون كلمة المرور 6 أحرف على الأقل',
@@ -136,39 +179,141 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
       accountInfo: 'معلومات الحساب',
       close: 'إغلاق',
       exportTitle: 'تصدير البيانات',
-      exportDesc: 'تحميل كل شيء — التقدم والنقاط والسلاسل والإنجازات والاختبارات والشهادات والمحادثات والإعدادات',
+      exportDesc: 'تحميل كل شيء: التقدم والنقاط والسلاسل والإنجازات والاختبارات والشهادات والمحادثات والإعدادات',
       exportButton: 'تحميل البيانات',
       importTitle: 'استيراد البيانات',
       importDesc: 'استعادة كل شيء من ملف محفوظ سابقاً (يستبدل بياناتك الحالية)',
-      importButton: 'اختر ملف',
+      importButton: 'اختر ملفًا',
       clearTitle: 'مسح جميع البيانات',
       clearDesc: 'حذف جميع بياناتك على هذا الجهاز نهائياً. يتم الاحتفاظ بحسابك وكلمة المرور حتى تتمكن من تسجيل الدخول وإعادة الاستيراد. لا يمكن التراجع.',
       clearButton: 'حذف جميع البيانات',
-      importSuccess: 'تم استيراد البيانات بنجاح!',
+      importSuccess: 'تم استيراد البيانات',
       importError: 'فشل استيراد البيانات',
-      exportSuccess: 'تم تصدير البيانات بنجاح!',
+      exportSuccess: 'تم تصدير البيانات',
       exportError: 'فشل تصدير البيانات',
       clearSuccess: 'تم حذف جميع البيانات',
-      clearCancelled: 'تم إلغاء حذف البيانات',
       clearError: 'فشل حذف البيانات',
       entries: 'عنصر',
-      confirmDeletePrompt:
-        'سيؤدي هذا إلى حذف جميع بياناتك على هذا الجهاز نهائياً.\nاكتب DELETE للتأكيد:',
-      foreignFilePrompt: (fileEmail) =>
-        `هذا الملف يخص ${fileEmail}. هل تريد استيراده إلى حسابك على أي حال؟`,
       appearance: 'المظهر',
       fontLabel: 'الخط العام',
       textSizeLabel: 'حجم النص',
-      appearanceSaved: 'تم حفظ المظهر!'
+      appearanceSaved: 'تم حفظ المظهر',
+      notSet: 'غير مسجّل',
+      emailLocked: 'بريدك الإلكتروني هو اسم الدخول، لذا لا يمكن تغييره',
+      pictureAlt: 'صورتك الشخصية',
+      currentPicture: 'الصورة الحالية',
+      importing: 'جارٍ التحميل',
+      passwordWrong: 'كلمة المرور الحالية غير صحيحة',
+      passwordChanged: 'تم تغيير كلمة المرور',
+      fileTooBig: 'اختر صورة أصغر من 5 ميغابايت',
+      notImage: 'اختر ملف صورة (PNG أو JPG أو GIF)',
+      pictureError: 'تعذّر فتح هذه الصورة. جرّب صورة أخرى',
+      pictureSaved: 'تم حفظ الصورة',
+      pictureRemoved: 'تمت إزالة الصورة',
+      notBackup: 'هذا ليس ملف نسخة احتياطية من مميّز',
+      clearConfirmTitle: 'هل تريد حذف كل بياناتك؟',
+      clearConfirmMessage:
+        'سيُحذف تقدّمك ونقاطك وسلسلتك وشاراتك ومحادثاتك وإعداداتك على هذا الجهاز. يبقى حسابك، فتستطيع تسجيل الدخول واستيراد نسخة احتياطية.\nلا يمكن التراجع عن ذلك.',
+      clearConfirmButton: 'احذف كل شيء',
+      importConfirmTitle: 'هل تستبدل بياناتك بهذه النسخة؟',
+      importConfirmMessage: (date) =>
+        `سيُستبدل كل ما هو محفوظ على هذا الجهاز الآن بالنسخة الاحتياطية${date ? ` المحفوظة في ${date}` : ''}.`,
+      importForeign: (fileEmail) =>
+        `هذه النسخة تخص ${fileEmail}، وليس هذا الحساب.`,
+      importConfirmButton: 'استبدل بياناتي',
+      removeConfirmTitle: 'هل تريد إزالة صورتك؟',
+      removeConfirmMessage: 'ستُزال صورتك من هذا الجهاز. يمكنك تحميلها مرة أخرى في أي وقت.',
+      removeConfirmButton: 'أزل الصورة',
+      dialogLabel: 'إعدادات الملف الشخصي'
     }
   };
 
   const t = translations[language] || translations.en;
+  const isAr = language === 'ar';
+
+  // Dates in the learner's language, with Western digits like the rest of the
+  // Arabic UI (and the Gregorian calendar, which plain 'ar' does not promise).
+  const formatDate = (value) => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(isAr ? 'ar-u-nu-latn-ca-gregory' : 'en-GB', {
+      day: 'numeric', month: 'long', year: 'numeric'
+    });
+  };
 
   useEffect(() => {
     loadUserData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userEmail]);
+
+  // A real dialog: focus moves in on open (to the close button), Escape
+  // closes, Tab stays inside, and focus goes back to the nav avatar after.
+  useEffect(() => {
+    const opener = document.activeElement;
+    const raf = requestAnimationFrame(() => closeRef.current?.focus());
+
+    const onKey = (event) => {
+      // A confirmation on top handles its own keys.
+      if (confirmingRef.current) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== 'Tab' || !modalRef.current) return;
+      const focusable = [...modalRef.current.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]):not([type="file"]), textarea, [tabindex="0"]'
+      )].filter((el) => el.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
+      if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus();
+    };
+  }, []);
+
+  const TABS = [
+    { id: 'profile', Icon: User, label: t.profile },
+    { id: 'security', Icon: Lock, label: t.security },
+    { id: 'picture', Icon: ImageIcon, label: t.picture },
+    { id: 'data', Icon: HardDrive, label: t.data },
+    { id: 'appearance', Icon: Palette, label: t.appearance }
+  ];
+
+  const selectTab = (id, focus = false) => {
+    playClickSound();
+    setActiveTab(id);
+    if (focus) tabRefs.current[id]?.focus();
+  };
+
+  // Arrow keys move between tabs (mirrored in Arabic), Home/End jump to the ends.
+  const onTabKeyDown = (event) => {
+    const ids = TABS.map((tab) => tab.id);
+    const index = ids.indexOf(activeTab);
+    const forward = isAr ? 'ArrowLeft' : 'ArrowRight';
+    const back = isAr ? 'ArrowRight' : 'ArrowLeft';
+    let next = null;
+    if (event.key === forward) next = ids[(index + 1) % ids.length];
+    else if (event.key === back) next = ids[(index - 1 + ids.length) % ids.length];
+    else if (event.key === 'Home') next = ids[0];
+    else if (event.key === 'End') next = ids[ids.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    selectTab(next, true);
+  };
 
   const loadUserData = () => {
     try {
@@ -260,7 +405,7 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
       if (users[userKey]) {
         // Verify current password
         if (users[userKey].password !== currentPassword) {
-          toast.error('Current password is incorrect');
+          toast.error(t.passwordWrong);
           setLoading(false);
           return;
         }
@@ -270,7 +415,7 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
         localStorage.setItem('stellar_users', JSON.stringify(users));
 
         playSuccessSound();
-        toast.success('Password changed successfully!');
+        toast.success(t.passwordChanged);
 
         // Clear password fields
         setCurrentPassword('');
@@ -286,89 +431,105 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
   };
 
   const handleFileSelect = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('File size must be less than 5MB');
-        return;
-      }
+    const input = event.target;
+    const file = input.files[0];
+    // Reset straight away, so picking the same file again still fires.
+    input.value = '';
+    if (!file) return;
 
-      if (!file.type.startsWith('image/')) {
-        toast.error('Please select an image file');
-        return;
-      }
-
-      playClickSound();
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          const maxSize = 300;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > maxSize) {
-              height *= maxSize / width;
-              width = maxSize;
-            }
-          } else {
-            if (height > maxSize) {
-              width *= maxSize / height;
-              height = maxSize;
-            }
-          }
-
-          canvas.width = maxSize;
-          canvas.height = maxSize;
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, maxSize, maxSize);
-          const x = (maxSize - width) / 2;
-          const y = (maxSize - height) / 2;
-          ctx.drawImage(img, x, y, width, height);
-
-          const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-          updateProfilePicture(resizedDataUrl);
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+    if (!file.type.startsWith('image/')) {
+      playErrorSound();
+      toast.error(t.notImage);
+      return;
     }
+
+    if (file.size > 5 * 1024 * 1024) {
+      playErrorSound();
+      toast.error(t.fileTooBig);
+      return;
+    }
+
+    playClickSound();
+    const failed = () => {
+      playErrorSound();
+      toast.error(t.pictureError);
+    };
+    const reader = new FileReader();
+    reader.onerror = failed;
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = failed;
+      img.onload = () => {
+        // A square, centre-cropped 300px picture: the avatar is a circle, so
+        // a tall or wide photo is cropped to fill it rather than shrunk into
+        // a white letterbox.
+        const size = 300;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        if (updateProfilePicture(canvas.toDataURL('image/jpeg', 0.85))) {
+          toast.success(t.pictureSaved);
+        }
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleAvatarSelect = (avatar) => {
     playClickSound();
-    updateProfilePicture(avatar);
+    if (updateProfilePicture(avatar)) toast.success(t.pictureSaved);
     setShowAvatarPicker(false);
   };
 
+  /** Save the picture (a data URL, an emoji avatar, or null). Returns success. */
   const updateProfilePicture = (imageData) => {
     try {
       const users = JSON.parse(localStorage.getItem('stellar_users') || '{}');
       const userKey = userEmail.toLowerCase();
 
-      if (users[userKey]) {
-        users[userKey].profilePicture = imageData;
-        localStorage.setItem('stellar_users', JSON.stringify(users));
-        setProfilePicture(imageData);
-        playSuccessSound();
-        window.dispatchEvent(new Event('profilePictureUpdated'));
-      }
+      if (!users[userKey]) return false;
+      users[userKey].profilePicture = imageData;
+      localStorage.setItem('stellar_users', JSON.stringify(users));
+      setProfilePicture(imageData);
+      playSuccessSound();
+      window.dispatchEvent(new Event('profilePictureUpdated'));
+      if (onUpdate) onUpdate();
+      return true;
     } catch (error) {
+      // Most likely storage is full (a photo is the biggest thing we keep).
       console.error('Error updating profile picture:', error);
+      playErrorSound();
+      toast.error(t.pictureError);
+      return false;
     }
   };
 
+  // An uploaded photo cannot be got back without the original file, so
+  // removing one asks first. An emoji avatar is one tap to re-pick: no ask.
   const handleRemovePhoto = () => {
     playClickSound();
-    updateProfilePicture(null);
+    if (profilePicture && profilePicture.startsWith('data:')) {
+      setConfirming('removePhoto');
+      return;
+    }
+    if (updateProfilePicture(null)) toast.info(t.pictureRemoved);
+  };
+
+  const confirmRemovePhoto = () => {
+    setConfirming(null);
+    if (updateProfilePicture(null)) toast.info(t.pictureRemoved);
   };
 
   // Data Management handlers
   const handleExport = () => {
-    playClickSound();
     const result = exportUserData(userEmail);
 
     if (result.success) {
@@ -376,7 +537,7 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
       toast.success(`${t.exportSuccess} (${result.entryCount} ${t.entries})`);
     } else {
       playErrorSound();
-      toast.error(result.error || t.exportError);
+      toast.error(t.exportError);
     }
   };
 
@@ -385,17 +546,42 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
     dataFileInputRef.current?.click();
   };
 
+  // Step 1: read the chosen file and check it is a Stellar backup, so the
+  // confirmation can say whose backup it is and when it was made. Nothing on
+  // the device changes until the learner confirms.
   const handleDataFileSelect = async (event) => {
-    const file = event.target.files[0];
+    const input = event.target;
+    const file = input.files[0];
+    input.value = '';
     if (!file) return;
 
-    setImporting(true);
-    playClickSound();
-
     try {
-      const result = await importUserData(file, userEmail, {
-        onForeignData: (fileEmail) => window.confirm(t.foreignFilePrompt(fileEmail))
+      const data = JSON.parse(await file.text());
+      if (!data || !data.exportVersion) throw new Error('not a backup');
+      setPendingImport({
+        file,
+        fileEmail: data.profile?.email || null,
+        date: formatDate(data.exportDate)
       });
+      setConfirming('import');
+    } catch (error) {
+      playErrorSound();
+      toast.error(t.notBackup);
+    }
+  };
+
+  // Step 2: the learner said yes.
+  const runImport = async () => {
+    const pending = pendingImport;
+    setConfirming(null);
+    setPendingImport(null);
+    if (!pending) return;
+
+    setImporting(true);
+    try {
+      // The "this belongs to someone else" question was already part of the
+      // confirmation the learner just accepted.
+      const result = await importUserData(pending.file, userEmail, { onForeignData: () => true });
       playSuccessSound();
       toast.success(`${t.importSuccess} (${result.restoredCount} ${t.entries})`);
 
@@ -406,34 +592,33 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
     } catch (error) {
       console.error('Import error:', error);
       playErrorSound();
-      toast.error(`${t.importError}: ${error.message}`);
-    } finally {
+      toast.error(t.importError);
       setImporting(false);
-      // Reset file input
-      if (dataFileInputRef.current) {
-        dataFileInputRef.current.value = '';
-      }
     }
+  };
+
+  const cancelConfirm = () => {
+    setConfirming(null);
+    setPendingImport(null);
   };
 
   const handleClearData = () => {
     playClickSound();
-    const result = clearAllUserData(userEmail, {
-      confirm: () =>
-        (window.prompt(t.confirmDeletePrompt) || '').trim().toUpperCase() === 'DELETE'
-    });
+    setConfirming('clear');
+  };
 
-    if (result.cancelled) {
-      toast.info(t.clearCancelled);
-      return;
-    }
+  const runClear = () => {
+    setConfirming(null);
+    // Already confirmed in the app's own dialog above.
+    const result = clearAllUserData(userEmail, { confirm: () => true });
 
     if (!result.success) {
       playErrorSound();
-      toast.error(result.error || t.clearError);
+      toast.error(t.clearError);
       return;
     }
 
+    playSuccessSound();
     toast.success(`${t.clearSuccess} (${result.removedCount} ${t.entries})`);
 
     // Reload so every screen drops the data it had in memory
@@ -442,36 +627,42 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
     }, 1000);
   };
 
-  const applyAppearance = (font, size) => {
-    document.documentElement.style.setProperty('--font-sans', font);
-    document.documentElement.style.fontSize = size + '%';
-    localStorage.setItem('stellar_font', font);
-    localStorage.setItem('stellar_text_size', String(size));
-  };
-
   const handleFontChange = (fontValue) => {
     playClickSound();
-    setSelectedFont(fontValue);
-    applyAppearance(fontValue, textSize);
+    setSelectedFont(setFont(fontValue));
     toast.success(t.appearanceSaved);
   };
 
-  const handleTextSizeChange = (delta) => {
+  const handleTextSizeChange = (direction) => {
+    if ((direction < 0 && textSize <= TEXT_SIZE_MIN) || (direction > 0 && textSize >= TEXT_SIZE_MAX)) return;
     playClickSound();
-    const newSize = Math.min(150, Math.max(80, textSize + delta));
-    setTextSize(newSize);
-    applyAppearance(selectedFont, newSize);
+    setTextSize(stepTextSize(direction));
   };
 
   const getRoleLabel = (role) => {
     const roles = {
-      student: language === 'ar' ? 'طالب' : 'Student',
-      teacher: language === 'ar' ? 'معلم' : 'Teacher',
-      parent: language === 'ar' ? 'ولي أمر' : 'Parent',
-      child: language === 'ar' ? 'طفل' : 'Child'
+      student: isAr ? 'طالب' : 'Student',
+      teacher: isAr ? 'معلم' : 'Teacher',
+      parent: isAr ? 'ولي أمر' : 'Parent',
+      child: isAr ? 'طفل' : 'Child'
     };
-    return roles[role] || role;
+    return roles[role] || role || t.notSet;
   };
+
+  const tabPanelProps = (id) => ({
+    className: 'settings-section',
+    role: 'tabpanel',
+    id: `ps-panel-${id}`,
+    'aria-labelledby': `ps-tab-${id}`,
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    transition: { duration: 0.2 }
+  });
+
+  const joined = formatDate(userData?.createdAt);
+  const isPhoto = !!profilePicture && profilePicture.startsWith('data:');
+  const importIsForeign = !!pendingImport?.fileEmail &&
+    pendingImport.fileEmail.toLowerCase() !== (userEmail || '').toLowerCase();
 
   return (
     <motion.div
@@ -482,202 +673,192 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
       onClick={onClose}
     >
       <motion.div
+        ref={modalRef}
         className="profile-settings-modal"
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ps-title"
+        initial={{ y: 8, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 8, opacity: 0 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        dir={language === 'ar' ? 'rtl' : 'ltr'}
+        dir={isAr ? 'rtl' : 'ltr'}
+        lang={isAr ? 'ar' : 'en'}
       >
         <div className="profile-settings-header">
-          <h2>⚙️ {t.title}</h2>
-          <button className="close-button" onClick={onClose}>✕</button>
+          <h2 id="ps-title"><Settings size={20} strokeWidth={1.75} aria-hidden="true" />{t.title}</h2>
+          <button type="button" ref={closeRef} className="close-button" onClick={onClose} aria-label={t.close}>
+            <X size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="profile-settings-tabs">
-          <button
-            className={`tab-btn ${activeTab === 'profile' ? 'active' : ''}`}
-            onClick={() => { playClickSound(); setActiveTab('profile'); }}
-          >
-            👤 {t.profile}
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'security' ? 'active' : ''}`}
-            onClick={() => { playClickSound(); setActiveTab('security'); }}
-          >
-            🔒 {t.security}
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'picture' ? 'active' : ''}`}
-            onClick={() => { playClickSound(); setActiveTab('picture'); }}
-          >
-            🖼️ {t.picture}
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'data' ? 'active' : ''}`}
-            onClick={() => { playClickSound(); setActiveTab('data'); }}
-          >
-            💾 {t.data}
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'appearance' ? 'active' : ''}`}
-            onClick={() => { playClickSound(); setActiveTab('appearance'); }}
-          >
-            🎨 {t.appearance}
-          </button>
+        <div className="profile-settings-tabs" role="tablist" aria-label={t.dialogLabel} onKeyDown={onTabKeyDown}>
+          {TABS.map(({ id, Icon, label }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`ps-tab-${id}`}
+              ref={(el) => { tabRefs.current[id] = el; }}
+              aria-selected={activeTab === id}
+              aria-controls={`ps-panel-${id}`}
+              tabIndex={activeTab === id ? 0 : -1}
+              className={`tab-btn ${activeTab === id ? 'active' : ''}`}
+              onClick={() => selectTab(id)}
+            >
+              <Icon size={18} strokeWidth={1.75} aria-hidden="true" />{label}
+            </button>
+          ))}
         </div>
 
         <div className="profile-settings-content">
           {activeTab === 'profile' && (
-            <motion.div
-              className="settings-section"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-            >
+            <motion.div {...tabPanelProps('profile')}>
               {/* Account Info */}
               <div className="account-info-section">
                 <h3>{t.accountInfo}</h3>
-                <div className="info-grid">
+                <dl className="info-grid">
                   <div className="info-item">
-                    <label>{t.role}</label>
-                    <div className="info-value">
-                      {getRoleLabel(userData?.role)}
-                    </div>
+                    <dt>{t.role}</dt>
+                    <dd className="info-value">{getRoleLabel(userData?.role)}</dd>
                   </div>
                   <div className="info-item">
-                    <label>{t.joinedDate}</label>
-                    <div className="info-value">
-                      {userData?.createdAt ? new Date(userData.createdAt).toLocaleDateString() : 'N/A'}
-                    </div>
+                    <dt>{t.joinedDate}</dt>
+                    <dd className="info-value">{joined || t.notSet}</dd>
                   </div>
-                </div>
+                </dl>
               </div>
 
               {/* Profile Form */}
-              <div className="form-section">
+              <form
+                className="form-section"
+                onSubmit={(event) => { event.preventDefault(); handleSaveProfile(); }}
+              >
                 <div className="form-group">
-                  <label>{t.name}</label>
+                  <label htmlFor="ps-name">{t.name}</label>
                   <input
+                    id="ps-name"
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t.name}
+                    autoComplete="name"
+                    maxLength={60}
                   />
                 </div>
 
                 <div className="form-group">
-                  <label>{t.email}</label>
+                  <label htmlFor="ps-email">{t.email}</label>
                   <input
+                    id="ps-email"
                     type="email"
                     value={email}
                     disabled
                     className="disabled-input"
-                    title="Email cannot be changed"
+                    dir="ltr"
+                    aria-describedby="ps-email-hint"
                   />
+                  <p className="form-hint" id="ps-email-hint">{t.emailLocked}</p>
                 </div>
 
                 <div className="form-group">
-                  <label>{t.phone}</label>
+                  <label htmlFor="ps-phone">{t.phone}</label>
                   <input
+                    id="ps-phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder={t.phone}
+                    autoComplete="tel"
                   />
                 </div>
 
                 <div className="form-group">
-                  <label>{t.bio}</label>
+                  <label htmlFor="ps-bio">{t.bio}</label>
                   <textarea
+                    id="ps-bio"
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     placeholder={t.bio}
                     rows="4"
+                    maxLength={300}
                   />
                 </div>
 
-                <button
-                  className="save-btn"
-                  onClick={handleSaveProfile}
-                  disabled={loading}
-                >
-                  💾 {t.save}
+                <button type="submit" className="save-btn" disabled={loading}>
+                  <Save size={18} strokeWidth={1.75} aria-hidden="true" />{t.save}
                 </button>
-              </div>
+              </form>
             </motion.div>
           )}
 
           {activeTab === 'security' && (
-            <motion.div
-              className="settings-section"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-            >
+            <motion.div {...tabPanelProps('security')}>
               <h3>{t.changePassword}</h3>
 
-              <div className="form-section">
+              <form
+                className="form-section"
+                onSubmit={(event) => { event.preventDefault(); handleChangePassword(); }}
+              >
+                {/* Lets password managers pair the new password with the account. */}
+                <input type="text" value={email} autoComplete="username" readOnly hidden />
                 <div className="form-group">
-                  <label>{t.currentPassword}</label>
+                  <label htmlFor="ps-current-password">{t.currentPassword}</label>
                   <input
+                    id="ps-current-password"
                     type="password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder={t.currentPassword}
+                    autoComplete="current-password"
                   />
                 </div>
 
                 <div className="form-group">
-                  <label>{t.newPassword}</label>
+                  <label htmlFor="ps-new-password">{t.newPassword}</label>
                   <input
+                    id="ps-new-password"
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder={t.newPassword}
+                    autoComplete="new-password"
+                    aria-describedby="ps-password-hint"
                   />
+                  <p className="form-hint" id="ps-password-hint">{t.passwordWeak}</p>
                 </div>
 
                 <div className="form-group">
-                  <label>{t.confirmPassword}</label>
+                  <label htmlFor="ps-confirm-password">{t.confirmPassword}</label>
                   <input
+                    id="ps-confirm-password"
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder={t.confirmPassword}
+                    autoComplete="new-password"
                   />
                 </div>
 
-                <button
-                  className="save-btn security-btn"
-                  onClick={handleChangePassword}
-                  disabled={loading}
-                >
-                  🔒 {t.changePassword}
+                <button type="submit" className="save-btn security-btn" disabled={loading}>
+                  <Lock size={18} strokeWidth={1.75} aria-hidden="true" />{t.changePassword}
                 </button>
-              </div>
+              </form>
             </motion.div>
           )}
 
           {activeTab === 'picture' && (
-            <motion.div
-              className="settings-section"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-            >
+            <motion.div {...tabPanelProps('picture')}>
               <div className="picture-section">
                 <div className="current-picture-display">
-                  <h3>Current Picture</h3>
+                  <h3>{t.currentPicture}</h3>
                   <div className="picture-preview-large">
                     {profilePicture ? (
-                      profilePicture.startsWith('data:') ? (
-                        <img src={profilePicture} alt="Profile" />
+                      isPhoto ? (
+                        <img src={profilePicture} alt={t.pictureAlt} />
                       ) : (
-                        <div className="emoji-avatar-large">{profilePicture}</div>
+                        <div className="emoji-avatar-large" role="img" aria-label={t.pictureAlt}>{profilePicture}</div>
                       )
                     ) : (
-                      <div className="no-picture-large">👤</div>
+                      <div className="no-picture-large"><User size={48} strokeWidth={1.75} aria-hidden="true" /></div>
                     )}
                   </div>
                 </div>
@@ -689,54 +870,63 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
                     accept="image/*"
                     onChange={handleFileSelect}
                     style={{ display: 'none' }}
+                    tabIndex={-1}
+                    aria-hidden="true"
                   />
 
                   <button
+                    type="button"
                     className="picture-btn upload-btn"
                     onClick={() => {
                       playClickSound();
                       fileInputRef.current?.click();
                     }}
                   >
-                    📤 {t.uploadPhoto}
+                    <Upload size={18} strokeWidth={1.75} aria-hidden="true" />{t.uploadPhoto}
                   </button>
 
                   <button
+                    type="button"
                     className="picture-btn avatar-btn"
+                    aria-expanded={showAvatarPicker}
+                    aria-controls="ps-avatar-picker"
                     onClick={() => {
                       playClickSound();
                       setShowAvatarPicker(!showAvatarPicker);
                     }}
                   >
-                    😀 {t.chooseAvatar}
+                    <Smile size={18} strokeWidth={1.75} aria-hidden="true" />{t.chooseAvatar}
                   </button>
 
                   {profilePicture && (
                     <button
+                      type="button"
                       className="picture-btn remove-btn"
                       onClick={handleRemovePhoto}
                     >
-                      🗑️ {t.removePhoto}
+                      <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />{t.removePhoto}
                     </button>
                   )}
                 </div>
 
                 {showAvatarPicker && (
                   <motion.div
+                    id="ps-avatar-picker"
                     className="avatar-picker-section"
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
                   >
                     <h4>{t.chooseAvatar}</h4>
-                    <div className="avatars-grid">
-                      {DEFAULT_AVATARS.map((avatar, index) => (
+                    <div className="avatars-grid" role="group" aria-label={t.chooseAvatar}>
+                      {DEFAULT_AVATARS.map((avatar) => (
                         <motion.button
-                          key={index}
+                          type="button"
+                          key={avatar}
                           className={`avatar-option ${profilePicture === avatar ? 'selected' : ''}`}
+                          aria-pressed={profilePicture === avatar}
                           onClick={() => handleAvatarSelect(avatar)}
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.95 }}
+                          whileTap={{ scale: 0.97 }}
                         >
                           {avatar}
                         </motion.button>
@@ -749,128 +939,145 @@ const ProfileSettings = ({ userEmail, onClose, onUpdate, language = 'en' }) => {
           )}
 
           {activeTab === 'data' && (
-            <motion.div
-              className="settings-section"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-            >
+            <motion.div {...tabPanelProps('data')}>
               <div className="data-management-section">
-                {/* Export Section */}
-                <motion.div
-                  className="data-option-card export-card"
-                  whileHover={{ scale: 1.02 }}
-                  transition={{ type: 'spring', stiffness: 300 }}
-                >
-                  <div className="data-card-icon">📥</div>
+                <div className="data-option-card export-card">
+                  <div className="data-card-icon" aria-hidden="true"><Download size={20} strokeWidth={1.75} /></div>
                   <h3>{t.exportTitle}</h3>
                   <p className="data-card-description">{t.exportDesc}</p>
-                  <button
-                    className="data-action-btn export-btn"
-                    onClick={handleExport}
-                  >
+                  <button type="button" className="data-action-btn export-btn" onClick={handleExport}>
                     {t.exportButton}
                   </button>
-                </motion.div>
+                </div>
 
-                {/* Import Section */}
-                <motion.div
-                  className="data-option-card import-card"
-                  whileHover={{ scale: 1.02 }}
-                  transition={{ type: 'spring', stiffness: 300 }}
-                >
-                  <div className="data-card-icon">📤</div>
+                <div className="data-option-card import-card">
+                  <div className="data-card-icon" aria-hidden="true"><Upload size={20} strokeWidth={1.75} /></div>
                   <h3>{t.importTitle}</h3>
                   <p className="data-card-description">{t.importDesc}</p>
                   <input
                     type="file"
                     ref={dataFileInputRef}
-                    accept=".json"
+                    accept=".json,application/json"
                     onChange={handleDataFileSelect}
                     style={{ display: 'none' }}
+                    tabIndex={-1}
+                    aria-hidden="true"
                   />
                   <button
+                    type="button"
                     className="data-action-btn import-btn"
                     onClick={handleImportClick}
                     disabled={importing}
                   >
-                    {importing ? '⏳ Loading...' : t.importButton}
+                    {importing ? t.importing : t.importButton}
                   </button>
-                </motion.div>
+                </div>
 
-                {/* Clear Data Section */}
-                <motion.div
-                  className="data-option-card clear-card"
-                  whileHover={{ scale: 1.02 }}
-                  transition={{ type: 'spring', stiffness: 300 }}
-                >
-                  <div className="data-card-icon">🗑️</div>
+                <div className="data-option-card clear-card">
+                  <div className="data-card-icon" aria-hidden="true"><Trash2 size={20} strokeWidth={1.75} /></div>
                   <h3>{t.clearTitle}</h3>
                   <p className="data-card-description danger-text">{t.clearDesc}</p>
-                  <button
-                    className="data-action-btn clear-btn"
-                    onClick={handleClearData}
-                  >
+                  <button type="button" className="data-action-btn clear-btn" onClick={handleClearData}>
                     {t.clearButton}
                   </button>
-                </motion.div>
+                </div>
               </div>
             </motion.div>
           )}
+
           {activeTab === 'appearance' && (
-            <motion.div
-              className="settings-section"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-            >
-              {/* Font Selector */}
+            <motion.div {...tabPanelProps('appearance')}>
               <div className="appearance-section">
-                <h3>{t.fontLabel}</h3>
-                <div className="font-options">
+                <h3 id="ps-font-title">{t.fontLabel}</h3>
+                <div className="font-options" role="group" aria-labelledby="ps-font-title">
                   {FONTS.map((font) => (
                     <button
+                      type="button"
                       key={font.value}
                       className={`font-option-btn ${selectedFont === font.value ? 'active' : ''}`}
+                      aria-pressed={selectedFont === font.value}
                       onClick={() => handleFontChange(font.value)}
                     >
-                      <span className="font-option-label">{font.label}</span>
-                      <span className="font-preview" style={{ fontFamily: font.value }}>
-                        <span className="font-preview-arabic">{font.preview}</span>
-                        <span className="font-preview-english">{font.previewEn}</span>
+                      <span className="font-option-label">{isAr && font.labelAr ? font.labelAr : font.label}</span>
+                      <span className="font-preview" style={{ fontFamily: font.value }} aria-hidden="true">
+                        <span className="font-preview-arabic">أَبْجَد</span>
+                        <span className="font-preview-english">The quick fox</span>
                       </span>
                     </button>
                   ))}
                 </div>
 
                 {/* Text Size */}
-                <h3 style={{ marginTop: '30px' }}>{t.textSizeLabel}</h3>
-                <div className="text-size-control">
+                <h3 className="appearance-subtitle" id="ps-size-title">{t.textSizeLabel}</h3>
+                <div className="text-size-control" role="group" aria-labelledby="ps-size-title">
                   <button
+                    type="button"
                     className="size-btn"
-                    onClick={() => handleTextSizeChange(-5)}
-                    disabled={textSize <= 80}
-                  >A-</button>
+                    onClick={() => handleTextSizeChange(-1)}
+                    aria-disabled={textSize <= TEXT_SIZE_MIN}
+                    aria-label={isAr ? 'نص أصغر' : 'Smaller text'}
+                  ><AArrowDown size={20} strokeWidth={1.75} aria-hidden="true" /></button>
                   <div className="size-display">
-                    <span className="size-value">{textSize}%</span>
-                    <div className="size-bar">
+                    <span className="size-value" role="status" aria-live="polite"><bdi dir="ltr">{textSize}%</bdi></span>
+                    <div className="size-bar" aria-hidden="true">
                       <div
                         className="size-bar-fill"
-                        style={{ width: `${((textSize - 80) / 70) * 100}%` }}
+                        style={{ width: `${((textSize - TEXT_SIZE_MIN) / (TEXT_SIZE_MAX - TEXT_SIZE_MIN)) * 100}%` }}
                       />
                     </div>
                   </div>
                   <button
+                    type="button"
                     className="size-btn size-btn-large"
-                    onClick={() => handleTextSizeChange(5)}
-                    disabled={textSize >= 150}
-                  >A+</button>
+                    onClick={() => handleTextSizeChange(1)}
+                    aria-disabled={textSize >= TEXT_SIZE_MAX}
+                    aria-label={isAr ? 'نص أكبر' : 'Bigger text'}
+                  ><AArrowUp size={20} strokeWidth={1.75} aria-hidden="true" /></button>
                 </div>
               </div>
             </motion.div>
           )}
         </div>
       </motion.div>
+
+      <ConfirmDialog
+        open={confirming === 'clear'}
+        tone="danger"
+        icon={<Trash2 size={20} strokeWidth={1.75} />}
+        title={t.clearConfirmTitle}
+        message={t.clearConfirmMessage}
+        confirmLabel={t.clearConfirmButton}
+        cancelLabel={t.cancel}
+        onConfirm={runClear}
+        onCancel={cancelConfirm}
+        language={language}
+      />
+      <ConfirmDialog
+        open={confirming === 'import'}
+        tone="danger"
+        icon={<Upload size={20} strokeWidth={1.75} />}
+        title={t.importConfirmTitle}
+        message={[
+          importIsForeign ? t.importForeign(pendingImport.fileEmail) : null,
+          t.importConfirmMessage(pendingImport?.date)
+        ].filter(Boolean).join('\n')}
+        confirmLabel={t.importConfirmButton}
+        cancelLabel={t.cancel}
+        onConfirm={runImport}
+        onCancel={cancelConfirm}
+        language={language}
+      />
+      <ConfirmDialog
+        open={confirming === 'removePhoto'}
+        icon={<ImageIcon size={20} strokeWidth={1.75} />}
+        title={t.removeConfirmTitle}
+        message={t.removeConfirmMessage}
+        confirmLabel={t.removeConfirmButton}
+        cancelLabel={t.cancel}
+        onConfirm={confirmRemovePhoto}
+        onCancel={cancelConfirm}
+        language={language}
+      />
     </motion.div>
   );
 };

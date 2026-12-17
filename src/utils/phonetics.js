@@ -54,7 +54,7 @@ const OVERRIDES = {
   'مدرسة': 'mad-ra-sa', 'شمس': 'shams', 'قمر': 'qa-mar', 'باب': 'baab',
   'شجرة': 'sha-ja-ra', 'زهرة': 'zah-ra', 'سيارة': 'say-yaa-ra', 'يد': 'yad',
   'أم': 'umm', 'أب': 'ab', 'ولد': 'wa-lad', 'بنت': 'bint', 'سمك': 'sa-mak',
-  'طائر': 'taa-ir', 'قط': 'qitt', 'كلب': 'kalb', 'أسد': 'a-sad', 'بطة': 'bat-ta',
+  'طائر': 'taa-ir', 'قط': 'qitt', 'قطة': 'qit-ta', 'كلب': 'kalb', 'أسد': 'a-sad', 'بطة': 'bat-ta',
   'تفاحة': 'tuf-faa-ha', 'ثلج': 'thalj', 'جمل': 'ja-mal', 'حصان': 'hi-saan',
   'خروف': 'kha-roof', 'دب': 'dubb', 'ذئب': 'dhi-b', 'رقم': 'ra-qam',
 

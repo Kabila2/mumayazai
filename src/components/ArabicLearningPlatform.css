@@ -1317,151 +1317,9 @@ html {
 }
 
 
-/* ============================================================
-   Home page ambient animations
-   All rules are scoped under .home-section so the generic class
-   names (.card-icon, .progress-fill, .progress-bar) don't leak
-   into the learning/game modules that reuse them. The global
-   ".reduced-motion *" rule above already neutralizes these; the
-   prefers-reduced-motion guard at the end covers OS-level prefs.
-   The hero title stays static by design — only the soft glow
-   behind it moves.
-   ============================================================ */
-
-/* Soft, slowly drifting color glow behind the hero band */
-.home-section .welcome-header::before,
-.home-section .welcome-header::after {
-  content: "";
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.18;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.home-section .welcome-header::before {
-  top: -150px;
-  left: -70px;
-  background: #6366f1;
-  animation: homeBlobDrift 16s ease-in-out infinite;
-}
-
-.home-section .welcome-header::after {
-  bottom: -170px;
-  right: -50px;
-  background: #ec4899;
-  animation: homeBlobDrift 21s ease-in-out infinite reverse;
-}
-
-@keyframes homeBlobDrift {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33%      { transform: translate(45px, 30px) scale(1.12); }
-  66%      { transform: translate(-30px, 22px) scale(0.94); }
-}
-
-/* Gently floating category icons (staggered across the grid) */
-.home-section .card-icon {
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-  animation: homeIconFloat 3.6s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes homeIconFloat {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50%      { transform: translateY(-5px) rotate(-4deg); }
-}
-
-.home-section .learning-sections .section-card:nth-child(3n + 2) .card-icon {
-  animation-delay: 0.6s;
-}
-.home-section .learning-sections .section-card:nth-child(3n + 3) .card-icon {
-  animation-delay: 1.2s;
-}
-
-/* Icon springs to life when its card is hovered */
-.home-section .section-card:hover .card-icon {
-  transform: scale(1.14) rotate(8deg);
-  animation-play-state: paused;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--card-accent) 35%, transparent);
-}
-
-/* Diagonal light sheen that sweeps across a card on hover */
-.home-section .section-card::before {
-  content: "";
-  display: block;
-  position: absolute;
-  top: 0;
-  left: -75%;
-  width: 50%;
-  height: 100%;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    color-mix(in srgb, var(--card-accent) 16%, transparent) 50%,
-    transparent 100%
-  );
-  transform: skewX(-18deg);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.home-section .section-card:hover::before {
-  animation: homeCardSheen 0.85s ease;
-}
-
-@keyframes homeCardSheen {
-  0%   { left: -75%; }
-  100% { left: 135%; }
-}
-
-/* Keep card content above the sheen (without disturbing the
-   absolutely-positioned unread badge) */
-.home-section .card-icon,
-.home-section .card-title,
-.home-section .card-description,
-.home-section .card-progress {
-  position: relative;
-  z-index: 2;
-}
-
-/* A highlight that travels along a filled progress bar */
-.home-section .progress-fill {
-  position: relative;
-  overflow: hidden;
-}
-
-.home-section .progress-fill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.55) 50%,
-    transparent 100%
-  );
-  transform: translateX(-100%);
-  animation: homeProgressShine 2.6s ease-in-out infinite;
-}
-
-@keyframes homeProgressShine {
-  0%        { transform: translateX(-100%); }
-  60%, 100% { transform: translateX(200%); }
-}
-
-/* Respect OS-level reduced-motion preference */
-@media (prefers-reduced-motion: reduce) {
-  .home-section .welcome-header::before,
-  .home-section .welcome-header::after,
-  .home-section .card-icon,
-  .home-section .section-card:hover::before,
-  .home-section .progress-fill::after {
-    animation: none !important;
-  }
-}
+/* (2026-12) The ambient blob drift, floating icons, card sheen and progress
+   shine that lived here were removed: looping motion competes for attention,
+   which is the one thing an ADHD learner cannot spare. */
 
 /* ============================================================================
    HOME PAGE — ADDED IN THIS PASS
@@ -1811,4 +1669,1076 @@ html {
 
 .difficulty-screen .difficulty-back:hover {
   background: var(--mz-surface-3);
+}
+
+/* ============================================================================
+   SHELL + HOME — "exercise book" pass (2026-12)
+   ----------------------------------------------------------------------------
+   Quiet chrome, one accent, one bright thing per screen. Nothing loops,
+   nothing glows. The nav keeps a text label beside every icon: for a child
+   who is still learning to read the interface, the picture and the word
+   together are what make a place findable again.
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------- nav */
+.arabic-learning-platform .platform-nav {
+  /* flex-shrink: 0 — the platform root is a flex column; with an explicit
+     min-height the nav could shrink and its wrapped phone row spilled over
+     the page. */
+  flex-shrink: 0;
+  gap: 16px;
+  min-height: 64px;
+  padding: 0 24px;
+  background: var(--mz-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.arabic-learning-platform .platform-nav .nav-brand {
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+}
+
+/* The mark: a flat four-point star in ink. The same star marks earned
+   progress elsewhere, so the logo and the reward speak the same language. */
+.arabic-learning-platform .platform-nav .nav-brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--mz-accent);
+  box-shadow: none;
+}
+.arabic-learning-platform .platform-nav .nav-brand-mark svg {
+  width: 18px;
+  height: 18px;
+}
+
+.arabic-learning-platform .nav-brand .brand-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  background: none;
+  color: var(--mz-text);
+}
+
+.arabic-learning-platform .nav-links {
+  gap: 4px;
+}
+
+.arabic-learning-platform .platform-nav .nav-link {
+  height: 40px;
+  padding: 0 12px;
+  gap: 8px;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--mz-text-2);
+}
+
+.arabic-learning-platform .platform-nav .nav-link-icon {
+  display: inline-flex;
+  width: 18px;
+  justify-content: center;
+  color: var(--mz-text-3);
+}
+
+.arabic-learning-platform .platform-nav .nav-link:hover {
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+}
+
+/* Active: a surface step and ink text, with a short ink rule under the label —
+   clearly "you are here" without a glowing pill. */
+.arabic-learning-platform .platform-nav .nav-link.active {
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
+  box-shadow: inset 0 -2px 0 var(--mz-accent);
+}
+.arabic-learning-platform .platform-nav .nav-link.active .nav-link-icon {
+  color: var(--mz-accent-text);
+}
+
+.arabic-learning-platform .nav-user-tools {
+  gap: 8px;
+}
+
+.arabic-learning-platform .nav-user-tools .nav-profile-btn,
+.arabic-learning-platform .nav-user-tools .dark-mode-toggle,
+.arabic-learning-platform .nav-user-tools .high-contrast-toggle,
+.arabic-learning-platform .nav-user-tools .comfort-nav-btn,
+.arabic-learning-platform .nav-user-tools .sign-out-btn {
+  height: 40px;
+  min-width: 40px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid var(--mz-border);
+  color: var(--mz-text-2);
+}
+
+.arabic-learning-platform .nav-user-tools .nav-profile-btn:hover,
+.arabic-learning-platform .nav-user-tools .dark-mode-toggle:hover,
+.arabic-learning-platform .nav-user-tools .high-contrast-toggle:hover,
+.arabic-learning-platform .nav-user-tools .comfort-nav-btn:hover {
+  background: var(--mz-surface-2);
+  border-color: var(--mz-border-strong);
+  color: var(--mz-text);
+}
+
+/* Comfort is the one tool that matters in a hard moment, so it reads as
+   "on" clearly when calm mode is active. */
+.arabic-learning-platform .nav-user-tools .comfort-nav-btn.is-calm {
+  background: var(--mz-accent-soft);
+  border-color: var(--mz-accent);
+  color: var(--mz-accent-text);
+}
+
+.arabic-learning-platform .nav-user-tools .nav-profile-btn {
+  width: 40px;
+  border-radius: 50%;
+  border-width: 1px;
+}
+
+.arabic-learning-platform .nav-user-tools .nav-avatar {
+  background: var(--mz-surface-3);
+  color: var(--mz-text);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.arabic-learning-platform .nav-user-tools .nav-avatar-gear {
+  width: 16px;
+  height: 16px;
+  bottom: -2px;
+  inset-inline-end: -2px;
+  color: var(--mz-text-2);
+}
+
+/* Sign out is quiet until you point at it; a red outline on every screen
+   read as a warning that never went away. */
+.arabic-learning-platform .nav-user-tools .sign-out-btn {
+  padding: 0 12px;
+  gap: 8px;
+  color: var(--mz-text-2);
+  border-color: var(--mz-border);
+}
+.arabic-learning-platform .nav-user-tools .sign-out-btn:hover {
+  background: var(--mz-danger-soft);
+  border-color: var(--mz-danger);
+  color: var(--mz-danger);
+}
+
+.arabic-learning-platform .nav-unread-badge,
+.arabic-learning-platform .card-unread-badge {
+  background: var(--mz-danger);
+  font-weight: 600;
+  box-shadow: none;
+  animation: none;
+}
+
+/* ---------------------------------------------------------------------- home */
+.arabic-learning-platform .home-section {
+  gap: 40px;
+}
+
+/* The hero band is part of the page now, not a white strip across it. */
+.arabic-learning-platform .home-section .welcome-header {
+  text-align: start;
+  width: auto;
+  margin: 0;
+  padding: 40px 0 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.arabic-learning-platform .home-section .welcome-header::before,
+.arabic-learning-platform .home-section .welcome-header::after {
+  content: none;
+}
+
+.arabic-learning-platform .platform-title {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 0 0 8px;
+  background: none;
+  color: var(--mz-text);
+}
+
+.arabic-learning-platform .platform-subtitle {
+  margin: 0;
+  max-width: 36rem;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+  letter-spacing: 0;
+}
+
+.arabic-learning-platform .platform-role-badge {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--mz-surface-2);
+  border: 1px solid var(--mz-border);
+  color: var(--mz-text-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.arabic-learning-platform .home-hero-row {
+  justify-content: flex-start;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+/* The one button on the page that carries the accent: continue the path.
+   display is restated because theme.css's button baseline (0,2,1) beats the
+   original two-class rule and turned the grid into a flex row. */
+.arabic-learning-platform .home-section .home-continue-btn {
+  display: inline-grid;
+  justify-content: stretch;
+  min-width: 320px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: var(--mz-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  column-gap: 24px;
+}
+.arabic-learning-platform .home-section .home-continue-btn:hover {
+  background: var(--mz-accent-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.arabic-learning-platform .home-continue-kicker {
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+
+.arabic-learning-platform .home-continue-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.arabic-learning-platform .home-continue-progress {
+  height: 6px;
+  margin-top: 8px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.arabic-learning-platform .home-continue-arrow {
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.arabic-learning-platform .home-status-row {
+  gap: 16px;
+  margin-bottom: 0;
+}
+
+/* Group headings: icon in the muted text color, no tinted tile. */
+.arabic-learning-platform .category-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  gap: 8px;
+  margin: 0 0 4px;
+}
+.arabic-learning-platform .category-title-icon {
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--mz-text-3);
+}
+.arabic-learning-platform .category-subtitle {
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.arabic-learning-platform .home-group {
+  gap: 16px;
+}
+
+/* --------------------------------------------------------------------- tiles */
+.arabic-learning-platform .learning-sections {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.arabic-learning-platform .section-card {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--mz-border);
+  box-shadow: var(--mz-shadow-sm);
+  overflow: hidden;
+}
+
+/* Hover: the border takes the category color. No lift, no sheen. */
+.arabic-learning-platform .section-card:hover {
+  transform: none;
+  border-color: color-mix(in srgb, var(--card-accent) 55%, var(--mz-border));
+  box-shadow: var(--mz-shadow-md);
+}
+.arabic-learning-platform .home-section .section-card::before {
+  content: none;
+  animation: none;
+}
+
+/* The category color lives in one place: the icon. A child learns "green
+   book = Words" without the whole page turning into a rainbow. */
+.arabic-learning-platform .card-icon,
+.arabic-learning-platform .home-section .card-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card-accent) 12%, var(--mz-surface));
+  color: color-mix(in srgb, var(--card-accent) 78%, var(--mz-text));
+  animation: none;
+  box-shadow: none;
+  transform: none;
+}
+.arabic-learning-platform .home-section .section-card:hover .card-icon {
+  transform: none;
+  box-shadow: none;
+}
+
+.arabic-learning-platform .card-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.arabic-learning-platform .card-description {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+
+.arabic-learning-platform .home-section .card-progress {
+  gap: 12px;
+}
+.arabic-learning-platform .home-section .progress-bar {
+  height: 6px;
+}
+.arabic-learning-platform .home-section .progress-fill::after {
+  content: none;
+  animation: none;
+}
+.arabic-learning-platform .home-section .progress-text {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Start here": an ink outline and a quiet tag. */
+.arabic-learning-platform .section-card--next {
+  border-color: var(--mz-accent);
+  box-shadow: 0 0 0 1px var(--mz-accent);
+}
+.arabic-learning-platform .card-next-badge {
+  top: 16px;
+  inset-inline-end: 16px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.arabic-learning-platform .section-card--locked {
+  border: 1px dashed var(--mz-border-strong);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: none;
+}
+.arabic-learning-platform .card-icon--locked {
+  background: var(--mz-surface-3);
+  color: var(--mz-text-3);
+  opacity: 1;
+}
+.arabic-learning-platform .card-description--locked {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.arabic-learning-platform .chat-modes {
+  gap: 8px;
+}
+.arabic-learning-platform .mode-btn {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-weight: 500;
+  border-radius: 10px;
+}
+.arabic-learning-platform .mode-btn:hover {
+  background: var(--mz-surface-3);
+  color: var(--mz-text);
+}
+
+/* ---------------------------------------------------------- difficulty screen */
+.arabic-learning-platform .difficulty-title {
+  font-weight: 600;
+}
+.arabic-learning-platform .difficulty-screen .difficulty-option {
+  gap: 8px;
+  padding: 24px 20px;
+  border: 1px solid var(--mz-border);
+  border-radius: 16px;
+}
+.arabic-learning-platform .difficulty-screen .difficulty-option:hover {
+  border-color: color-mix(in srgb, var(--level-color) 60%, var(--mz-border));
+  box-shadow: var(--mz-shadow-md);
+}
+.arabic-learning-platform .difficulty-screen .difficulty-option.is-last {
+  border-color: var(--level-color);
+  background: color-mix(in srgb, var(--level-color) 6%, var(--mz-surface));
+}
+.arabic-learning-platform .difficulty-emoji {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--level-color) 12%, var(--mz-surface));
+  color: color-mix(in srgb, var(--level-color) 80%, var(--mz-text));
+}
+.arabic-learning-platform .difficulty-label {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.arabic-learning-platform .difficulty-last {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+
+@media (max-width: 768px) {
+  .arabic-learning-platform .platform-nav {
+    padding: 8px 12px;
+    gap: 8px 10px;
+  }
+  .arabic-learning-platform .platform-nav .nav-link {
+    height: 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  .arabic-learning-platform .home-section .home-continue-btn {
+    min-width: 0;
+  }
+  .arabic-learning-platform .home-section .welcome-header {
+    padding-top: 24px;
+  }
+}
+
+/* The points bar is now a 48px strip docked to the bottom edge. */
+.arabic-learning-platform .platform-content.has-points-bar {
+  padding-bottom: 64px;
+}
+
+/* ============================================================================
+   LIVELIER HOME (2026-12, second pass)
+   ----------------------------------------------------------------------------
+   The first pass made everything quiet; this one puts the colour back where it
+   means something. Two places carry it: the night-sky "Today" panel (Stellar's
+   own world, the one rich thing on the page) and the category colour on each
+   tile. Everything stays still — colour, not motion, is what makes it lively.
+   ============================================================================ */
+
+/* -------------------------------------------------------------- night sky */
+.arabic-learning-platform .home-section .welcome-header.home-sky {
+  position: relative;
+  overflow: hidden;
+  margin-top: 32px;
+  padding: 40px 40px 36px;
+  border-radius: 24px;
+  /* One hue, a gentle tone shift from dusk at the top to night at the bottom. */
+  background:
+    radial-gradient(120% 90% at 85% 0%, #3a3593 0%, transparent 60%),
+    linear-gradient(180deg, #27237a 0%, #17154a 100%);
+  color: #ffffff;
+  isolation: isolate;
+}
+
+/* A faint field of tiny stars, painted once. */
+.arabic-learning-platform .home-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 28% 68%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1.5px 1.5px at 44% 14%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 51% 88%, rgba(255, 255, 255, 0.4), transparent 60%),
+    radial-gradient(1px 1px at 71% 34%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1.5px 1.5px at 83% 72%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1px 1px at 91% 40%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 36% 42%, rgba(255, 255, 255, 0.35), transparent 60%);
+  pointer-events: none;
+}
+.arabic-learning-platform .home-sky::after {
+  content: none;
+}
+
+.arabic-learning-platform .home-sky-stars {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.arabic-learning-platform .home-sky-star {
+  position: absolute;
+  color: #ffd66b;
+}
+
+.arabic-learning-platform .home-sky .platform-title {
+  color: #ffffff;
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+}
+.arabic-learning-platform .home-sky .platform-subtitle {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* The goal card floats on the sky like a sheet of paper. */
+.arabic-learning-platform .home-sky .daily-goal {
+  border-color: transparent;
+  box-shadow: 0 8px 24px rgba(8, 6, 40, 0.35);
+}
+
+/* Continue: a bright paper button on the night sky — the obvious next step. */
+.arabic-learning-platform .home-sky .home-continue-btn {
+  background: #ffffff;
+  color: #161a2b;
+  box-shadow: 0 8px 24px rgba(8, 6, 40, 0.35);
+}
+.arabic-learning-platform .home-sky .home-continue-btn:hover {
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(8, 6, 40, 0.45);
+}
+.arabic-learning-platform .home-sky .home-continue-kicker {
+  color: var(--mz-accent);
+  opacity: 1;
+}
+.arabic-learning-platform .home-sky .home-continue-progress {
+  background: #e3e6f0;
+}
+.arabic-learning-platform .home-sky .home-continue-progress > span {
+  background: var(--mz-accent);
+}
+.arabic-learning-platform .home-sky .home-continue-arrow {
+  background: var(--mz-accent);
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------------ tiles */
+/* The category colour now fills the icon tile, and each tile carries a large,
+   soft Arabic letter in its corner — a page from that lesson. */
+.arabic-learning-platform .section-card {
+  position: relative;
+  isolation: isolate;
+}
+.arabic-learning-platform .section-card > *:not(.card-glyph):not(.card-next-badge):not(.card-unread-badge) {
+  position: relative;
+  z-index: 1;
+}
+
+.arabic-learning-platform .card-glyph {
+  position: absolute;
+  z-index: 0;
+  inset-inline-end: 10px;
+  /* Low in the corner, so it peeks out below the words rather than sitting
+       behind them: shapes behind text make reading harder for dyslexic eyes. */
+  bottom: -40px;
+  font-size: 8rem;
+  line-height: 1;
+  color: color-mix(in srgb, var(--card-accent) 20%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.arabic-learning-platform .card-icon,
+.arabic-learning-platform .home-section .card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--card-accent);
+  color: #ffffff;
+}
+.arabic-learning-platform .card-icon--locked,
+.arabic-learning-platform .home-section .card-icon--locked {
+  background: var(--mz-surface-3);
+  color: var(--mz-text-3);
+}
+
+.arabic-learning-platform .section-card:hover {
+  background: color-mix(in srgb, var(--card-accent) 5%, var(--mz-surface));
+  border-color: color-mix(in srgb, var(--card-accent) 60%, var(--mz-border));
+}
+
+.arabic-learning-platform .home-section .progress-fill {
+  background: var(--card-accent);
+}
+
+/* Group headings pick up the ink accent for their icon. */
+.arabic-learning-platform .category-title-icon {
+  color: var(--mz-accent-text);
+}
+
+/* -------------------------------------------------------- dark / contrast */
+html.dark-mode .arabic-learning-platform .home-section .welcome-header.home-sky {
+  background:
+    radial-gradient(120% 90% at 85% 0%, #2c2878 0%, transparent 60%),
+    linear-gradient(180deg, #1d1a5c 0%, #0f0e30 100%);
+}
+html.dark-mode .arabic-learning-platform .card-glyph {
+  color: color-mix(in srgb, var(--card-accent) 22%, transparent);
+}
+
+:root.high-contrast .arabic-learning-platform .home-section .welcome-header.home-sky {
+  background: #000000;
+  border: 2px solid #ffffff;
+}
+:root.high-contrast .arabic-learning-platform .home-sky-stars,
+:root.high-contrast .arabic-learning-platform .home-sky::before,
+:root.high-contrast .arabic-learning-platform .card-glyph {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .arabic-learning-platform .home-section .welcome-header.home-sky {
+    margin-top: 16px;
+    padding: 24px 20px;
+    border-radius: 20px;
+  }
+  /* On a phone the text fills the panel; keep only the small star field. */
+  .arabic-learning-platform .home-sky-stars {
+    display: none;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Tablet / small laptop (≤1180px): the links used to collapse to bare icons
+   here. For a child still learning to read the interface, the word next to the
+   picture is what makes a place findable, so the nav moves to two rows instead
+   (brand + tools on top, labelled links underneath) — the same pattern phones
+   already use — and the labels stay.
+   ---------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+  .arabic-learning-platform .platform-nav {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 8px 24px 6px;
+  }
+  .arabic-learning-platform .platform-nav .nav-brand {
+    flex: 1;
+    min-width: 0;
+  }
+  .arabic-learning-platform .platform-nav .nav-links {
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .arabic-learning-platform .platform-nav .nav-link-label,
+  .arabic-learning-platform .platform-nav.platform-nav--compact .nav-link-label {
+    display: inline;
+  }
+}
+@media (max-width: 768px) {
+  .arabic-learning-platform .platform-nav {
+    padding: 8px 12px 6px;
+  }
+}
+
+/* The goal card and the Continue button share the row evenly when they wrap. */
+.arabic-learning-platform .home-hero-row > * {
+  flex: 1 1 300px;
+  max-width: 440px;
+}
+@media (max-width: 560px) {
+  .arabic-learning-platform .home-hero-row > * {
+    /* The row is a column here, so a 300px basis would become a 300px height. */
+    flex: 0 0 auto;
+    max-width: none;
+  }
+}
+
+.arabic-learning-platform .nav-user-tools .nav-avatar-emoji {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+/* Stars beside the cards only show when the panel leaves room for them. */
+@media (max-width: 1380px) {
+  .arabic-learning-platform .home-sky-star--wide {
+    display: none;
+  }
+}
+
+/* The brand stays at the start of its row when the nav wraps (the button
+   baseline in theme.css centres button content). */
+.arabic-learning-platform .platform-nav button.nav-brand {
+  justify-content: flex-start;
+}
+
+/* High contrast: the nav is solid black with a white rule, so nothing behind
+   it shows through when the page scrolls under it. !important because
+   high-contrast.css strips every background with !important. */
+:root.high-contrast .arabic-learning-platform .platform-nav {
+  background-color: #000000 !important;
+  border-bottom: 2px solid #ffffff;
+}
+
+/* Stacked by measurement (hooks/useNavFits): the same two-row layout as the
+   ≤1180px breakpoint, for when a wide font or a large text size means the
+   groups do not fit on one row even on a wide screen. */
+.arabic-learning-platform .platform-nav.platform-nav--stacked {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding-top: 8px;
+  padding-bottom: 6px;
+}
+.arabic-learning-platform .platform-nav.platform-nav--stacked .nav-brand {
+  flex: 1;
+  min-width: 0;
+}
+.arabic-learning-platform .platform-nav.platform-nav--stacked .nav-links {
+  order: 3;
+  flex: 0 0 100%;
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.arabic-learning-platform .platform-nav.platform-nav--stacked .nav-link-label {
+  display: inline;
+}
+
+/* ============================================================================
+   HOME SKY AS A PICTURE-BOOK SCENE (2026-12, "fancy" pass)
+   Text and the day's two actions on the left; the learner's lessons as a
+   constellation on the right; a crescent above; rooftops along the bottom
+   (--mz-skyline, theme.css). One composed scene, all still.
+   ============================================================================ */
+.arabic-learning-platform .home-section .welcome-header.home-sky {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  column-gap: 48px;
+  align-items: stretch;
+  padding: 44px 48px 104px;
+  background:
+    var(--mz-skyline) repeat-x left bottom / 640px 72px,
+    radial-gradient(120% 90% at 85% 0%, #3a3593 0%, transparent 60%),
+    linear-gradient(180deg, #27237a 0%, #17154a 100%);
+}
+html.dark-mode .arabic-learning-platform .home-section .welcome-header.home-sky {
+  background:
+    var(--mz-skyline) repeat-x left bottom / 640px 72px,
+    radial-gradient(120% 90% at 85% 0%, #2c2878 0%, transparent 60%),
+    linear-gradient(180deg, #1d1a5c 0%, #0f0e30 100%);
+}
+
+.arabic-learning-platform .home-sky-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.arabic-learning-platform .home-sky .platform-title {
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  margin-bottom: 12px;
+}
+.arabic-learning-platform .home-sky .platform-subtitle {
+  font-size: 1.125rem;
+  color: rgba(255, 255, 255, 0.86);
+}
+.arabic-learning-platform .home-sky .platform-subtitle .mz-ink-underline {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+/* The goal and Continue stack in the text column, one above the other. */
+.arabic-learning-platform .home-sky .home-hero-row {
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 28px;
+  gap: 12px;
+}
+.arabic-learning-platform .home-sky .home-hero-row > * {
+  flex: 0 0 auto;
+  max-width: none;
+  width: 100%;
+}
+
+.arabic-learning-platform .home-sky-scene {
+  position: relative;
+  min-height: 280px;
+  margin-top: 40px;
+}
+
+.arabic-learning-platform .home-sky-moon {
+  top: 32px;
+  inset-inline-end: 44px;
+}
+
+/* The old scattered gold stars are replaced by the constellation. */
+.arabic-learning-platform .home-sky-stars {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .arabic-learning-platform .home-section .welcome-header.home-sky {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 32px 24px 88px;
+  }
+  .arabic-learning-platform .home-sky-scene {
+    order: -1;
+    min-height: 200px;
+    margin: 8px 0 24px;
+  }
+  .arabic-learning-platform .home-sky-text {
+    order: 0;
+  }
+  .arabic-learning-platform .home-sky-moon {
+    top: 20px;
+    inset-inline-end: 20px;
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 560px) {
+  .arabic-learning-platform .home-section .welcome-header.home-sky {
+    padding: 24px 16px 88px;
+  }
+  .arabic-learning-platform .home-sky .platform-title {
+    font-size: 2.25rem;
+  }
+}
+
+:root.high-contrast .arabic-learning-platform .home-section .welcome-header.home-sky {
+  padding-bottom: 40px;
+}
+
+/* ----------------------------------------------------------------------------
+   Tiles with lesson art: the strip carries the colour, so the old corner
+   letter is retired, and the title sits closer under the page.
+   ---------------------------------------------------------------------------- */
+.arabic-learning-platform .card-glyph {
+  display: none;
+}
+.arabic-learning-platform .section-card .lesson-art + .card-title {
+  margin-top: 0;
+}
+.arabic-learning-platform .section-card:hover .lesson-art {
+  --art-paper: color-mix(in srgb, var(--art-color) 13%, #ffffff);
+}
+html.dark-mode .arabic-learning-platform .section-card:hover .lesson-art {
+  --art-paper: color-mix(in srgb, var(--art-color) 22%, var(--mz-surface));
+}
+.arabic-learning-platform .section-card .card-title {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+/* Content sits above the living sky (a fixed layer at z-index 0). */
+.arabic-learning-platform .platform-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* ============================================================================
+   LIVELY TOOLBAR (2026-12, user request: "animate the toolbar, make it lively")
+   The bar is a deep band of colour that flows sideways in a seamless loop —
+   kept within one family (indigo, violet, plum, soft rose) so it stays lively
+   without shouting —
+   with white text and icons. Every colour stop is dark enough for white text
+   (5:1 or better). The star logo turns slowly; icons give a small wiggle on
+   hover. Like the background, it holds still in lessons, games and a quiz in
+   progress, and stops with calm mode, reduced motion and the Comfort
+   "Moving background" switch. High contrast replaces it with plain black.
+   ============================================================================ */
+.arabic-learning-platform .platform-nav.platform-nav {
+  background: #3b2fa8;
+  border-bottom: none;
+  box-shadow: 0 6px 24px rgba(40, 20, 90, 0.18);
+}
+.arabic-learning-platform .platform-nav.platform-nav > :not(.nav-aurora) {
+  position: relative;
+  z-index: 1;
+}
+
+.arabic-learning-platform .nav-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.arabic-learning-platform .nav-aurora-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 300%;
+  /* Three identical periods, so sliding by one third loops without a seam. */
+  background: linear-gradient(
+    90deg,
+    #4338ca 0%, #5b2bc4 5.5%, #7322a3 11%, #8e2a78 16.6%, #3f3fb5 22.2%, #4338ca 33.333%,
+    #5b2bc4 38.8%, #7322a3 44.4%, #8e2a78 50%, #3f3fb5 55.5%, #4338ca 66.666%,
+    #5b2bc4 72.2%, #7322a3 77.7%, #8e2a78 83.3%, #3f3fb5 88.8%, #4338ca 100%
+  );
+  will-change: transform;
+  animation: nav-flow 14s linear infinite;
+}
+html.dark-mode .arabic-learning-platform .nav-aurora-band {
+  background: linear-gradient(
+    90deg,
+    #312e81 0%, #3b1f7a 5.5%, #4a1d6c 11%, #5a1d52 16.6%, #262f78 22.2%, #312e81 33.333%,
+    #3b1f7a 38.8%, #4a1d6c 44.4%, #5a1d52 50%, #262f78 55.5%, #312e81 66.666%,
+    #3b1f7a 72.2%, #4a1d6c 77.7%, #5a1d52 83.3%, #262f78 88.8%, #312e81 100%
+  );
+}
+@keyframes nav-flow {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-33.333%); }
+}
+[dir="rtl"] .arabic-learning-platform .nav-aurora-band {
+  animation-direction: reverse;
+}
+
+/* Brand: a white tile with an ink star that turns slowly. */
+.arabic-learning-platform .platform-nav.platform-nav .nav-brand-mark {
+  background: #ffffff;
+  color: #4338ca;
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-brand-mark svg {
+  animation: nav-star-turn 9s linear infinite;
+}
+@keyframes nav-star-turn {
+  to { transform: rotate(360deg); }
+}
+.arabic-learning-platform .platform-nav.platform-nav .brand-title {
+  color: #ffffff;
+}
+
+/* Links: white on the band; the current page is a white pill. */
+.arabic-learning-platform .platform-nav.platform-nav .nav-link {
+  color: rgba(255, 255, 255, 0.9);
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-link-icon {
+  color: rgba(255, 255, 255, 0.85);
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-link:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-link:hover .nav-link-icon {
+  color: #ffffff;
+  animation: nav-wiggle 0.5s var(--mz-ease) 1;
+}
+@keyframes nav-wiggle {
+  0%   { transform: rotate(0deg) scale(1); }
+  30%  { transform: rotate(-12deg) scale(1.15); }
+  60%  { transform: rotate(10deg) scale(1.1); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-link.active {
+  background: #ffffff;
+  color: #312e81;
+  box-shadow: 0 2px 10px rgba(20, 10, 60, 0.18);
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-link.active .nav-link-icon {
+  color: #312e81;
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-link:focus-visible,
+.arabic-learning-platform .platform-nav.platform-nav button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Tools: frosted-white buttons on the band (no backdrop blur, it is costly
+   over moving colour). */
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .nav-profile-btn,
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .dark-mode-toggle,
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .high-contrast-toggle,
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .comfort-nav-btn,
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .sign-out-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .nav-profile-btn:hover,
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .dark-mode-toggle:hover,
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .high-contrast-toggle:hover,
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .comfort-nav-btn:hover,
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .sign-out-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .comfort-nav-btn.is-calm {
+  background: #ffffff;
+  color: #312e81;
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-user-tools .nav-avatar {
+  background: #ffffff;
+  color: #312e81;
+}
+.arabic-learning-platform .platform-nav.platform-nav .nav-unread-badge {
+  border: 2px solid #ffffff;
+}
+
+/* ------------------------------------------------------- toolbar stillness */
+.arabic-learning-platform:not(.is-ambient) .platform-nav .nav-aurora-band,
+.arabic-learning-platform:not(.is-ambient) .platform-nav .nav-brand-mark svg,
+html:has(.quiz-progress-header) .platform-nav .nav-aurora-band,
+html:has(.quiz-progress-header) .platform-nav .nav-brand-mark svg {
+  animation-play-state: paused;
+}
+html[data-stellar-motion-bg="off"] .platform-nav .nav-aurora-band,
+html[data-stellar-motion-bg="off"] .platform-nav .nav-brand-mark svg,
+html[data-stellar-motion-bg="off"] .platform-nav .nav-link:hover .nav-link-icon,
+html.reduced-motion .platform-nav .nav-aurora-band,
+html.reduced-motion .platform-nav .nav-brand-mark svg,
+html.reduced-motion .platform-nav .nav-link:hover .nav-link-icon {
+  animation: none !important;
+}
+
+:root.high-contrast .arabic-learning-platform .nav-aurora {
+  display: none;
+}
+
+/* Lesson colours, harmonised into the twilight family (theme.css section 12). */
+.arabic-learning-platform .section-card {
+  --card-accent-h: color-mix(in oklch, var(--card-accent) 80%, var(--mz-harmonize));
+}
+.arabic-learning-platform .card-icon,
+.arabic-learning-platform .home-section .card-icon {
+  background: var(--card-accent-h);
+}
+.arabic-learning-platform .home-section .progress-fill {
+  background: var(--card-accent-h);
+}
+.arabic-learning-platform .section-card:hover {
+  border-color: color-mix(in srgb, var(--card-accent-h) 60%, var(--mz-border));
 }

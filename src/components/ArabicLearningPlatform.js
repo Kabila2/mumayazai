@@ -31,11 +31,25 @@ import StudentProgressReport from "./StudentProgressReport";
 import TeacherDashboard from "./TeacherDashboard";
 import ParentDashboard from "./ParentDashboard";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
-import stellarMuiTheme from "../muiTheme";
-import { LogOut, Home, SlidersHorizontal, ArrowRight, ArrowLeft } from 'lucide-react';
+import { stellarMuiThemeLight, stellarMuiThemeDark } from "../muiTheme";
+import useIsDarkMode from "../hooks/useIsDarkMode";
+import useNavFits from "../hooks/useNavFits";
+import { hasCompletedOnboarding } from "../utils/onboardingState";
+import {
+  Home, SlidersHorizontal, ArrowRight, ArrowLeft, Lock, Settings,
+  BookOpen, Target, ChartColumn, MessageCircle, Mic, LayoutDashboard, Users,
+  FileText, NotebookPen, Mail, Type, Palette, BookA, MessageSquareText, PenLine,
+  BookOpenText, Brush, Puzzle, Blocks, Rows3, Brain, PaintBucket, Hash, Bot,
+  Gift, School, Wrench, Smile, Gauge, Flame
+} from 'lucide-react';
 import HomeLeaderboard from "./HomeLeaderboard";
 import RewardsStore from "./RewardsStore";
 import CollapsedCardsBox from "./CollapsedCardsBox";
+import StarMark from "./StarMark";
+import SkyConstellation from "./SkyConstellation";
+import LivingSky from "./LivingSky";
+import LessonArt, { hasLessonArt } from "./LessonArt";
+import SignOutButton from "./SignOutButton";
 import ComfortPanel from "./ComfortPanel";
 import DailyGoalRing from "./DailyGoalRing";
 import BreakNudge from "./BreakNudge";
@@ -75,8 +89,35 @@ const LEARN_SECTIONS = ['learn', 'alphabet', 'colors', 'words', 'sentences', 'ha
 const PRACTICE_SECTIONS = ['quiz', 'wordbuilder', 'letterwordbuilder', 'sentencebuilder', 'difficulty-selection',
   'memory-game', 'color-matching', 'number-learning'];
 
+/** Where the background sky moves. Everywhere else it holds still, so nothing
+ *  moves behind a lesson, a game or a quiz while a child is concentrating. */
+const AMBIENT_SECTIONS = ['home', 'learn', 'quiz'];
+
 /** Immersive screens that bring their own header (and their own way back home). */
 const NAV_HIDDEN_SECTIONS = ['chat', 'voice', 'teacherchat'];
+
+/**
+ * One line icon per section, shared by the nav, the home tiles and the group
+ * headings, so a learner sees the same picture for the same place everywhere.
+ * Line icons at one size and stroke replace the emoji these used to be: emoji
+ * render differently on every device and pull the eye away from the words.
+ */
+const SECTION_ICONS = {
+  home: Home, learn: BookOpen, quiz: Target, progress: ChartColumn,
+  chat: MessageCircle, voice: Mic, teacherdashboard: LayoutDashboard,
+  parentdashboard: Users, progressreport: FileText, homework: NotebookPen,
+  teacherchat: Mail, alphabet: Type, colors: Palette, words: BookA,
+  sentences: MessageSquareText, handwriting: PenLine, story: BookOpenText,
+  drawing: Brush, wordbuilder: Puzzle, letterwordbuilder: Blocks,
+  sentencebuilder: Rows3, 'memory-game': Brain, 'color-matching': PaintBucket,
+  'number-learning': Hash, assistant: Bot, rewards: Gift, classmanagement: School,
+  tools: Wrench
+};
+
+const sectionIcon = (id, size = 20) => {
+  const Icon = SECTION_ICONS[id] || BookOpen;
+  return <Icon size={size} strokeWidth={1.75} aria-hidden="true" />;
+};
 
 /** Games that ask for a difficulty before they start. */
 const GAME_SECTIONS = ['memory-game', 'color-matching', 'number-learning'];
@@ -85,11 +126,11 @@ const GAME_SECTIONS = ['memory-game', 'color-matching', 'number-learning'];
 const DIFFICULTY_KEY = 'stellar_game_difficulty';
 
 const DIFFICULTY_LEVELS = [
-  { id: 'easy', labelEn: 'Easy', labelAr: 'سهل', emoji: '😊', color: '#10b981',
+  { id: 'easy', labelEn: 'Easy', labelAr: 'سهل', icon: Smile, color: '#10b981',
     hintEn: 'Fewer choices, no timer', hintAr: 'خيارات أقل، بدون مؤقت' },
-  { id: 'medium', labelEn: 'Medium', labelAr: 'متوسط', emoji: '😎', color: '#f59e0b',
+  { id: 'medium', labelEn: 'Medium', labelAr: 'متوسط', icon: Gauge, color: '#f59e0b',
     hintEn: 'A few more choices', hintAr: 'خيارات أكثر قليلاً' },
-  { id: 'hard', labelEn: 'Hard', labelAr: 'صعب', emoji: '🔥', color: '#ef4444',
+  { id: 'hard', labelEn: 'Hard', labelAr: 'صعب', icon: Flame, color: '#ef4444',
     hintEn: 'More rounds, with a timer', hintAr: 'جولات أكثر مع مؤقت' }
 ];
 
@@ -129,7 +170,7 @@ const LockedCard = ({ card, reason }) => (
     style={{ '--card-accent': card.accent }}
     aria-disabled="true"
   >
-    <div className="card-icon card-icon--locked" aria-hidden="true">🔒</div>
+    <div className="card-icon card-icon--locked" aria-hidden="true"><Lock size={20} strokeWidth={1.75} /></div>
     <h3 className="card-title">{card.title}</h3>
     <p className="card-description card-description--locked">{reason}</p>
   </div>
@@ -153,17 +194,18 @@ const SectionCard = ({ card, index, onSelect, children, isNext = false, nextLabe
         onSelect(card.id);
       }
     }}
-    whileHover={{ y: -3 }}
     whileTap={{ scale: 0.98 }}
-    initial={{ opacity: 0, y: 14 }}
+    initial={{ opacity: 0, y: 8 }}
     animate={{ opacity: 1, y: 0 }}
-    transition={{ delay: Math.min(0.1 + index * 0.03, 0.6), duration: 0.3 }}
+    transition={{ delay: Math.min(0.05 + index * 0.04, 0.25), duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
   >
     {card.badge > 0 && <span className="card-unread-badge">{card.badge}</span>}
     {/* The one lesson the learner should do next. With the rest of the path
         locked behind it, saying so removes the last bit of guesswork. */}
     {isNext && nextLabel && <span className="card-next-badge">{nextLabel}</span>}
-    <div className="card-icon" aria-hidden="true">{card.icon}</div>
+    {hasLessonArt(card.id)
+      ? <LessonArt id={card.id} />
+      : <div className="card-icon" aria-hidden="true">{card.icon}</div>}
     <h3 className="card-title">{card.title}</h3>
     <p className="card-description">{card.description}</p>
     {children}
@@ -209,6 +251,11 @@ const ArabicLearningPlatform = ({
   speak
 }) => {
   const [currentSection, setCurrentSection] = useState('home'); // 'home', 'learn', 'alphabet', 'colors', 'words', 'sentences', 'wordbuilder', 'chat', 'voice', 'memory-game', 'color-matching', 'number-learning', 'drawing', 'sentencebuilder', 'letterwordbuilder', 'quiz', 'teacherchat', 'progress', 'handwriting', 'story', 'homework', 'classmanagement', 'progressreport', 'teacherdashboard', 'parentdashboard'
+  // MUI needs a JS theme; follow the same dark-mode switch as the CSS tokens.
+  const isDarkMode = useIsDarkMode();
+  // The nav stacks into two rows whenever brand + links + tools do not fit on
+  // one — which depends on the chosen font and text size, not just the width.
+  const navRef = useRef(null);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [showProfileSettings, setShowProfileSettings] = useState(false);
   const [currentProfilePicture, setCurrentProfilePicture] = useState(null);
@@ -241,9 +288,9 @@ const ArabicLearningPlatform = ({
   // removes the flag, and finishing or skipping the tutorial sets it, so a
   // new account sees the tutorial once and later sign-ins do not.
   useEffect(() => {
-    const hasCompletedOnboarding = localStorage.getItem('stellar_onboarding_completed');
+    const completed = hasCompletedOnboarding(getCurrentUserEmail());
     // Only on the home page, and never a second copy if one is already open
-    if (hasCompletedOnboarding || currentSection !== 'home' || showOnboarding) return undefined;
+    if (completed || currentSection !== 'home' || showOnboarding) return undefined;
     // Wait one second so the home page has been drawn before the tutorial
     // points at its parts. The timer is cancelled if the learner leaves first.
     const timer = setTimeout(() => setShowOnboarding(true), 1000);
@@ -444,6 +491,17 @@ const ArabicLearningPlatform = ({
     setTimeout(() => playWhooshSound(), 100);
   };
 
+  /** A level picked inside a game (Memory Match) becomes the remembered one,
+   *  so the difficulty screen's "Last time" badge follows it. */
+  const handleDifficultyRemember = (difficulty) => {
+    setGameDifficulty(difficulty);
+    try {
+      localStorage.setItem(DIFFICULTY_KEY, difficulty);
+    } catch (error) {
+      // Storage unavailable — it still applies for this session.
+    }
+  };
+
   /** From the alphabet lesson: open handwriting on this letter. */
   const handlePracticeWriting = (letterIndex) => {
     setHandwritingLetterIndex(typeof letterIndex === 'number' ? letterIndex : null);
@@ -508,46 +566,46 @@ const ArabicLearningPlatform = ({
 
     const learnCards = [
       {
-        id: 'alphabet', icon: '🔤', accent: '#8b5cf6',
+        id: 'alphabet', icon: sectionIcon('alphabet'), accent: '#8b5cf6',
         title: tr('Arabic Alphabet', 'الحروف العربية'),
         description: tr('Discover all 28 letters with pronunciation and examples', 'اكتشف الحروف العربية الـ 28 مع النطق والأمثلة'),
         progress: moduleProgress.alphabetProgress
       },
       {
-        id: 'colors', icon: '🎨', accent: '#ec4899',
+        id: 'colors', icon: sectionIcon('colors'), accent: '#ec4899',
         title: tr('Colors', 'الألوان'),
         description: tr('Learn color names in Arabic with real-world pictures', 'تعرف على أسماء الألوان بالعربية مع صور من الحياة'),
         progress: moduleProgress.colorsProgress
       },
       {
-        id: 'words', icon: '📝', accent: '#10b981',
+        id: 'words', icon: sectionIcon('words'), accent: '#10b981',
         title: tr('Words', 'الكلمات'),
         description: tr('Build your vocabulary with pictures and pronunciation', 'ابنِ مفرداتك مع الصور والنطق'),
         progress: moduleProgress.wordsProgress
       },
       {
-        id: 'sentences', icon: '💬', accent: '#0ea5e9',
+        id: 'sentences', icon: sectionIcon('sentences'), accent: '#0ea5e9',
         title: tr('Sentences', 'الجمل'),
         description: tr('Put words together into everyday sentences', 'كوّن جملاً يومية من الكلمات'),
         progress: moduleProgress.sentencesProgress
       },
       {
-        id: 'handwriting', icon: '✍️', accent: '#f59e0b',
+        id: 'handwriting', icon: sectionIcon('handwriting'), accent: '#f59e0b',
         title: tr('Handwriting', 'الكتابة اليدوية'),
         description: tr('Trace and write Arabic letters step by step', 'تتبّع الحروف العربية واكتبها خطوة بخطوة')
       },
       {
-        id: 'story', icon: '📖', accent: '#14b8a6',
+        id: 'story', icon: sectionIcon('story'), accent: '#14b8a6',
         title: tr('Interactive Stories', 'قصص تفاعلية'),
         description: tr('Read short illustrated stories in Arabic', 'اقرأ قصصاً قصيرة مصورة بالعربية')
       },
       {
-        id: 'drawing', icon: '🖌️', accent: '#f472b6',
+        id: 'drawing', icon: sectionIcon('drawing'), accent: '#f472b6',
         title: tr('Drawing Board', 'لوحة الرسم'),
         description: tr('Draw and write together with your class', 'ارسم واكتب مع صفك')
       },
       {
-        id: 'homework', icon: '📚', accent: '#6366f1',
+        id: 'homework', icon: sectionIcon('homework'), accent: '#6366f1',
         title: tr('Homework', 'الواجبات'),
         description: userRole === 'teacher'
           ? tr('Create and review assignments for your classes', 'أنشئ الواجبات وراجعها لصفوفك')
@@ -557,42 +615,42 @@ const ArabicLearningPlatform = ({
 
     const practiceCards = [
       {
-        id: 'quiz', icon: '🎯', accent: '#6366f1',
+        id: 'quiz', icon: sectionIcon('quiz'), accent: '#6366f1',
         title: tr('Quiz Center', 'مركز الاختبارات'),
         description: tr('Multiple choice, matching, fill in the blanks and more', 'اختيار من متعدد، مطابقة، املأ الفراغ والمزيد')
       },
       {
-        id: 'wordbuilder', icon: '🧩', accent: '#3b82f6',
+        id: 'wordbuilder', icon: sectionIcon('wordbuilder'), accent: '#3b82f6',
         title: tr('Word Builder', 'بناء الكلمات'),
         description: tr('Look at the picture and arrange letters to form the word', 'شاهد الصورة ورتب الحروف لتكوين الكلمة')
       },
       {
-        id: 'letterwordbuilder', icon: '🔡', accent: '#8b5cf6',
+        id: 'letterwordbuilder', icon: sectionIcon('letterwordbuilder'), accent: '#8b5cf6',
         title: tr('Letter Builder', 'ترتيب الحروف'),
         description: tr('Arrange letters to spell correct words', 'رتب الحروف لتكوين كلمات صحيحة')
       },
       {
-        id: 'sentencebuilder', icon: '🧱', accent: '#0ea5e9',
+        id: 'sentencebuilder', icon: sectionIcon('sentencebuilder'), accent: '#0ea5e9',
         title: tr('Sentence Builder', 'بناء الجمل'),
         description: tr('Arrange words to form correct sentences', 'رتب الكلمات لتكوين جمل صحيحة')
       },
       {
-        id: 'memory-game', icon: '🧠', accent: '#f59e0b',
+        id: 'memory-game', icon: sectionIcon('memory-game'), accent: '#f59e0b',
         title: tr('Memory Match', 'لعبة الذاكرة'),
         description: tr('Match pictures with their Arabic words', 'طابق الصور مع كلماتها العربية')
       },
       {
-        id: 'color-matching', icon: '🌈', accent: '#ec4899',
+        id: 'color-matching', icon: sectionIcon('color-matching'), accent: '#ec4899',
         title: tr('Color Matching', 'مطابقة الألوان'),
         description: tr('Pick the right color and learn its Arabic name', 'اختر اللون الصحيح وتعلم اسمه بالعربية')
       },
       {
-        id: 'number-learning', icon: '🔢', accent: '#10b981',
+        id: 'number-learning', icon: sectionIcon('number-learning'), accent: '#10b981',
         title: tr('Numbers', 'الأرقام'),
         description: tr('Count objects and learn Arabic numbers', 'عُدّ الأشياء وتعلم الأرقام العربية')
       },
       {
-        id: 'chat', icon: '🤖', accent: '#3b82f6',
+        id: 'chat', icon: sectionIcon('assistant'), accent: '#3b82f6',
         title: tr('AI Learning Assistant', 'المساعد الذكي'),
         description: tr('Ask anything about Arabic — by text or voice', 'اسأل أي شيء عن العربية — بالكتابة أو بالصوت'),
         chatModes: true
@@ -601,17 +659,17 @@ const ArabicLearningPlatform = ({
 
     const toolCards = [
       {
-        id: 'teacherdashboard', icon: '🖥️', accent: '#3b82f6', roles: ['teacher'],
+        id: 'teacherdashboard', icon: sectionIcon('teacherdashboard'), accent: '#3b82f6', roles: ['teacher'],
         title: tr('Teacher Dashboard', 'لوحة تحكم المعلم'),
         description: tr('Manage classes, students, points and analytics', 'إدارة الصفوف والطلاب والنقاط والتحليلات')
       },
       {
-        id: 'parentdashboard', icon: '👪', accent: '#10b981', roles: ['parent'],
+        id: 'parentdashboard', icon: sectionIcon('parentdashboard'), accent: '#10b981', roles: ['parent'],
         title: tr('Parent Dashboard', 'لوحة تحكم ولي الأمر'),
         description: tr("Follow your children's learning and activity", 'تابع تعلم أطفالك ونشاطهم')
       },
       {
-        id: 'teacherchat', icon: '✉️', accent: '#ec4899', roles: ['teacher', 'parent'],
+        id: 'teacherchat', icon: sectionIcon('teacherchat'), accent: '#ec4899', roles: ['teacher', 'parent'],
         title: tr('Messages', 'الرسائل'),
         description: userRole === 'parent'
           ? tr("Talk with your child's teachers", 'تواصل مع معلمي طفلك')
@@ -619,12 +677,12 @@ const ArabicLearningPlatform = ({
         badge: unreadMessagesCount
       },
       {
-        id: 'progressreport', icon: '📄', accent: '#8b5cf6', roles: ['teacher', 'parent'],
+        id: 'progressreport', icon: sectionIcon('progressreport'), accent: '#8b5cf6', roles: ['teacher', 'parent'],
         title: tr('Progress Report', 'تقرير التقدم'),
         description: tr('Detailed, printable learning reports', 'تقارير تعلم مفصلة وقابلة للطباعة')
       },
       {
-        id: 'homework', icon: '📚', accent: '#6366f1', roles: ['teacher', 'parent'],
+        id: 'homework', icon: sectionIcon('homework'), accent: '#6366f1', roles: ['teacher', 'parent'],
         title: tr('Homework', 'الواجبات'),
         description: userRole === 'teacher'
           ? tr('Create and review assignments for your classes', 'أنشئ الواجبات وراجعها لصفوفك')
@@ -634,17 +692,17 @@ const ArabicLearningPlatform = ({
         // The student progress dashboard, for students only. Teachers and
         // parents get the richer Progress Report instead — this one shows
         // *your own* learning, which neither of them is doing here.
-        id: 'progress', icon: '📊', accent: '#8b5cf6', roles: ['student'],
+        id: 'progress', icon: sectionIcon('progress'), accent: '#8b5cf6', roles: ['student'],
         title: tr('Progress Dashboard', 'لوحة التقدم'),
         description: tr('Track your progress and achievements', 'تابع تقدمك وإنجازاتك')
       },
       {
-        id: 'rewards', icon: '🎁', accent: '#f59e0b', roles: ['student'],
+        id: 'rewards', icon: sectionIcon('rewards'), accent: '#f59e0b', roles: ['student'],
         title: tr('Rewards', 'المكافآت'),
         description: tr('Use your points to change how the app looks', 'استخدم نقاطك لتغيير شكل التطبيق')
       },
       {
-        id: 'classmanagement', icon: '🏫', accent: '#0ea5e9', roles: ['student'],
+        id: 'classmanagement', icon: sectionIcon('classmanagement'), accent: '#0ea5e9', roles: ['student'],
         title: tr('My Classes', 'صفوفي'),
         description: tr("Join a class with your teacher's code", 'انضم إلى صف باستخدام رمز المعلم')
       }
@@ -697,7 +755,7 @@ const ArabicLearningPlatform = ({
                 handleChatModeSwitch('text');
               }}
             >
-              💬 {tr('Text', 'نص')}
+              <MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" /> {tr('Text', 'نص')}
             </button>
             <button
               className="mode-btn voice-mode"
@@ -706,7 +764,7 @@ const ArabicLearningPlatform = ({
                 handleChatModeSwitch('voice');
               }}
             >
-              🎤 {tr('Voice', 'صوت')}
+              <Mic size={16} strokeWidth={1.75} aria-hidden="true" /> {tr('Voice', 'صوت')}
             </button>
           </div>
         )}
@@ -771,7 +829,7 @@ const ArabicLearningPlatform = ({
 
     const toolsGroup = renderGroup(
       'tools',
-      isTeacherOrParent ? '🧰' : '📊',
+      isTeacherOrParent ? sectionIcon('tools') : sectionIcon('progress'),
       isTeacherOrParent
         ? (userRole === 'teacher' ? tr('Teaching tools', 'أدوات المعلم') : tr('Family tools', 'أدوات الأهل'))
         : tr('Your progress', 'تقدمك'),
@@ -803,9 +861,7 @@ const ArabicLearningPlatform = ({
               dir={language === 'ar' ? 'rtl' : 'ltr'}
               lang={language === 'ar' ? 'ar' : 'en'}
             >
-              {firstName
-                ? tr(`Welcome back, ${firstName}!`, `مرحباً بعودتك يا ${firstName}!`)
-                : tr('Welcome to Stellar', 'مرحباً بك في مميّز')}
+              {userRole === 'teacher' ? tr('Your classes', 'صفوفك') : tr('Your children', 'أطفالك')}
             </h1>
             <p
               className="platform-subtitle"
@@ -813,10 +869,10 @@ const ArabicLearningPlatform = ({
               lang={language === 'ar' ? 'ar' : 'en'}
             >
               {userRole === 'teacher'
-                ? tr('Your classes, your learners and their progress, all in one place.',
-                     'صفوفك ومتعلموك وتقدمهم، في مكان واحد.')
-                : tr("Follow your children's learning and stay in touch with their teachers.",
-                     'تابع تعلم أطفالك وابقَ على تواصل مع معلميهم.')}
+                ? tr('Your classes, your learners and their progress',
+                     'صفوفك ومتعلموك وتقدمهم')
+                : tr("Follow your children's learning and stay in touch with their teachers",
+                     'تابع تعلم أطفالك وابقَ على تواصل مع معلميهم')}
             </p>
             <motion.p
               className="platform-role-badge"
@@ -825,8 +881,8 @@ const ArabicLearningPlatform = ({
               transition={{ delay: 0.2 }}
             >
               {userRole === 'teacher'
-                ? tr('👨‍🏫 Teacher account', '👨‍🏫 حساب معلم')
-                : tr('👨‍👩‍👧 Parent account', '👨‍👩‍👧 حساب ولي أمر')}
+                ? tr('Teacher account', 'حساب معلم')
+                : tr('Parent account', 'حساب ولي أمر')}
             </motion.p>
           </motion.div>
 
@@ -838,27 +894,43 @@ const ArabicLearningPlatform = ({
     return (
       <div className="home-section">
         <motion.div
-          className="welcome-header"
-          initial={{ opacity: 0, y: -12 }}
+          className="welcome-header home-sky"
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         >
+          {/* The Stellar night sky, drawn like a picture-book page: a crescent,
+              rooftops along the bottom (theme.css), and the learner's lessons
+              as a constellation. The one rich, colourful thing on the page.
+              Still on purpose; nothing here twinkles or drifts. */}
+          <span className="mz-moon home-sky-moon" aria-hidden="true" />
+          <div className="home-sky-text">
           <h1
             className="platform-title"
             dir={language === 'ar' ? 'rtl' : 'ltr'}
             lang={language === 'ar' ? 'ar' : 'en'}
           >
-            {firstName
-              ? tr(`Welcome back, ${firstName}!`, `مرحباً بعودتك يا ${firstName}!`)
-              : tr('Welcome to Stellar', 'مرحباً بك في مميّز')}
+            {tr('Today', 'اليوم')}
           </h1>
           <p
             className="platform-subtitle"
             dir={language === 'ar' ? 'rtl' : 'ltr'}
             lang={language === 'ar' ? 'ar' : 'en'}
           >
-            {tr('Pick up where you left off — letters, words, stories and games, all in one place.',
-                'تابع من حيث توقفت — حروف وكلمات وقصص وألعاب في مكان واحد.')}
+            {nextModule && !nextModule.complete ? (
+              <>
+                {firstName
+                  ? tr(`${firstName}, your next star is `, `${firstName}، نجمتك التالية: `)
+                  : tr('Your next star is ', 'نجمتك التالية: ')}
+                <span className="mz-ink-underline">
+                  {language === 'ar' ? nextModule.titleAr : nextModule.titleEn}
+                </span>
+              </>
+            ) : (
+              firstName
+                ? tr(`${firstName}, every star on your path is lit`, `${firstName}، أضأت كل النجوم في طريقك`)
+                : tr('Every star on your path is lit', 'أضأت كل النجوم في طريقك')
+            )}
           </p>
 
           {/* The two things a learner needs on arrival: how today is going,
@@ -871,7 +943,6 @@ const ArabicLearningPlatform = ({
                 type="button"
                 className="home-continue-btn"
                 onClick={() => handleSectionChange(nextModule.complete ? 'quiz' : nextModule.id)}
-                whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
               >
                 <span className="home-continue-kicker">
@@ -895,6 +966,15 @@ const ArabicLearningPlatform = ({
               </motion.button>
             )}
           </div>
+          </div>
+
+          <div className="home-sky-scene">
+            <SkyConstellation
+              steps={Object.values(curriculum).sort((a, b) => a.index - b.index)}
+              language={language}
+              onSelect={handleSectionChange}
+            />
+          </div>
         </motion.div>
 
         {/* Streak and standing side by side: the two "how am I doing?" answers
@@ -911,14 +991,14 @@ const ArabicLearningPlatform = ({
         </motion.div>
 
         {renderGroup(
-          'learn', '📚', tr('Learn', 'تعلّم'),
+          'learn', sectionIcon('learn'), tr('Learn', 'تعلّم'),
           nextModule && !nextModule.complete
             ? tr(
-                `Your next step is ${nextModule.titleEn} — reach ${PASS_PERCENT}% to open the one after it.`,
-                `خطوتك التالية هي ${nextModule.titleAr} — اصل إلى ${PASS_PERCENT}% لفتح التالية.`
+                `Next: ${nextModule.titleEn}. Reach ${PASS_PERCENT}% to open the lesson after it`,
+                `التالي: ${nextModule.titleAr}. اصل إلى ${PASS_PERCENT}% لفتح الدرس الذي بعده`
               )
-            : tr('You have opened every lesson — keep practising to master them.',
-                 'لقد فتحت كل الدروس — واصل التدرب لإتقانها.'),
+            : tr('Every lesson is open. Keep practicing to master them',
+                 'كل الدروس مفتوحة. واصل التدرب لإتقانها'),
           { cards: openLearnCards, offset: 0, lockedCards: lockedLearnCards }
         )}
 
@@ -926,8 +1006,8 @@ const ArabicLearningPlatform = ({
             activities, with the rest in the "…" box — enough choice to be
             useful, not enough to compete with the lesson in hand. */}
         {renderGroup(
-          'practice', '🎯', tr('Practice & play', 'تدرّب والعب'),
-          tr('Quizzes, games and your AI tutor to practise what you learned', 'اختبارات وألعاب ومساعدك الذكي لتتدرب على ما تعلمته'),
+          'practice', sectionIcon('quiz'), tr('Practice and play', 'تدرّب والعب'),
+          tr('Quizzes, games and your AI tutor to practice what you learned', 'اختبارات وألعاب ومساعدك الذكي لتتدرب على ما تعلمته'),
           { cards: practiceCards, offset: openLearnCards.length, maxVisible: 4 }
         )}
 
@@ -941,6 +1021,7 @@ const ArabicLearningPlatform = ({
   const isCompactNav = isStaff;
   const currentUser = readCurrentUser();
   const hideNav = NAV_HIDDEN_SECTIONS.includes(currentSection);
+  const navFits = useNavFits(navRef, hideNav);
 
   /**
    * Navigation is built per role rather than filtered after the fact.
@@ -953,21 +1034,21 @@ const ArabicLearningPlatform = ({
    */
   const navItems = isStaff
     ? [
-      { id: 'home', icon: '🏠', label: tr('Home', 'الرئيسية'), sections: ['home'] },
+      { id: 'home', icon: sectionIcon('home', 18), label: tr('Home', 'الرئيسية'), sections: ['home'] },
       ...(userRole === 'teacher'
-        ? [{ id: 'teacherdashboard', icon: '🖥️', label: tr('Dashboard', 'لوحتي'), sections: ['teacherdashboard', 'classmanagement'] }]
-        : [{ id: 'parentdashboard', icon: '👪', label: tr('Dashboard', 'لوحتي'), sections: ['parentdashboard'] }]),
-      { id: 'progressreport', icon: '📄', label: tr('Reports', 'التقارير'), sections: ['progressreport'] },
-      { id: 'homework', icon: '📚', label: tr('Homework', 'الواجبات'), sections: ['homework'] },
-      { id: 'teacherchat', icon: '✉️', label: tr('Messages', 'الرسائل'), sections: ['teacherchat'], badge: unreadMessagesCount }
+        ? [{ id: 'teacherdashboard', icon: sectionIcon('teacherdashboard', 18), label: tr('Dashboard', 'لوحتي'), sections: ['teacherdashboard', 'classmanagement'] }]
+        : [{ id: 'parentdashboard', icon: sectionIcon('parentdashboard', 18), label: tr('Dashboard', 'لوحتي'), sections: ['parentdashboard'] }]),
+      { id: 'progressreport', icon: sectionIcon('progressreport', 18), label: tr('Reports', 'التقارير'), sections: ['progressreport'] },
+      { id: 'homework', icon: sectionIcon('homework', 18), label: tr('Homework', 'الواجبات'), sections: ['homework'] },
+      { id: 'teacherchat', icon: sectionIcon('teacherchat', 18), label: tr('Messages', 'الرسائل'), sections: ['teacherchat'], badge: unreadMessagesCount }
     ]
     : [
-      { id: 'home', icon: '🏠', label: tr('Home', 'الرئيسية'), sections: ['home'] },
-      { id: 'learn', icon: '📚', label: tr('Learn', 'تعلّم'), sections: LEARN_SECTIONS },
-      { id: 'quiz', icon: '🎯', label: tr('Test Yourself', 'اختبر نفسك'), sections: PRACTICE_SECTIONS },
-      { id: 'progress', icon: '📊', label: tr('Progress', 'تقدمي'), sections: ['progress'] },
-      { id: 'chat', icon: '💬', label: tr('Chat', 'محادثة'), sections: ['chat'] },
-      { id: 'voice', icon: '🎤', label: tr('Voice', 'صوت'), sections: ['voice'] }
+      { id: 'home', icon: sectionIcon('home', 18), label: tr('Home', 'الرئيسية'), sections: ['home'] },
+      { id: 'learn', icon: sectionIcon('learn', 18), label: tr('Learn', 'تعلّم'), sections: LEARN_SECTIONS },
+      { id: 'quiz', icon: sectionIcon('quiz', 18), label: tr('Test Yourself', 'اختبر نفسك'), sections: PRACTICE_SECTIONS },
+      { id: 'progress', icon: sectionIcon('progress', 18), label: tr('Progress', 'تقدمي'), sections: ['progress'] },
+      { id: 'chat', icon: sectionIcon('chat', 18), label: tr('Chat', 'محادثة'), sections: ['chat'] },
+      { id: 'voice', icon: sectionIcon('voice', 18), label: tr('Voice', 'صوت'), sections: ['voice'] }
     ];
 
   const handleNavClick = (id) => {
@@ -981,19 +1062,28 @@ const ArabicLearningPlatform = ({
   };
 
   return (
-    <div className="arabic-learning-platform" ref={platformRef}>
+    <MuiThemeProvider theme={isDarkMode ? stellarMuiThemeDark : stellarMuiThemeLight}>
+    <div
+      className={`arabic-learning-platform${AMBIENT_SECTIONS.includes(currentSection) ? ' is-ambient' : ''}`}
+      ref={platformRef}
+    >
+      <LivingSky active={AMBIENT_SECTIONS.includes(currentSection)} />
       {!hideNav && (
         <nav
-          className={`platform-nav ${isCompactNav ? 'platform-nav--compact' : ''}`}
+          ref={navRef}
+          className={`platform-nav ${isCompactNav ? 'platform-nav--compact' : ''} ${navFits ? '' : 'platform-nav--stacked'}`}
           aria-label={tr('Main navigation', 'التنقل الرئيسي')}
         >
+          {/* A flowing band of colour behind the bar (still in lessons and
+              under every calm setting — see ArabicLearningPlatform.css). */}
+          <span className="nav-aurora" aria-hidden="true"><span className="nav-aurora-band" /></span>
           <button
             type="button"
             className="nav-brand"
             onClick={() => setCurrentSection('home')}
             aria-label={tr('Stellar — go to home page', 'مميّز — العودة إلى الصفحة الرئيسية')}
           >
-            <span className="nav-brand-mark" aria-hidden="true"><Home size={20} strokeWidth={2.5} /></span>
+            <span className="nav-brand-mark" aria-hidden="true"><StarMark size={18} /></span>
             <span className="brand-title">{tr('Stellar', 'مميّز')}</span>
           </button>
 
@@ -1033,11 +1123,15 @@ const ArabicLearningPlatform = ({
               title={tr('Profile & settings', 'الملف الشخصي والإعدادات')}
             >
               <span className="nav-avatar" aria-hidden="true">
-                {currentProfilePicture
+                {/* Profile pictures are either an uploaded image (a data:
+                    URL) or one of the emoji avatars from Profile settings. */}
+                {currentProfilePicture?.startsWith('data:')
                   ? <img src={currentProfilePicture} alt="" />
+                  : currentProfilePicture
+                  ? <span className="nav-avatar-emoji">{currentProfilePicture}</span>
                   : getInitials(currentUser?.name || getCurrentUserEmail() || '')}
               </span>
-              <span className="nav-avatar-gear" aria-hidden="true">⚙️</span>
+              <span className="nav-avatar-gear" aria-hidden="true"><Settings size={10} strokeWidth={2} /></span>
             </button>
             {/* Comfort: sounds, read-aloud, motion, celebrations, reading
                 tint, text size. One tap from every screen, for the learner
@@ -1056,16 +1150,7 @@ const ArabicLearningPlatform = ({
             </button>
             <DarkModeToggle language={language} />
             <HighContrastToggle language={language} />
-            <button
-              type="button"
-              className="sign-out-btn"
-              onClick={onSignOut}
-              aria-label={tr('Sign out of account', 'تسجيل الخروج من الحساب')}
-              title={tr('Sign out', 'تسجيل الخروج')}
-            >
-              <LogOut size={18} aria-hidden="true" />
-              <span className="sign-out-label">{tr('Sign out', 'خروج')}</span>
-            </button>
+            <SignOutButton language={language} onSignOut={onSignOut} />
           </div>
         </nav>
       )}
@@ -1123,6 +1208,7 @@ const ArabicLearningPlatform = ({
                 reducedMotion={reducedMotion}
                 speak={speak}
                 onPracticeWriting={handlePracticeWriting}
+                onNavigate={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1142,6 +1228,7 @@ const ArabicLearningPlatform = ({
                 highContrast={highContrast}
                 reducedMotion={reducedMotion}
                 speak={speak}
+                onNavigate={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1161,6 +1248,7 @@ const ArabicLearningPlatform = ({
                 highContrast={highContrast}
                 reducedMotion={reducedMotion}
                 speak={speak}
+                onNavigate={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1180,6 +1268,7 @@ const ArabicLearningPlatform = ({
                 highContrast={highContrast}
                 reducedMotion={reducedMotion}
                 speak={speak}
+                onNavigate={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1199,6 +1288,7 @@ const ArabicLearningPlatform = ({
                 highContrast={highContrast}
                 reducedMotion={reducedMotion}
                 speak={speak}
+                onSectionSelect={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1242,7 +1332,7 @@ const ArabicLearningPlatform = ({
                           {language === 'ar' ? 'اختيارك السابق' : 'Last time'}
                         </span>
                       )}
-                      <span className="difficulty-emoji" aria-hidden="true">{level.emoji}</span>
+                      <span className="difficulty-emoji" aria-hidden="true"><level.icon size={28} strokeWidth={1.75} /></span>
                       <span className="difficulty-label">{language === 'ar' ? level.labelAr : level.labelEn}</span>
                       <span className="difficulty-hint">{language === 'ar' ? level.hintAr : level.hintEn}</span>
                     </motion.button>
@@ -1274,7 +1364,7 @@ const ArabicLearningPlatform = ({
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <MemoryGame language={language} difficulty={gameDifficulty || 'medium'} />
+              <MemoryGame language={language} difficulty={gameDifficulty || 'medium'} onSectionSelect={handleSectionChange} onDifficultyChange={handleDifficultyRemember} />
             </motion.div>
           )}
 
@@ -1286,7 +1376,7 @@ const ArabicLearningPlatform = ({
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <ColorMatchingGame language={language} difficulty={gameDifficulty || 'medium'} />
+              <ColorMatchingGame language={language} difficulty={gameDifficulty || 'medium'} onSectionSelect={handleSectionChange} />
             </motion.div>
           )}
 
@@ -1298,7 +1388,7 @@ const ArabicLearningPlatform = ({
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <NumberLearningGame language={language} difficulty={gameDifficulty || 'medium'} />
+              <NumberLearningGame language={language} difficulty={gameDifficulty || 'medium'} onSectionSelect={handleSectionChange} />
             </motion.div>
           )}
 
@@ -1314,6 +1404,7 @@ const ArabicLearningPlatform = ({
                 language={language}
                 fontSize={fontSize}
                 highContrast={highContrast}
+                onSectionSelect={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1330,6 +1421,7 @@ const ArabicLearningPlatform = ({
                 language={language}
                 fontSize={fontSize}
                 highContrast={highContrast}
+                onSectionSelect={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1463,6 +1555,7 @@ const ArabicLearningPlatform = ({
                 userEmail={getCurrentUserEmail()}
                 language={language}
                 onClose={() => setCurrentSection('home')}
+                onNavigate={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1476,7 +1569,13 @@ const ArabicLearningPlatform = ({
               transition={{ duration: 0.3 }}
             >
               <ArabicHandwritingPractice
-                onClose={() => { setHandwritingLetterIndex(null); setCurrentSection('home'); }}
+                onClose={() => {
+                  // Back returns to the letter the learner came from, if they
+                  // jumped here from the Alphabet lesson.
+                  const fromAlphabet = handwritingLetterIndex !== null;
+                  setHandwritingLetterIndex(null);
+                  setCurrentSection(fromAlphabet ? 'alphabet' : 'home');
+                }}
                 language={language}
                 initialLetterIndex={handwritingLetterIndex}
               />
@@ -1528,6 +1627,7 @@ const ArabicLearningPlatform = ({
                 userRole={getCurrentUserRole()}
                 language={language}
                 onClose={() => setCurrentSection('home')}
+                onNavigate={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1544,6 +1644,7 @@ const ArabicLearningPlatform = ({
                 userEmail={getCurrentUserEmail()}
                 language={language}
                 onClose={() => setCurrentSection('home')}
+                onNavigate={handleSectionChange}
               />
             </motion.div>
           )}
@@ -1556,14 +1657,12 @@ const ArabicLearningPlatform = ({
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <MuiThemeProvider theme={stellarMuiTheme}>
                 <TeacherDashboard
                   userEmail={getCurrentUserEmail()}
                   language={language}
                   onClose={() => setCurrentSection('home')}
                   onSignOut={onSignOut}
                 />
-              </MuiThemeProvider>
             </motion.div>
           )}
 
@@ -1575,14 +1674,12 @@ const ArabicLearningPlatform = ({
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <MuiThemeProvider theme={stellarMuiTheme}>
                 <ParentDashboard
                   userEmail={getCurrentUserEmail()}
                   language={language}
                   onClose={() => setCurrentSection('home')}
                   onSignOut={onSignOut}
                 />
-              </MuiThemeProvider>
             </motion.div>
           )}
         </AnimatePresence>
@@ -1648,6 +1745,7 @@ const ArabicLearningPlatform = ({
         />
       )}
     </div>
+    </MuiThemeProvider>
   );
 };
 

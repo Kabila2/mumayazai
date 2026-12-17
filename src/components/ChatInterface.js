@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import './ChatInterface.css';
 import SaveChatModal from './SaveChatModal';
@@ -16,8 +16,13 @@ import {
   recordChatSession
 } from '../utils/leaderboardUtils';
 import { awardPoints } from '../utils/pointsUtils';
+import { updateTaskProgress } from '../utils/learningUtils';
 import { askAI } from '../utils/aiClient';
 import { chatHtml } from '../utils/chatFormatting';
+import {
+  Home, Mic, Trash2, Bookmark, Compass, SendHorizontal, LoaderCircle, History,
+  Check, CircleAlert, RotateCcw, Square, ArrowDown, Type, BookA, MessageSquareText, Palette
+} from 'lucide-react';
 
 /** ---------- Chat history (Algorithm 7, success criterion 6) ----------
  * The history is saved in LocalStorage after every message, so it is still
@@ -29,11 +34,152 @@ const MEMORY_STORAGE_KEY = "stellar_chat_memory";
 // short and the reply fast.
 const MAX_MEMORY_MESSAGES = 100;
 const CONTEXT_WINDOW = 20;
+// A message longer than this is cut off by the text box itself
+const MAX_INPUT_LENGTH = 2000;
+// After this long without a reply, the "Thinking" bubble offers a Stop button
+const SLOW_REPLY_MS = 8000;
+
+// Interface copy. These local strings win over the shared `t` bundle for
+// the keys defined here, so the chrome and greeting stay calm and short.
+const TRANSLATIONS = {
+  en: {
+    chatAssistant: "Tutor",
+    welcomeMessage: "I'm your Arabic tutor. Ask me about a letter, a word or a sentence you are learning, and I'll explain it step by step.",
+    placeholder: "Message",
+    inputLabel: "Message the tutor",
+    send: "Send",
+    sending: "Sending",
+    saveChat: "Save",
+    explore: "Explore",
+    clearChat: "Clear",
+    voiceMode: "Voice",
+    home: "Home",
+    you: "You",
+    tutor: "Tutor",
+    thinking: "Thinking",
+    slow: "This is taking longer than usual.",
+    stop: "Stop",
+    memoryRestored: "Your last conversation is back",
+    conversationSaved: "Conversation saved",
+    errorUnreachable: "I can't connect right now. Check the internet, then try again.",
+    errorOffline: "You're offline. Connect to the internet, then try again.",
+    stopped: "Stopped. Ask again when you're ready.",
+    tryAgain: "Try again",
+    clearTitle: "Clear this conversation",
+    clearConfirmTitle: "Clear this conversation?",
+    clearConfirmBody: "The messages on this screen will be removed. Conversations you saved stay in Saved chats.",
+    cancel: "Cancel",
+    saveTitle: "Save this conversation",
+    exploreTitle: "Daily tasks and saved chats",
+    shortcutHint: "Enter to send, Shift+Enter for a new line",
+    startersLabel: "Try asking",
+    latest: "Latest message",
+    charsLeft: (n) => `${n} characters left`
+  },
+  ar: {
+    chatAssistant: "المساعد",
+    welcomeMessage: "أنا مساعدك في تعلّم العربية. اسألني عن حرف أو كلمة أو جملة تتعلمها، وسأشرحها لك خطوة بخطوة.",
+    placeholder: "اكتب رسالة",
+    inputLabel: "اكتب رسالة إلى المساعد",
+    send: "إرسال",
+    sending: "جارٍ الإرسال",
+    saveChat: "حفظ",
+    explore: "استكشاف",
+    clearChat: "مسح",
+    voiceMode: "صوت",
+    home: "الرئيسية",
+    you: "أنت",
+    tutor: "المساعد",
+    thinking: "أفكّر",
+    slow: "يستغرق هذا وقتًا أطول من المعتاد.",
+    stop: "إيقاف",
+    memoryRestored: "عادت محادثتك السابقة",
+    conversationSaved: "تم حفظ المحادثة",
+    errorUnreachable: "تعذّر الاتصال الآن. تحقّق من الإنترنت ثم حاول مرة أخرى.",
+    errorOffline: "أنت غير متصل بالإنترنت. اتصل بالإنترنت ثم حاول مرة أخرى.",
+    stopped: "توقفتُ. اسألني من جديد عندما تكون مستعدًا.",
+    tryAgain: "حاول مرة أخرى",
+    clearTitle: "مسح هذه المحادثة",
+    clearConfirmTitle: "مسح هذه المحادثة؟",
+    clearConfirmBody: "ستُحذف الرسائل الظاهرة على هذه الشاشة. المحادثات التي حفظتها تبقى في المحادثات المحفوظة.",
+    cancel: "إلغاء",
+    saveTitle: "حفظ هذه المحادثة",
+    exploreTitle: "المهام اليومية والمحادثات المحفوظة",
+    shortcutHint: "Enter للإرسال، وShift+Enter لسطر جديد",
+    startersLabel: "جرّب أن تسأل",
+    latest: "أحدث رسالة",
+    charsLeft: (n) => `بقي ${n} حرفًا`
+  }
+};
+
+// Starter questions for an empty conversation. One per lesson family, in
+// that lesson's color and icon, so a child who doesn't know what to type
+// has four calm, tappable ways in.
+const STARTERS = {
+  en: [
+    { id: 'letters', Icon: Type, color: '#8b5cf6', text: 'What sound does the letter ب make?' },
+    { id: 'words', Icon: BookA, color: '#10b981', text: 'Teach me three easy Arabic words' },
+    { id: 'sentences', Icon: MessageSquareText, color: '#0ea5e9', text: 'How do I say "My name is" in Arabic?' },
+    { id: 'colors', Icon: Palette, color: '#ec4899', text: 'What is the Arabic word for red?' }
+  ],
+  ar: [
+    { id: 'letters', Icon: Type, color: '#8b5cf6', text: 'ما صوت حرف الباء (ب)؟' },
+    { id: 'words', Icon: BookA, color: '#10b981', text: 'علّمني ثلاث كلمات عربية سهلة' },
+    { id: 'sentences', Icon: MessageSquareText, color: '#0ea5e9', text: 'ساعدني أقرأ جملة قصيرة' },
+    { id: 'colors', Icon: Palette, color: '#ec4899', text: 'ما أسماء الألوان بالعربية؟' }
+  ]
+};
+
+// The greeting is stored with the conversation, so a conversation started
+// in one language and opened in the other would greet in the wrong one.
+// Any known greeting is shown in the current language instead.
+const KNOWN_WELCOMES = new Set([TRANSLATIONS.en.welcomeMessage, TRANSLATIONS.ar.welcomeMessage]);
+// Older versions saved the "can't connect" notice as an ordinary reply.
+// It is dropped on loading so it never reaches the AI as part of the context.
+const LEGACY_ERRORS = new Set([
+  "I can't connect right now. Try again in a moment.",
+  "تعذّر الاتصال الآن. حاول مرة أخرى بعد قليل."
+]);
+
+let lastMessageId = 0;
+/**
+ * Message ids double as React keys and as the time shown under a bubble, so
+ * they are the current time in milliseconds, nudged forward when two
+ * messages land in the same millisecond.
+ */
+const newMessageId = () => {
+  lastMessageId = Math.max(Date.now(), lastMessageId + 1);
+  return lastMessageId;
+};
+
+/**
+ * Messages from a saved chat keep their own ids (their times), except where
+ * an id is missing or already used on screen, which would repeat a React key.
+ */
+const withUniqueIds = (messages, taken = new Set()) => messages.map((m) => {
+  const id = typeof m.id === 'number' && !taken.has(m.id) ? m.id : newMessageId();
+  taken.add(id);
+  return id === m.id ? m : { ...m, id };
+});
+
+/** Keeps a dialog's Tab key inside it */
+const trapTab = (event) => {
+  if (event.key !== 'Tab') return;
+  const focusable = event.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])');
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+};
+
+const welcomeMessage = (text) => ({ sender: "gpt", text, id: newMessageId(), welcome: true });
 
 const saveConversationMemory = (messages) => {
   try {
     const memoryData = {
-      messages: messages.slice(-MAX_MEMORY_MESSAGES), // newest 100 only
+      // Error notices are about this moment only, so they are not kept
+      messages: messages.filter((m) => !m.error).slice(-MAX_MEMORY_MESSAGES), // newest 100 only
       timestamp: Date.now(), // used on loading to tell how old the history is
       version: "2.0"
     };
@@ -55,8 +201,11 @@ const loadConversationMemory = () => {
     // after a long break starts with a clean chat
     const isRecent = Date.now() - memoryData.timestamp < 30 * 24 * 60 * 60 * 1000;
 
-    if (isRecent && memoryData.messages?.length) {
-      return memoryData.messages;
+    if (isRecent && Array.isArray(memoryData.messages) && memoryData.messages.length) {
+      const messages = memoryData.messages.filter(
+        (m) => m && typeof m.text === 'string' && !m.error && !LEGACY_ERRORS.has(m.text)
+      );
+      return messages.length ? messages : null;
     }
   } catch (error) {
     // Saved text that is damaged and cannot be read as JSON ends up here.
@@ -77,19 +226,19 @@ const clearConversationMemory = () => {
 // Enhanced context building with full conversation history
 const buildConversationContext = (messages) => {
   if (messages.length <= 1) return "";
-  
+
   // Get ALL conversation messages (excluding welcome message)
   const conversationMessages = messages
     .slice(1) // Skip welcome message
-    .filter(msg => !msg.loading && msg.text) // Filter out loading/empty messages
+    .filter(msg => !msg.loading && !msg.error && msg.text) // no loading, empty or error bubbles
     .slice(-CONTEXT_WINDOW) // Take most recent messages for context
     .map(msg => {
       const role = msg.sender === "user" ? "Human" : "Assistant";
       return `${role}: ${msg.text}`;
     });
-  
+
   if (conversationMessages.length === 0) return "";
-  
+
   return `\n\nConversation History:\n${conversationMessages.join('\n')}\n\nCurrent Request:\n`;
 };
 
@@ -97,7 +246,7 @@ const buildConversationContext = (messages) => {
  * The provider is chosen by src/utils/aiClient.js rather than here: this
  * screen's job is to assemble the prompt (memory context + formatting rules)
  * and hand it over. If no AI service answers, `askAI` throws an error and
- * the catch block in handleSend shows a "try again" message in the chat. */
+ * the catch block in ask() shows a calm notice with a Try again button. */
 const getAIResponse = async (prompt, conversationContext = "", hasImages = false) => {
   // Enhanced memory and context instructions
   const memoryInstruction = conversationContext
@@ -127,16 +276,16 @@ const useMobileDetection = () => {
     keyboardOpen: false,
     viewportHeight: window.innerHeight
   });
-  
+
   useEffect(() => {
     const updateState = () => {
-      const mobile = window.innerWidth <= 768 || 
+      const mobile = window.innerWidth <= 768 ||
                    /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
       const landscape = window.innerWidth > window.innerHeight;
       const height = window.visualViewport?.height || window.innerHeight;
-      const keyboard = window.visualViewport ? 
+      const keyboard = window.visualViewport ?
                       (window.screen.height - height > 150) : false;
-      
+
       setState({
         isMobile: mobile,
         isLandscape: landscape,
@@ -144,16 +293,16 @@ const useMobileDetection = () => {
         viewportHeight: height
       });
     };
-    
+
     updateState();
-    
+
     const events = ['resize', 'orientationchange'];
     events.forEach(event => window.addEventListener(event, updateState));
-    
+
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', updateState);
     }
-    
+
     return () => {
       events.forEach(event => window.removeEventListener(event, updateState));
       if (window.visualViewport) {
@@ -161,7 +310,7 @@ const useMobileDetection = () => {
       }
     };
   }, []);
-  
+
   return state;
 };
 
@@ -177,133 +326,130 @@ const ChatInterface = ({
   onSignOut,
   onBack
 }) => {
+  const isArabic = language === 'ar';
+  const tr = { ...t, ...(TRANSLATIONS[language] || TRANSLATIONS.en) };
+  const starters = STARTERS[language] || STARTERS.en;
+  const timeFormat = new Intl.DateTimeFormat(isArabic ? 'ar-u-nu-latn' : 'en', { hour: 'numeric', minute: '2-digit' });
 
-  // Enhanced translations
-  const translations = {
-    en: {
-      chatAssistant: "Stellar Chat Assistant",
-      welcomeMessage: "Welcome to Stellar Chat Assistant! I'm here to help answer questions, provide information, and assist with various tasks. How can I help you today?",
-      placeholder: "Type your message here...",
-      send: "Send Message",
-      saveChat: "Save Conversation",
-      explore: "Explore",
-      clearChat: "Clear History",
-      voiceMode: "Switch to Voice",
-      thinking: "Thinking...",
-      memoryEnabled: "Context memory is active",
-      chatSaved: "Conversation saved successfully!",
-      chatCleared: "Conversation history cleared",
-      errorMessage: "I apologize, but I'm experiencing technical difficulties. Please try again in a moment.",
-      retrying: "Retrying...",
-      connectingMsg: "Connecting to AI service...",
-      shortcutHint: "Press Ctrl+Enter to send"
-    },
-    ar: {
-      chatAssistant: "مساعد مميز للمحادثة",
-      welcomeMessage: "مرحباً بك في مساعد مميز للمحادثة! أنا هنا لمساعدتك في الإجابة على الأسئلة وتقديم المعلومات والمساعدة في مختلف المهام. كيف يمكنني مساعدتك اليوم؟",
-      placeholder: "اكتب رسالتك هنا...",
-      send: "إرسال الرسالة",
-      saveChat: "حفظ المحادثة",
-      explore: "استكشاف",
-      clearChat: "مسح المحفوظات",
-      voiceMode: "التبديل للصوت",
-      thinking: "أفكر...",
-      memoryEnabled: "ذاكرة السياق نشطة",
-      chatSaved: "تم حفظ المحادثة بنجاح!",
-      chatCleared: "تم مسح محفوظات المحادثة",
-      errorMessage: "أعتذر، ولكنني أواجه صعوبات تقنية. يرجى المحاولة مرة أخرى بعد قليل.",
-      retrying: "إعادة المحاولة...",
-      connectingMsg: "الاتصال بخدمة الذكاء الاصطناعي...",
-      shortcutHint: "اضغط Ctrl+Enter للإرسال"
-    }
-  };
+  const { isMobile, viewportHeight } = useMobileDetection();
 
-  const tr = { ...translations[language] || translations.en, ...t };
-  
-  const { isMobile, isLandscape, keyboardOpen, viewportHeight } = useMobileDetection();
-  
   // Initialize messages with memory or welcome message
   const [messages, setMessages] = useState(() => {
     const savedMessages = loadConversationMemory();
     if (savedMessages && savedMessages.length > 0) {
       return savedMessages;
     }
-    return [{
-      sender: "gpt",
-      text: tr.welcomeMessage,
-      id: Date.now()
-    }];
+    return [welcomeMessage(tr.welcomeMessage)];
   });
-  
+
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const [, setIsInputFocused] = useState(false);
+  const [isSlow, setIsSlow] = useState(false);
   const [showMemoryStatus, setShowMemoryStatus] = useState(false);
+  const [toast, setToast] = useState(null);
   const [showSaveChatModal, setShowSaveChatModal] = useState(false);
   const [showExploreModal, setShowExploreModal] = useState(false);
-  const [, setIsChildLinked] = useState(false);
-  const [sessionActive, setSessionActive] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [showJump, setShowJump] = useState(false);
   const [userEmail, setUserEmail] = useState(null);
-  
-  const bottomRef = useRef(null);
-  const messagesRef = useRef(null);
+
+  const logRef = useRef(null);
   const inputRef = useRef(null);
-  
+  const clearButtonRef = useRef(null);
+  const clearCancelRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  // The latest values, for callbacks that must not go stale
+  const latestMessagesRef = useRef(messages);
+  latestMessagesRef.current = messages;
+  const sendingRef = useRef(false);
+  // Every request gets a number. A reply is shown only if its number is
+  // still the current one, so Stop, Clear or opening a saved chat while the
+  // tutor is thinking can never drop a late reply into the wrong conversation.
+  const requestIdRef = useRef(0);
+  const nearBottomRef = useRef(true);
+  const trackingRef = useRef({ email: null, childSession: false, sentThisVisit: 0 });
+
   // Save messages to memory whenever they change (with debouncing)
   const saveTimeoutRef = useRef(null);
   useEffect(() => {
     if (messages.length > 1) {
-      // Clear previous timeout
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
-      
-      // Set new timeout to save after 1 second of no changes
+      // Save after 1 second of no changes
       saveTimeoutRef.current = setTimeout(() => {
         saveConversationMemory(messages);
       }, 1000);
     }
-    
+
     return () => {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
     };
   }, [messages]);
-  
-  // Enhanced auto-scroll function
-  const scrollToBottom = useCallback((immediate = false) => {
-    if (bottomRef.current) {
-      if (immediate) {
-        bottomRef.current.scrollIntoView({ 
-          behavior: "auto",
-          block: "end"
-        });
-        if (messagesRef.current) {
-          messagesRef.current.parentElement?.classList.add('auto-scroll-active');
-        }
-      } else {
-        bottomRef.current.scrollIntoView({ 
-          behavior: reducedMotion ? "auto" : "smooth",
-          block: "end"
-        });
-      }
-    }
-  }, [reducedMotion]);
-  
-  // Auto-scroll when messages change
-  useEffect(() => {
-    const lastMessage = messages[messages.length - 1];
-    if (lastMessage) {
-      if (lastMessage.sender === "user" || lastMessage.loading) {
-        scrollToBottom(true);
-      } else {
-        const timeout = setTimeout(() => scrollToBottom(false), 100);
-        return () => clearTimeout(timeout);
-      }
-    }
-  }, [messages, scrollToBottom]);
 
+  const scrollToBottom = useCallback((smooth = false) => {
+    const log = logRef.current;
+    if (!log) return;
+    log.scrollTo({ top: log.scrollHeight, behavior: smooth && !reducedMotion ? 'smooth' : 'auto' });
+    nearBottomRef.current = true;
+    setShowJump(false);
+  }, [reducedMotion]);
+
+  // A reply taller than the screen is shown from its first line, so the
+  // learner starts reading at the beginning instead of the end
+  const revealReply = useCallback(() => {
+    const log = logRef.current;
+    const bubbles = log?.querySelectorAll('.message-container');
+    const reply = bubbles?.[bubbles.length - 1];
+    if (!log || !reply) return;
+    if (reply.offsetHeight > log.clientHeight - 48) {
+      const top = log.scrollTop + reply.getBoundingClientRect().top - log.getBoundingClientRect().top - 16;
+      log.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
+      setShowJump(false);
+    } else {
+      scrollToBottom(true);
+    }
+  }, [reducedMotion, scrollToBottom]);
+
+  // Follow the conversation: the learner's own message always scrolls into
+  // view; a reply only scrolls when they were already reading the bottom.
+  // Otherwise a "Latest message" button appears instead of moving the page.
+  const lastMessage = messages[messages.length - 1];
+  const firstRenderRef = useRef(true);
+  useEffect(() => {
+    if (!lastMessage) return;
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      scrollToBottom(false);
+    } else if (lastMessage.sender === 'user') {
+      scrollToBottom(false);
+    } else if (nearBottomRef.current) {
+      revealReply();
+    } else {
+      setShowJump(true);
+    }
+  }, [lastMessage, scrollToBottom, revealReply]);
+
+  // The Thinking bubble appearing also keeps the bottom in view
+  useEffect(() => {
+    if (isSending && nearBottomRef.current) scrollToBottom(false);
+  }, [isSending, isSlow, scrollToBottom]);
+
+  // Open at the newest message
+  useLayoutEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, []);
+
+  const handleLogScroll = useCallback(() => {
+    const log = logRef.current;
+    if (!log) return;
+    const near = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+    nearBottomRef.current = near;
+    if (near) setShowJump(false);
+  }, []);
 
   // Show memory status notification
   useEffect(() => {
@@ -315,621 +461,554 @@ const ChatInterface = ({
     }
   }, []);
 
-  // Initialize child tracking
-  useEffect(() => {
-    const initChildTracking = () => {
-      try {
-        // Get user email from session
-        const session = JSON.parse(localStorage.getItem("stellar_session") || "{}");
-        if (session.email) {
-          setUserEmail(session.email);
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
-          // Initialize user stats for leaderboard
-          const users = JSON.parse(localStorage.getItem("stellar_users") || "{}");
-          const user = users[session.email.toLowerCase()];
-          if (user) {
-            initializeUserStats(session.email, user.name);
-          }
-
-          // Check if this child is linked to a parent
-          const linkInfo = isChildLinkedToParent(session.email);
-          if (linkInfo) {
-            setIsChildLinked(true);
-
-            // Check time restrictions
-            const withinHours = isWithinAllowedHours(session.email);
-
-            if (withinHours) {
-              // Start session tracking
-              const result = startChildSession(session.email);
-              if (result.success) {
-                setSessionActive(true);
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.error("Error initializing child tracking:", error);
-      }
-    };
-
-    initChildTracking();
-
-    // End session on page unload
-    const handleBeforeUnload = () => {
-      if (sessionActive && userEmail) {
-        endChildSession(userEmail);
-      }
-      // Record chat session for leaderboard
-      if (userEmail && messages.length > 1) {
-        const userMessages = messages.filter(msg => msg.sender === "user").length;
-        recordChatSession(userEmail, 0, userMessages); // Duration will be calculated elsewhere
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      if (sessionActive && userEmail) {
-        endChildSession(userEmail);
-      }
-      // Record chat session for leaderboard on cleanup
-      if (userEmail && messages.length > 1) {
-        const userMessages = messages.filter(msg => msg.sender === "user").length;
-        recordChatSession(userEmail, 0, userMessages);
-      }
-    };
-  }, [sessionActive, userEmail, messages]);
-
-
-  // Clear History button: removes the saved history and shows only the
-  // welcome message. Chats stored with Save Conversation are kept, because
-  // they are separate copies under their own key.
-  const handleClearConversation = useCallback(() => {
-    // Record chat session before clearing if there were messages
-    if (userEmail && messages.length > 1) {
-      const userMessages = messages.filter(msg => msg.sender === "user").length;
-      recordChatSession(userEmail, 0, userMessages);
-    }
-
-    clearConversationMemory();
-    setMessages([{
-      sender: "gpt",
-      text: tr.welcomeMessage,
-      id: Date.now()
-    }]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, userEmail, messages]);
-
-  // FIX: load a chat chosen in Saved Chats back into this screen.
-  // "replace" shows the saved chat on its own. "continue" adds it after the
-  // messages already on screen, without its welcome message.
-  const handleLoadSavedChat = useCallback((chat, mode = 'replace') => {
-    const saved = Array.isArray(chat?.messages) ? chat.messages : [];
-    if (saved.length === 0) return; // an empty or damaged record is ignored
-    setMessages((current) => {
-      const next = mode === 'continue' ? [...current, ...saved.slice(1)] : saved;
-      saveConversationMemory(next); // so the loaded chat survives a sign-out
-      return next;
-    });
-    setShowExploreModal(false);
+  const showToast = useCallback((text, type = 'success') => {
+    clearTimeout(toastTimerRef.current);
+    setShowMemoryStatus(false);
+    setToast({ text, type });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3000);
   }, []);
 
-  // Sends the learner's message and waits for the reply (Algorithm 6)
-  const handleSend = useCallback(async () => {
-    // trim() removes spaces at both ends, so a message of only spaces is
-    // empty and is not sent. isSending blocks a second send while the first
-    // reply is still on its way.
-    const text = input.trim();
-    if (!text || isSending) return;
+  // Grow the message box with its text (Shift+Enter lines stay visible), up to its max height
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${Math.min(box.scrollHeight + 2, 160)}px`;
+  }, [input]);
 
-    // Haptic feedback for mobile
-    if (navigator.vibrate && isMobile) {
-      navigator.vibrate(50);
+  // Leaderboard stats and the parent's activity log, once per visit.
+  // This used to re-run on every message, which ended and restarted the
+  // parent-tracked session and counted a whole "chat" each time.
+  useEffect(() => {
+    const tracking = trackingRef.current;
+    try {
+      const session = JSON.parse(localStorage.getItem("stellar_session") || "{}");
+      if (session.email) {
+        tracking.email = session.email;
+        setUserEmail(session.email);
+
+        const users = JSON.parse(localStorage.getItem("stellar_users") || "{}");
+        const user = users[session.email.toLowerCase()];
+        if (user) {
+          initializeUserStats(session.email, user.name);
+        }
+
+        // A child linked to a parent has this visit logged, inside the allowed hours
+        if (isChildLinkedToParent(session.email) && isWithinAllowedHours(session.email)) {
+          const result = startChildSession(session.email);
+          tracking.childSession = Boolean(result?.success);
+        }
+      }
+    } catch (error) {
+      console.error("Error initializing child tracking:", error);
     }
 
-    setIsSending(true);
-
-    const userId = Date.now();
-
-    const newUserMessage = {
-      sender: "user",
-      text,
-      id: userId
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (tracking.childSession && tracking.email) {
+        endChildSession(tracking.email);
+        tracking.childSession = false;
+      }
+      // One chat session per visit with at least one question. Each message
+      // was already counted by recordMessage, so none are added here.
+      if (tracking.email && tracking.sentThisVisit > 0) {
+        recordChatSession(tracking.email, 0, 0);
+        tracking.sentThisVisit = 0;
+      }
     };
 
-    // Update messages immediately with user message
-    setMessages(prev => {
-      const updated = [...prev, newUserMessage];
-      // Save immediately when user sends message
+    window.addEventListener('beforeunload', finish);
+    return () => {
+      window.removeEventListener('beforeunload', finish);
+      finish();
+    };
+  }, []);
+
+  /** Leave any pending request behind: its reply, if it ever comes, is ignored. */
+  const abandonRequest = useCallback(() => {
+    requestIdRef.current += 1;
+    sendingRef.current = false;
+    setIsSending(false);
+    setIsSlow(false);
+  }, []);
+
+  /**
+   * Ask the tutor (Algorithm 6). `retry` asks again for the learner's last
+   * message after an error, without adding it a second time.
+   */
+  const ask = useCallback(async (rawText, { retry = false, fromInput = false } = {}) => {
+    // trim() removes spaces at both ends, so a message of only spaces is
+    // empty and is not sent. sendingRef blocks a second send while the
+    // first reply is still on its way (a double tap or Enter + click).
+    const text = (rawText || '').trim().slice(0, MAX_INPUT_LENGTH);
+    if (!text || sendingRef.current) return;
+    sendingRef.current = true;
+
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    setIsSending(true);
+    setIsSlow(false);
+
+
+    // An earlier error notice is replaced by this attempt
+    const current = latestMessagesRef.current.filter((m) => !m.error);
+    const next = retry ? current : [...current, { sender: "user", text, id: newMessageId() }];
+    latestMessagesRef.current = next;
+    setMessages(next);
+    saveConversationMemory(next);
+
+    const tracking = trackingRef.current;
+    if (fromInput) setInput("");
+    if (!retry) {
+      tracking.sentThisVisit += 1;
+      if (tracking.email) {
+        recordMessage(tracking.email);
+        awardPoints(tracking.email, 'MESSAGE_SENT');
+        // The "send messages" daily task counts the learner's own messages
+        updateTaskProgress(tracking.email, 'chat_messages', 1);
+        if (tracking.childSession) {
+          updateChildSession(tracking.email, {
+            type: 'message_sent',
+            content: text.substring(0, 100) // First 100 chars for topic analysis
+          });
+        }
+      }
+    }
+
+    // Hide the phone keyboard so the reply is visible
+    if (isMobile && inputRef.current) inputRef.current.blur();
+
+    const slowTimer = setTimeout(() => {
+      if (requestIdRef.current === requestId) setIsSlow(true);
+    }, SLOW_REPLY_MS);
+
+    const append = (message) => {
+      const updated = [...latestMessagesRef.current, message];
+      latestMessagesRef.current = updated;
+      setMessages(updated);
       saveConversationMemory(updated);
-      return updated;
-    });
-
-    // Track message for leaderboard and award points
-    if (userEmail) {
-      recordMessage(userEmail);
-      awardPoints(userEmail, 'MESSAGE_SENT');
-    }
-
-    // Track activity for child users
-    if (sessionActive && userEmail) {
-      updateChildSession(userEmail, {
-        type: 'message_sent',
-        content: text.substring(0, 100) // First 100 chars for topic analysis
-      });
-    }
-
-    // Clear input immediately
-    setInput("");
-
-    // Blur input to hide keyboard on mobile
-    if (isMobile && inputRef.current) {
-      inputRef.current.blur();
-      setIsInputFocused(false);
-    }
+    };
 
     try {
-      // Build conversation context from ALL previous messages
-      const updatedMessages = [...messages, newUserMessage];
-      const conversationContext = buildConversationContext(updatedMessages);
+      const responseText = await getAIResponse(text, buildConversationContext(next), false);
+      if (requestIdRef.current !== requestId) return; // stopped, cleared or replaced
 
+      append({ sender: "gpt", text: responseText, id: newMessageId() });
 
-      const responseText = await getAIResponse(text, conversationContext, false);
-
-      // Add AI response to messages
-      setMessages(prev => {
-        const updated = [...prev, { sender: "gpt", text: responseText, id: Date.now() + 1 }];
-        // Save after AI response
-        saveConversationMemory(updated);
-        return updated;
-      });
-
-      // Track chat completion for child users
-      if (sessionActive && userEmail) {
-        updateChildSession(userEmail, {
+      if (tracking.childSession && tracking.email) {
+        updateChildSession(tracking.email, {
           type: 'chat_completed',
           responseLength: responseText.length
         });
       }
-
-      // Success haptic feedback
-      if (navigator.vibrate && isMobile) {
-        navigator.vibrate([50, 50, 50]);
-      }
-
     } catch (err) {
-      // askAI throws an error when no AI service answers in time. The error
-      // is shown as a chat message, so the learner knows to try again.
-      const errorMsg = "I'm having trouble connecting right now. Please try again in a moment.";
-      setMessages(prev => {
-        const updated = [...prev, { sender: "gpt", text: errorMsg, id: Date.now() + 1 }];
-        saveConversationMemory(updated);
-        return updated;
-      });
-
-      // Error haptic feedback
-      if (navigator.vibrate && isMobile) {
-        navigator.vibrate([100, 50, 100]);
-      }
+      if (requestIdRef.current !== requestId) return;
+      // askAI throws when no AI service answers in time. A calm notice with
+      // a Try again button goes in the conversation instead of a reply.
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      append({ sender: "gpt", error: offline ? 'offline' : 'unreachable', text: '', id: newMessageId() });
     } finally {
-      setIsSending(false);
+      clearTimeout(slowTimer);
+      if (requestIdRef.current === requestId) {
+        sendingRef.current = false;
+        setIsSending(false);
+        setIsSlow(false);
+        // Back to typing on a computer; phones keep the keyboard closed
+        if (!isMobile) inputRef.current?.focus();
+      }
     }
-  }, [input, isSending, isMobile, messages, sessionActive, userEmail]);
+  }, [isMobile]);
 
-  // Handle keyboard events
+  const handleSend = useCallback(() => ask(input, { fromInput: true }), [ask, input]);
+
+  const handleRetry = useCallback(() => {
+    const lastUser = [...latestMessagesRef.current].reverse().find((m) => m.sender === 'user');
+    if (lastUser) ask(lastUser.text, { retry: true });
+  }, [ask]);
+
+  // Stop waiting: the reply is dropped and the learner can ask again
+  const handleStop = useCallback(() => {
+    abandonRequest();
+    const updated = [...latestMessagesRef.current, { sender: "gpt", error: 'stopped', text: '', id: newMessageId() }];
+    latestMessagesRef.current = updated;
+    setMessages(updated);
+    if (!isMobile) inputRef.current?.focus();
+  }, [abandonRequest, isMobile]);
+
+  // Clear: removes the saved history and shows only the welcome message.
+  // Chats stored with Save Conversation are kept, because they are separate
+  // copies under their own key. Asked for first, because it can't be undone.
+  const handleClearConversation = useCallback(() => {
+    const tracking = trackingRef.current;
+    if (tracking.email && tracking.sentThisVisit > 0) {
+      recordChatSession(tracking.email, 0, 0);
+      tracking.sentThisVisit = 0;
+    }
+    abandonRequest();
+    clearConversationMemory();
+    const fresh = [welcomeMessage(tr.welcomeMessage)];
+    latestMessagesRef.current = fresh;
+    setMessages(fresh);
+    setShowClearConfirm(false);
+    setShowJump(false);
+    nearBottomRef.current = true;
+    if (!isMobile) inputRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abandonRequest, isMobile, language]);
+
+  // Load a chat chosen in Saved Chats back into this screen.
+  // "replace" shows the saved chat on its own. "continue" adds it after the
+  // messages already on screen, without its welcome message.
+  const handleLoadSavedChat = useCallback((chat, mode = 'replace') => {
+    const saved = (Array.isArray(chat) ? chat : chat?.messages || [])
+      .filter((m) => m && typeof m.text === 'string' && !m.error);
+    if (saved.length === 0) return; // an empty or damaged record is ignored
+    // One sender name for the tutor, whether it was saved from text or voice
+    const normalised = saved.map((m) => ({ ...m, sender: m.sender === 'user' ? 'user' : 'gpt' }));
+    abandonRequest();
+    const current = latestMessagesRef.current.filter((m) => !m.error);
+    // Unique ids, so a chat continued twice never repeats a React key
+    const next = mode === 'continue'
+      ? [...current, ...withUniqueIds(normalised.slice(1), new Set(current.map((m) => m.id)))]
+      : withUniqueIds(normalised);
+    latestMessagesRef.current = next;
+    setMessages(next);
+    saveConversationMemory(next); // so the loaded chat survives a sign-out
+    setShowExploreModal(false);
+    nearBottomRef.current = true;
+  }, [abandonRequest]);
+
+  // Enter sends, Shift+Enter starts a new line. A key press that is part of
+  // composing a character (Arabic or other input methods) is left alone.
   const handleKeyDown = useCallback((e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSend();
     }
   }, [handleSend]);
 
-  // Handle input focus/blur
   const handleInputFocus = useCallback(() => {
-    setIsInputFocused(true);
     if (isMobile) {
       setTimeout(() => {
-        if (inputRef.current) {
-          inputRef.current.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center'
-          });
-        }
+        inputRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
       }, 300);
     }
-  }, [isMobile]);
+  }, [isMobile, reducedMotion]);
 
-  const handleInputBlur = useCallback(() => {
-    setIsInputFocused(false);
-  }, []);
+  const hasConversation = messages.some((m) => m.sender === 'user');
 
-  // Save chat handlers
   const handleSaveChat = useCallback(() => {
-    if (messages.length > 1) { // Only save if there are actual messages beyond the welcome
-      setShowSaveChatModal(true);
-    }
-  }, [messages.length]);
+    if (hasConversation) setShowSaveChatModal(true);
+  }, [hasConversation]);
 
-
-
-
-  // Animation variants
-  const headerVariants = {
-    hidden: { y: -80, opacity: 0 },
-    visible: { 
-      y: 0, 
-      opacity: 1,
-      transition: { 
-        type: "spring", 
-        stiffness: 100, 
-        damping: 15,
-        duration: reducedMotion ? 0.1 : 0.6
+  // Escape closes the clear confirmation; focus goes back to the Clear button
+  useEffect(() => {
+    if (!showClearConfirm) return undefined;
+    clearCancelRef.current?.focus();
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setShowClearConfirm(false);
+        clearButtonRef.current?.focus();
       }
-    }
-  };
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showClearConfirm]);
 
-  const inputVariants = {
-    hidden: { y: 100, opacity: 0 },
-    visible: { 
-      y: 0, 
-      opacity: 1,
-      transition: { 
-        type: "spring", 
-        stiffness: 100, 
-        damping: 15,
-        delay: reducedMotion ? 0 : 0.3,
-        duration: reducedMotion ? 0.1 : 0.6
-      }
-    }
-  };
+  // One short fade for the screen; messages fade and rise a few pixels
+  const fade = reducedMotion
+    ? { initial: false, animate: { opacity: 1 } }
+    : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } };
+
+  const errorText = (code) => (
+    code === 'offline' ? tr.errorOffline : code === 'stopped' ? tr.stopped : tr.errorUnreachable
+  );
+  const lastIndex = messages.length - 1;
+  const charsLeft = MAX_INPUT_LENGTH - input.length;
 
   return (
     <div
       className="chat-container"
+      dir={isArabic ? 'rtl' : 'ltr'}
+      lang={isArabic ? 'ar' : 'en'}
       style={{
         fontSize: `${fontSize}rem`,
-        height: isMobile ? `${viewportHeight}px` : '100vh',
-        direction: language === 'ar' ? 'rtl' : 'ltr'
+        height: isMobile ? `${viewportHeight}px` : '100vh'
       }}
     >
-      {/* Floating Particles */}
-      <div className="floating-particles">
-        {[...Array(9)].map((_, i) => (
-          <div key={i} className="particle"></div>
-        ))}
-      </div>
+      <h1 className="mz-visually-hidden">{assistantTitle || tr.chatAssistant}</h1>
 
-      {/* Shimmer Effect */}
-      <div className="chat-shimmer"></div>
-
-      {/* Memory Status Notification */}
+      {/* Notices: "previous conversation restored", "saved" */}
       <AnimatePresence>
-        {showMemoryStatus && (
+        {(toast || showMemoryStatus) && (
           <motion.div
-            style={{
-              position: 'fixed',
-              top: '20px',
-              right: '20px',
-              background: 'rgba(16, 185, 129, 0.9)',
-              color: 'white',
-              padding: '12px 16px',
-              borderRadius: '12px',
-              fontSize: '0.9rem',
-              fontWeight: '500',
-              zIndex: 1001,
-              backdropFilter: 'blur(10px)',
-              boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)'
-            }}
-            initial={{ opacity: 0, y: -20, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.9 }}
+            key={toast ? `toast-${toast.text}` : 'memory'}
+            className={`mz-conv-toast is-${toast ? toast.type : 'success'}`}
+            role="status"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2 }}
           >
-            {t.memoryRestored || "Previous conversation restored!"}
+            {toast
+              ? <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+              : <History size={18} strokeWidth={1.75} aria-hidden="true" />}
+            <span>{toast ? toast.text : tr.memoryRestored}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Professional Header */}
-      <motion.header
-        className="chat-header"
-        variants={headerVariants}
-        initial="hidden"
-        animate="visible"
-      >
-
-        {/* Header Actions */}
-        <div className="header-actions" style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-          {/* Left side - Mode buttons */}
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            {onBack && (
-              <motion.button
-                className="header-button white"
-                onClick={onBack}
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                initial={{ x: -50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ delay: reducedMotion ? 0 : 0.2 }}
-              >
-                <span>🏠</span>
-                <span className="button-text">{language === 'ar' ? 'الرئيسية' : 'Home'}</span>
-              </motion.button>
-            )}
-
-            {onSwitchMode && (
-              <motion.button
-                className="header-button white"
-                onClick={onSwitchMode}
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                initial={{ x: -30, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ delay: reducedMotion ? 0 : 0.24 }}
-              >
-                <span>🎤</span>
-                <span className="button-text">{tr.voiceMode}</span>
-              </motion.button>
-            )}
-          </div>
-
-          {/* Right side - Chat management buttons */}
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <motion.button
-              className="header-button white"
-              onClick={handleClearConversation}
-              title="Clear conversation and memory"
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              initial={{ x: 20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: reducedMotion ? 0 : 0.22 }}
-            >
-              <span>🗑️</span>
-              <span className="button-text">{tr.clearChat}</span>
-            </motion.button>
-
-            <motion.button
-              className="header-button white"
-              onClick={handleSaveChat}
-              disabled={messages.length <= 1}
-              title="Save current chat"
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              initial={{ x: 60, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: reducedMotion ? 0 : 0.3 }}
-            >
-              <span>💾</span>
-              <span className="button-text">{tr.saveChat}</span>
-            </motion.button>
-
-            <motion.button
-              className="header-button white explore-button"
-              onClick={() => setShowExploreModal(true)}
-              title="Explore daily tasks and saved chats"
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              initial={{ x: 80, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: reducedMotion ? 0 : 0.34 }}
-            >
-              <span>🌟</span>
-              <span className="button-text">{tr.explore}</span>
-            </motion.button>
-
-          </div>
+      <header className="chat-header">
+        {/* Start side: where to go */}
+        <div className="mz-conv-group">
+          {onBack && (
+            <button type="button" className="header-button mz-conv-btn" onClick={onBack} aria-label={tr.home}>
+              <Home size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span className="button-text">{tr.home}</span>
+            </button>
+          )}
+          {onSwitchMode && (
+            <button type="button" className="header-button mz-conv-btn" onClick={onSwitchMode} aria-label={tr.voiceMode}>
+              <Mic size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span className="button-text">{tr.voiceMode}</span>
+            </button>
+          )}
         </div>
-      </motion.header>
 
-      {/* Messages Container */}
-      <div
-        className="chat-messages"
-        ref={messagesRef}
-        style={{
-          height: isMobile ?
-            `calc(${viewportHeight}px - ${isLandscape ? '3.5rem' : '4rem'} - ${keyboardOpen ? '0px' : '140px'})` :
-            'auto'
-        }}
-      >
-        <AnimatePresence mode="popLayout">
-          {messages.map((message, index) => (
-            <motion.div
-              key={message.id}
-              className={`message-container ${message.sender}`}
-              initial={{ opacity: 0, y: 30, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              transition={{
-                type: "spring",
-                stiffness: 200,
-                damping: 20,
-                duration: reducedMotion ? 0.1 : 0.4
-              }}
-              layout
-            >
-              {/* Message Avatar */}
-              <motion.div
-                className="message-avatar"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: reducedMotion ? 0 : 0.2, type: "spring" }}
-              >
-                {message.sender === 'user' ? '👤' : '🤖'}
+        {/* End side: things to do with this conversation */}
+        <div className="mz-conv-group">
+          <button
+            ref={clearButtonRef}
+            type="button"
+            className="header-button mz-conv-btn is-quiet"
+            onClick={() => setShowClearConfirm(true)}
+            disabled={messages.length <= 1}
+            title={tr.clearTitle}
+            aria-label={tr.clearTitle}
+          >
+            <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span className="button-text">{tr.clearChat}</span>
+          </button>
+          <button
+            type="button"
+            className="header-button mz-conv-btn"
+            onClick={handleSaveChat}
+            disabled={!hasConversation}
+            title={tr.saveTitle}
+            aria-label={tr.saveTitle}
+          >
+            <Bookmark size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span className="button-text">{tr.saveChat}</span>
+          </button>
+          <button
+            type="button"
+            className="header-button mz-conv-btn explore-button"
+            onClick={() => setShowExploreModal(true)}
+            title={tr.exploreTitle}
+            aria-label={tr.exploreTitle}
+          >
+            <Compass size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span className="button-text">{tr.explore}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Messages */}
+      <div className="chat-messages" ref={logRef} onScroll={handleLogScroll} role="log" aria-live="polite" aria-relevant="additions">
+        {messages.map((message, index) => {
+          const isUser = message.sender === 'user';
+          const isWelcome = index === 0 && !isUser && (message.welcome || KNOWN_WELCOMES.has(message.text));
+          if (message.error) {
+            return (
+              <motion.div key={message.id} className="message-container gpt" {...fade}>
+                <div className="chat-bubble mz-error-bubble" role={message.error === 'stopped' ? undefined : 'alert'}>
+                  <p className="mz-error-text">
+                    <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{errorText(message.error)}</span>
+                  </p>
+                  {index === lastIndex && !isSending && (
+                    <button type="button" className="mz-retry-btn" onClick={handleRetry}>
+                      <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{tr.tryAgain}</span>
+                    </button>
+                  )}
+                </div>
               </motion.div>
-
-              {/* Message Bubble */}
-              <motion.div
-                className="chat-bubble"
-                whileHover={!reducedMotion ? {
-                  y: -2,
-                  scale: 1.01,
-                  transition: { duration: 0.2 }
-                } : {}}
-              >
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: reducedMotion ? 0 : 0.1 }}
-                >
-                {message.text && (
-                  <div
-                    style={{
-                      marginBottom: message.images?.length ? '12px' : 0,
-                      fontSize: '1.1rem',
-                      lineHeight: '1.6',
-                      color: 'var(--text-color)',
-                      fontWeight: '500'
-                    }}
-                    dangerouslySetInnerHTML={{
-                      __html: chatHtml(message.text)
-                    }}
-                  />
-                )}
+            );
+          }
+          return (
+            <motion.div key={message.id} className={`message-container ${isUser ? 'user' : 'gpt'}`} {...fade}>
+              <div className="chat-bubble">
+                {isWelcome ? (
+                  <div dir="auto">{tr.welcomeMessage}</div>
+                ) : message.text ? (
+                  <div dangerouslySetInnerHTML={{ __html: chatHtml(message.text) }} />
+                ) : null}
                 {message.images && message.images.length > 0 && (
-                  <motion.div 
-                    style={{ 
-                      display: 'flex', 
-                      gap: '8px', 
-                      flexWrap: 'wrap',
-                      marginTop: '8px'
-                    }}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: reducedMotion ? 0 : 0.2 }}
-                  >
+                  <div className="mz-msg-images">
                     {message.images.map((img, imgIndex) => (
-                      <motion.img 
-                        key={imgIndex}
-                        src={img.url} 
-                        alt={`${img.name || `attachment-${imgIndex}`}`}
-                        style={{ 
-                          width: '120px', 
-                          height: '90px', 
-                          objectFit: 'cover', 
-                          borderRadius: '8px',
-                          border: '1px solid rgba(209, 213, 219, 0.3)'
-                        }}
-                        whileHover={!reducedMotion ? { scale: 1.05 } : {}}
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ delay: imgIndex * 0.1 }}
-                      />
+                      <img key={imgIndex} src={img.url} alt={img.name || `attachment-${imgIndex}`} />
                     ))}
-                  </motion.div>
-                )}
-                  
-                {/* Message metadata */}
-                {index > 0 && (
-                  <div style={{
-                    fontSize: '0.9rem',
-                    opacity: 0.7,
-                    marginTop: '12px',
-                    textAlign: message.sender === 'user' ? 'right' : 'left',
-                    fontWeight: '500'
-                  }}>
-                    {message.sender === 'gpt' ? 'AI Response' : 'You'} • {new Date(message.id).toLocaleTimeString()}
                   </div>
                 )}
-                </motion.div>
-              </motion.div>
+                {!isWelcome && (
+                  <div className="mz-msg-meta">
+                    <span>{isUser ? tr.you : tr.tutor}</span>
+                    <span aria-hidden="true">·</span>
+                    <time>{timeFormat.format(new Date(message.id))}</time>
+                  </div>
+                )}
+              </div>
             </motion.div>
-          ))}
-        </AnimatePresence>
-        <div ref={bottomRef} />
+          );
+        })}
+
+        {/* Empty conversation: four calm ways to start */}
+        {!hasConversation && !isSending && (
+          <motion.section className="mz-starters" aria-labelledby="mz-starters-label" {...fade}>
+            <h2 id="mz-starters-label" className="mz-starters-label">{tr.startersLabel}</h2>
+            <div className="mz-starters-grid">
+              {starters.map(({ id, Icon, color, text }) => (
+                <button key={id} type="button" className="mz-starter" onClick={() => ask(text)}>
+                  <span className="mz-starter-tile" style={{ background: color }} aria-hidden="true">
+                    <Icon size={18} strokeWidth={2} />
+                  </span>
+                  <span className="mz-starter-text">{text}</span>
+                </button>
+              ))}
+            </div>
+          </motion.section>
+        )}
+
+        {isSending && (
+          <motion.div className="message-container gpt" {...fade}>
+            <div className="chat-bubble mz-thinking-bubble">
+              <span className="mz-thinking" role="status">
+                <LoaderCircle size={16} strokeWidth={1.75} className="mz-spin" aria-hidden="true" />
+                <span>{tr.thinking}</span>
+              </span>
+              {isSlow && (
+                <span className="mz-slow">
+                  <span className="mz-slow-text">{tr.slow}</span>
+                  <button type="button" className="mz-retry-btn" onClick={handleStop}>
+                    <Square size={14} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+                    <span>{tr.stop}</span>
+                  </button>
+                </span>
+              )}
+            </div>
+          </motion.div>
+        )}
       </div>
 
-      {/* Professional Input Area */}
-      <motion.div
-        className="chat-input-area"
-        variants={inputVariants}
-        initial="hidden"
-        animate="visible"
-      >
-
-
+      {/* Input */}
+      <div className="chat-input-area">
+        {showJump && (
+          <button type="button" className="mz-jump-btn" onClick={() => scrollToBottom(true)}>
+            <ArrowDown size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>{tr.latest}</span>
+          </button>
+        )}
         <div className="input-container">
-          <motion.textarea
+          <label htmlFor="mz-chat-input" className="mz-visually-hidden">{tr.inputLabel}</label>
+          <textarea
+            id="mz-chat-input"
             ref={inputRef}
             className="chat-input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             onFocus={handleInputFocus}
-            onBlur={handleInputBlur}
-            placeholder={messages.length > 1 ?
-              `${tr.placeholder} (${tr.memoryEnabled})` :
-              tr.placeholder}
-            disabled={isSending}
+            placeholder={tr.placeholder}
+            title={tr.shortcutHint}
+            aria-describedby={charsLeft <= 200 ? 'mz-chat-count' : undefined}
+            maxLength={MAX_INPUT_LENGTH}
+            dir="auto"
             rows={1}
-            style={{
-              fontSize: isMobile ? 'max(16px, 1rem)' : '1rem',
-              fontFamily: 'var(--font-family)'
-            }}
-            whileFocus={!reducedMotion ? {
-              scale: 1.01,
-              transition: { duration: 0.2 }
-            } : {}}
+            style={{ fontSize: isMobile ? 'max(16px, 1rem)' : '1rem' }}
           />
+          {charsLeft <= 200 && (
+            <p id="mz-chat-count" className="mz-char-count" aria-live="polite">{tr.charsLeft(charsLeft)}</p>
+          )}
         </div>
 
-
         <motion.button
+          type="button"
           className="send-button"
           onClick={handleSend}
           disabled={isSending || !input.trim()}
-          whileHover={!isSending && input.trim() && !reducedMotion ? {
-            scale: 1.05,
-            y: -2,
-            transition: { duration: 0.2 }
-          } : {}}
-          whileTap={!isSending && input.trim() ? { 
-            scale: 0.95 
-          } : {}}
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: reducedMotion ? 0 : 0.5 }}
+          whileTap={!isSending && input.trim() && !reducedMotion ? { scale: 0.97 } : undefined}
+          aria-label={isSending ? tr.sending : tr.send}
         >
-          <AnimatePresence mode="wait">
-            {isSending ? (
-              <motion.div
-                key="loading"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
-              >
-                <div className="loading-dots">
-                  <div className="dot"></div>
-                  <div className="dot"></div>
-                  <div className="dot"></div>
-                </div>
-                <span>{t.sending || "Sending..."}</span>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="send"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
-              >
-                <span>🚀</span>
-                <span>{tr.send}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {isSending ? (
+            <LoaderCircle size={18} strokeWidth={1.75} className="mz-spin" aria-hidden="true" />
+          ) : (
+            <SendHorizontal size={18} strokeWidth={1.75} className="mz-icon-dir" aria-hidden="true" />
+          )}
+          <span className="mz-send-label">{isSending ? tr.sending : tr.send}</span>
         </motion.button>
-      </motion.div>
+      </div>
+
+      {/* Clear confirmation */}
+      <AnimatePresence>
+        {showClearConfirm && (
+          <motion.div
+            className="mz-modal-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.15 }}
+            onClick={() => setShowClearConfirm(false)}
+          >
+            <motion.div
+              className="mz-modal mz-confirm"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="mz-clear-title"
+              aria-describedby="mz-clear-body"
+              dir={isArabic ? 'rtl' : 'ltr'}
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={trapTab}
+            >
+              <h2 id="mz-clear-title" className="mz-modal-title">{tr.clearConfirmTitle}</h2>
+              <p id="mz-clear-body" className="mz-confirm-body">{tr.clearConfirmBody}</p>
+              <div className="mz-actions">
+                <button
+                  ref={clearCancelRef}
+                  type="button"
+                  className="mz-btn mz-btn-secondary"
+                  onClick={() => { setShowClearConfirm(false); clearButtonRef.current?.focus(); }}
+                >
+                  {tr.cancel}
+                </button>
+                <button type="button" className="mz-btn mz-btn-danger" onClick={handleClearConversation}>
+                  <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{tr.clearChat}</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Save Chat Modal */}
       <SaveChatModal
         isOpen={showSaveChatModal}
         onClose={() => setShowSaveChatModal(false)}
-        messages={messages}
+        onSave={(result) => { if (result?.success) showToast(tr.conversationSaved); }}
+        messages={messages.filter((m) => !m.error)}
+        language={language}
+        reducedMotion={reducedMotion}
       />
-
 
       {/* Explore Modal */}
       <ExploreModal
@@ -940,6 +1019,7 @@ const ChatInterface = ({
         language={language}
         onSignOut={onSignOut}
         onLoadChat={handleLoadSavedChat}
+        onLoadVoiceChat={handleLoadSavedChat}
       />
     </div>
   );

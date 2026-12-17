@@ -15,8 +15,9 @@ const escapeHtml = (text) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+// A logical margin, so the gap sits after the marker in English and in Arabic
 const MARKER_HTML = (marker) =>
-  `<span style="display: inline-block; margin-right: 8px;">${marker}</span>`;
+  `<span class="mz-marker" style="display: inline-block; margin-inline-end: 8px;">${marker}</span>`;
 
 // Real Markdown emphasis hugs its text: "**bold**", never "** bold **".
 const HUGGED = '([^*\\s](?:[^*\\n]*?[^*\\s])?)';
@@ -65,7 +66,15 @@ const lineHtml = (rawLine) => {
   return inlineHtml(line.trim());
 };
 
-/** HTML for a chat bubble. Safe to hand to dangerouslySetInnerHTML. */
+/**
+ * HTML for a chat bubble. Safe to hand to dangerouslySetInnerHTML.
+ *
+ * Every line is its own `<div dir="auto">`, so each one takes its direction
+ * from its own first letter: an English explanation reads left to right and
+ * an Arabic example under it reads right to left, in either interface
+ * language, with its full stop and question mark on the correct side.
+ * A blank line between two lines becomes a single `<br/>`.
+ */
 export const chatHtml = (text) => {
   if (!text) return '';
   const lines = escapeHtml(text).replace(/\r\n?/g, '\n').split('\n');
@@ -79,7 +88,7 @@ export const chatHtml = (text) => {
   }
   while (rendered[0] === '') rendered.shift();
   while (rendered[rendered.length - 1] === '') rendered.pop();
-  return rendered.join('<br/>');
+  return rendered.map((html) => (html === '' ? '<br/>' : `<div dir="auto">${html}</div>`)).join('');
 };
 
 /** The same reply as plain text, for speech, saving and previews. */

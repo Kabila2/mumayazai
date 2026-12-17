@@ -129,6 +129,9 @@ export const sendMessage = (conversationId, senderEmail, messageText, attachment
     const conversations = JSON.parse(conversationsStored);
 
     if (conversations[conversationId]) {
+      // A new message brings an archived conversation back to the inbox,
+      // so it can never arrive unseen in the archive
+      conversations[conversationId].archived = false;
       // Attachment-only messages keep an empty preview; the UI labels them
       conversations[conversationId].lastMessage = message.text;
       conversations[conversationId].lastAttachmentCount = attachments.length;
@@ -181,7 +184,7 @@ export const markConversationAsRead = (conversationId, userEmail) => {
 
     // Nothing to mark — skip the writes (this runs on every chat refresh)
     if (!messages.some(msg => !msg.read && msg.sender !== userEmail)) {
-      return { success: true };
+      return { success: true, changed: false };
     }
 
     const updatedMessages = messages.map(msg => ({
@@ -200,7 +203,7 @@ export const markConversationAsRead = (conversationId, userEmail) => {
       localStorage.setItem('stellar_conversations', JSON.stringify(conversations));
     }
 
-    return { success: true };
+    return { success: true, changed: true };
   } catch (error) {
     console.error('Error marking conversation as read:', error);
     return { success: false, error: error.message };
@@ -208,17 +211,18 @@ export const markConversationAsRead = (conversationId, userEmail) => {
 };
 
 /**
- * Archive a conversation
+ * Archive a conversation, or bring it back to the inbox
  * @param {string} conversationId - ID of the conversation
+ * @param {boolean} archived - true to archive, false to move back to the inbox
  * @returns {Object} - Result of the operation
  */
-export const archiveConversation = (conversationId) => {
+export const setConversationArchived = (conversationId, archived) => {
   try {
     const conversationsStored = localStorage.getItem('stellar_conversations') || '{}';
     const conversations = JSON.parse(conversationsStored);
 
     if (conversations[conversationId]) {
-      conversations[conversationId].archived = true;
+      conversations[conversationId].archived = Boolean(archived);
       localStorage.setItem('stellar_conversations', JSON.stringify(conversations));
       return { success: true };
     }
@@ -229,6 +233,12 @@ export const archiveConversation = (conversationId) => {
     return { success: false, error: error.message };
   }
 };
+
+/** Archive a conversation (it leaves the inbox and stops counting as unread) */
+export const archiveConversation = (conversationId) => setConversationArchived(conversationId, true);
+
+/** Move an archived conversation back to the inbox */
+export const unarchiveConversation = (conversationId) => setConversationArchived(conversationId, false);
 
 /**
  * Delete a conversation and all its messages
@@ -261,7 +271,9 @@ export const deleteConversation = (conversationId) => {
  */
 export const getTotalUnreadCount = (userEmail) => {
   try {
-    const conversations = getUserConversations(userEmail);
+    // Archived conversations are out of the inbox, so they don't count:
+    // the badge in the menu always matches the inbox's Unread tab
+    const conversations = getUserConversations(userEmail).filter(conv => !conv.archived);
     return conversations.reduce((total, conv) => {
       // Count unread messages where the user is not the sender
       const messages = getConversationMessages(conv.id);
@@ -322,6 +334,9 @@ export const getInitials = (name) => {
   const parts = (name || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
   const first = parts[0][0];
+  // Arabic letters join, so two initials read as a word ("ليلى العتيبي" -> "لا",
+  // which means "no"). An Arabic name shows its first letter only.
+  if (/[\u0600-\u06FF]/.test(first)) return first;
   const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
   return `${first}${last}`.toUpperCase();
 };

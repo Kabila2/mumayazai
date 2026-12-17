@@ -1,11 +1,13 @@
+/* ============================================================================
+   ONBOARDING TUTORIAL
+   Tokens only (light, dark and high contrast follow). Generic names like
+   .progress-dot are scoped under .onboarding-modal so they cannot collide.
+   ============================================================================ */
+
 .onboarding-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(8px);
+  inset: 0;
+  background: var(--mz-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13,409 +15,430 @@
   padding: 20px;
 }
 
+/* With a spotlight the dimming comes from the spotlight's own shadow, which
+   leaves a clear window over the part of the page the step is about. The
+   card then moves to the edge of the screen away from that part. */
+.onboarding-overlay.has-spot { background: transparent; }
+.onboarding-overlay--top { align-items: flex-start; }
+.onboarding-overlay--bottom { align-items: flex-end; }
+
+.onboarding-overlay .onboarding-spotlight {
+  position: fixed;
+  z-index: 0;
+  border-radius: var(--mz-radius-lg);
+  box-shadow:
+    0 0 0 3px var(--mz-surface),
+    0 0 0 6px var(--mz-accent),
+    0 0 0 200vmax var(--mz-scrim);
+  pointer-events: none;
+}
+
+.onboarding-overlay .onboarding-modal { z-index: 1; }
+
 .onboarding-modal {
-  background: white;
-  border-radius: 24px;
-  padding: 40px;
-  max-width: 600px;
-  width: 100%;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
   position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 32px;
+  background: var(--mz-surface);
+  color: var(--mz-text);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-xl);
+  box-shadow: var(--mz-shadow-lg);
+  box-sizing: border-box;
 }
 
-.onboarding-skip {
+.onboarding-modal button:focus-visible {
+  outline: 2px solid var(--mz-ring);
+  outline-offset: 2px;
+}
+
+.onboarding-modal button.onboarding-skip {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: 16px;
+  inset-inline-end: 16px;
+  min-height: 44px;
+  padding: 0 12px;
   background: transparent;
-  border: none;
-  color: #9ca3af;
-  font-size: 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--mz-radius-md);
+  color: var(--mz-text-2);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
   cursor: pointer;
-  padding: 8px 16px;
-  border-radius: 8px;
-  transition: all 0.2s ease;
 }
 
-.onboarding-skip:hover {
-  background: #f3f4f6;
-  color: #6b7280;
+.onboarding-modal button.onboarding-skip:hover {
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
 }
 
-.onboarding-content {
-  text-align: center;
-  min-height: 280px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+/* Step content -------------------------------------------------------------- */
+/* No fixed height: on a docked card the buttons stay put at the screen edge
+   and the card simply grows away from it. */
+.onboarding-modal .onboarding-content {
+  text-align: start;
 }
 
-.onboarding-content--appearance {
+.onboarding-modal .onboarding-content--appearance {
   min-height: unset;
 }
 
-/* Appearance slide — font + text size */
-.onboarding-appearance {
-  margin-top: 20px;
-  text-align: left;
+.onboarding-modal .onboarding-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-accent-soft);
+  color: var(--mz-accent-text);
 }
 
-.onboarding-appearance-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #9ca3af;
-  margin-bottom: 10px;
+.onboarding-modal .onboarding-title {
+  margin: 0 0 8px;
+  padding-inline-end: 64px; /* clear of the Skip button */
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-text);
+  background: none;
 }
 
-.onboarding-font-grid {
+.onboarding-modal .onboarding-description {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--mz-text-2);
+}
+
+/* Font picker + text size --------------------------------------------------- */
+.onboarding-modal .onboarding-appearance {
+  margin-top: 24px;
+  text-align: start;
+}
+
+.onboarding-modal .onboarding-font-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-.onboarding-font-btn {
+.onboarding-modal button.onboarding-font-btn {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 8px;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  background: #f9fafb;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 12px 16px;
+  background: var(--mz-surface-2);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  color: var(--mz-text);
+  text-align: start;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.onboarding-font-btn:hover {
-  border-color: #667eea;
-  background: #eef2ff;
+.onboarding-modal button.onboarding-font-btn:hover {
+  border-color: var(--mz-border-strong);
 }
 
-.onboarding-font-btn.active {
-  border-color: #667eea;
-  border-width: 3px;
-  background: linear-gradient(135deg, rgba(102,126,234,0.08), rgba(118,75,162,0.08));
-  box-shadow: 0 2px 10px rgba(102,126,234,0.2);
+.onboarding-modal button.onboarding-font-btn.active {
+  background: var(--mz-accent-soft);
+  border-color: var(--mz-accent);
+  box-shadow: inset 0 0 0 1px var(--mz-accent);
 }
 
-.onboarding-font-name {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #6b7280;
-  font-family: system-ui, sans-serif;
+.onboarding-modal .onboarding-font-name {
+  font-size: 0.8125rem;
+  color: var(--mz-text-2);
 }
 
-.onboarding-font-btn.active .onboarding-font-name {
-  color: #667eea;
+.onboarding-modal .onboarding-font-btn.active .onboarding-font-name {
+  color: var(--mz-accent-text);
 }
 
-.onboarding-font-preview {
-  font-size: 1.1rem;
-  color: #374151;
-  line-height: 1.3;
+/* Shown in the font it names, so the user compares the real thing */
+.onboarding-modal .onboarding-font-preview {
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--mz-text);
+  letter-spacing: 0;
 }
 
-.onboarding-font-btn.active .onboarding-font-preview {
-  color: #4f46e5;
-}
-
-.onboarding-size-control {
+.onboarding-modal .onboarding-size-control {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
-.onboarding-size-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px solid #667eea;
-  background: white;
-  color: #667eea;
-  font-weight: 700;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.onboarding-modal button.onboarding-size-btn {
   flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--mz-surface-2);
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  color: var(--mz-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
 }
 
-.onboarding-size-btn:disabled {
-  opacity: 0.35;
+.onboarding-modal button.onboarding-size-btn--large {
+  font-size: 1.125rem;
+}
+
+.onboarding-modal button.onboarding-size-btn:not(:disabled):hover {
+  background: var(--mz-surface-3);
+  border-color: var(--mz-border-strong);
+}
+
+.onboarding-modal button.onboarding-size-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.onboarding-modal button.onboarding-size-btn:disabled {
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
-.onboarding-size-btn:not(:disabled):hover {
-  background: #667eea;
-  color: white;
-}
-
-.onboarding-size-btn--large {
-  font-size: 1rem;
-}
-
-.onboarding-size-bar-wrap {
+.onboarding-modal .onboarding-size-bar-wrap {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-.onboarding-size-value {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #667eea;
+.onboarding-modal .onboarding-size-value {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--mz-text);
+  font-variant-numeric: tabular-nums;
 }
 
-.onboarding-size-bar {
+.onboarding-modal .onboarding-size-bar {
   width: 100%;
   height: 6px;
-  background: #e5e7eb;
+  background: var(--mz-surface-3);
   border-radius: 3px;
   overflow: hidden;
 }
 
-.onboarding-size-fill {
+/* A block child of the track, so it fills from the right in Arabic */
+.onboarding-modal .onboarding-size-fill {
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  transition: width 0.2s ease;
+  background: var(--mz-accent);
 }
 
-.onboarding-icon {
-  font-size: 5rem;
-  margin-bottom: 24px;
-}
-
-.onboarding-title {
-  font-size: 2rem;
-  font-weight: 800;
-  color: #1f2937;
-  margin: 0 0 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.onboarding-description {
-  font-size: 1.1rem;
-  color: #6b7280;
-  line-height: 1.6;
-  margin: 0;
-}
-
-.onboarding-progress {
+/* Step dots ----------------------------------------------------------------- */
+.onboarding-modal .onboarding-progress {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 32px 0 24px;
-  padding: 0 16px;
+  gap: 16px;
+  margin: 32px 0 20px;
 }
 
-.progress-dots {
+/* The dots only show where you are; Back and Next move between steps. */
+.onboarding-modal .progress-dots {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   flex: 1;
 }
 
-.progress-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #e5e7eb;
-  cursor: pointer;
-  transition: all 0.3s ease;
+.onboarding-modal .progress-dot {
+  display: inline-flex;
+  align-items: center;
 }
 
-.progress-dot.active {
-  width: 32px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.onboarding-modal .progress-dot-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mz-border-strong);
 }
 
-.progress-dot.completed {
-  background: #10b981;
+.onboarding-modal .progress-dot.completed .progress-dot-mark {
+  background: var(--mz-text-3);
 }
 
-.progress-text {
-  font-size: 0.9rem;
-  color: #9ca3af;
-  font-weight: 600;
-  margin-left: 16px;
+.onboarding-modal .progress-dot.active .progress-dot-mark {
+  width: 20px;
+  background: var(--mz-accent);
 }
 
-.onboarding-actions {
+.onboarding-modal .progress-text {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--mz-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Actions ------------------------------------------------------------------- */
+.onboarding-modal .onboarding-actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
 }
 
-.onboarding-btn {
-  padding: 14px 32px;
-  border: none;
-  border-radius: 12px;
+.onboarding-modal button.onboarding-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: var(--mz-radius-md);
+  font: inherit;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.3s ease;
+  box-shadow: none;
 }
 
-.onboarding-btn.primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+.onboarding-modal button.onboarding-btn:active {
+  transform: scale(0.97);
 }
 
-.onboarding-btn.primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+.onboarding-modal button.onboarding-btn.primary {
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+  border: 1px solid transparent;
 }
 
-.onboarding-btn.secondary {
-  background: #f3f4f6;
-  color: #374151;
-  border: 2px solid #e5e7eb;
+.onboarding-modal button.onboarding-btn.primary:hover {
+  background: var(--mz-accent-hover);
 }
 
-.onboarding-btn.secondary:hover {
-  background: #e5e7eb;
+.onboarding-modal button.onboarding-btn.secondary {
+  background: var(--mz-surface-2);
+  color: var(--mz-text);
+  border: 1px solid var(--mz-border);
 }
 
-/* Highlight effect for elements */
-.onboarding-highlight {
-  position: relative;
-  z-index: 99998;
-  box-shadow: 0 0 0 4px #667eea, 0 0 40px rgba(102, 126, 234, 0.5) !important;
-  border-radius: 12px;
-  animation: pulse 2s ease-in-out infinite;
+.onboarding-modal button.onboarding-btn.secondary:hover {
+  background: var(--mz-surface-3);
+  border-color: var(--mz-border-strong);
 }
 
-@keyframes pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 4px #667eea, 0 0 40px rgba(102, 126, 234, 0.5);
+/* A line of sample text, so the new size can be judged on real words */
+.onboarding-modal .onboarding-size-sample {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-surface-2);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--mz-text);
+}
+
+/* Mobile -------------------------------------------------------------------- */
+@media (max-width: 600px) {
+  .onboarding-overlay {
+    padding: 12px;
   }
-  50% {
-    box-shadow: 0 0 0 8px #667eea, 0 0 60px rgba(102, 126, 234, 0.8);
-  }
-}
 
-/* Dark mode — appearance slide */
-.dark-mode .onboarding-font-btn {
-  background: var(--bg-tertiary);
-  border-color: var(--border-color);
-}
-
-.dark-mode .onboarding-font-btn:hover {
-  border-color: #667eea;
-  background: rgba(102, 126, 234, 0.1);
-}
-
-.dark-mode .onboarding-font-btn.active {
-  background: rgba(102, 126, 234, 0.15);
-}
-
-.dark-mode .onboarding-font-preview {
-  color: var(--text-primary);
-}
-
-.dark-mode .onboarding-size-btn {
-  background: var(--bg-tertiary);
-}
-
-.dark-mode .onboarding-size-bar {
-  background: var(--border-color);
-}
-
-/* Dark Mode Support */
-.dark-mode .onboarding-modal {
-  background: var(--bg-secondary);
-}
-
-.dark-mode .onboarding-title {
-  color: var(--text-primary);
-}
-
-.dark-mode .onboarding-description {
-  color: var(--text-secondary);
-}
-
-.dark-mode .onboarding-skip {
-  color: var(--text-tertiary);
-}
-
-.dark-mode .onboarding-skip:hover {
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-}
-
-.dark-mode .progress-dot {
-  background: var(--bg-tertiary);
-}
-
-.dark-mode .progress-text {
-  color: var(--text-tertiary);
-}
-
-.dark-mode .onboarding-btn.secondary {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border-color: var(--border-color);
-}
-
-.dark-mode .onboarding-btn.secondary:hover {
-  background: var(--bg-primary);
-}
-
-/* Mobile Responsive */
-@media (max-width: 768px) {
   .onboarding-modal {
-    padding: 32px 24px;
-    max-height: 90vh;
-    overflow-y: auto;
+    padding: 24px 20px;
+    max-height: calc(100vh - 24px);
   }
 
-  .onboarding-skip {
-    top: 12px;
-    right: 12px;
-    font-size: 0.85rem;
+  .onboarding-modal .onboarding-title {
+    font-size: 1.25rem;
   }
 
-  .onboarding-icon {
-    font-size: 4rem;
+  .onboarding-modal .onboarding-description {
+    font-size: 0.9375rem;
   }
 
-  .onboarding-title {
-    font-size: 1.5rem;
+  .onboarding-modal .onboarding-content {
+    min-height: 0;
   }
 
-  .onboarding-description {
-    font-size: 1rem;
+  .onboarding-modal .onboarding-font-grid {
+    grid-template-columns: 1fr;
   }
 
-  .onboarding-actions {
-    flex-direction: column-reverse;
-    width: 100%;
-  }
-
-  .onboarding-btn {
-    width: 100%;
-  }
-
-  .progress-dots {
+  /* Back and Next side by side, Next the wider: a short card leaves more of
+     the lit part of the page in view. */
+  .onboarding-modal .onboarding-actions {
     gap: 8px;
   }
 
-  .progress-dot {
-    width: 10px;
-    height: 10px;
+  .onboarding-modal button.onboarding-btn {
+    flex: 1;
+    padding: 0 16px;
   }
 
-  .progress-dot.active {
-    width: 24px;
+  .onboarding-modal button.onboarding-btn.primary {
+    flex: 2;
   }
+
+  .onboarding-modal .onboarding-progress {
+    margin: 20px 0 16px;
+  }
+
+  /* A docked card on a phone: no icon tile, tighter spacing */
+  .onboarding-overlay.has-spot .onboarding-modal {
+    padding: 18px 18px 16px;
+    max-height: 60vh;
+  }
+
+  .onboarding-overlay.has-spot .onboarding-icon {
+    display: none;
+  }
+
+  .onboarding-overlay.has-spot .onboarding-modal .onboarding-title {
+    padding-top: 6px;
+  }
+
+  .onboarding-overlay.has-spot .onboarding-modal .onboarding-progress {
+    margin: 14px 0 12px;
+  }
+}
+
+/* High contrast: the global strip removes class-set backgrounds, so the size
+   bar and step dots are re-added in the high-contrast palette. */
+:root.high-contrast .onboarding-modal .onboarding-size-bar {
+  height: 8px;
+  background: #000000 !important;
+  border: 1px solid #ffffff !important;
+}
+:root.high-contrast .onboarding-modal .onboarding-size-fill {
+  background: #00ff00 !important;
+}
+:root.high-contrast .onboarding-modal .progress-dot-mark {
+  background: #ffffff !important;
+}
+/* High contrast strips every box-shadow, keeps every *overlay* at 90% black
+   and paints direct children of an overlay #1a1a1a, any of which would hide
+   the part being shown. The page is already black, so while a part is lit
+   the scrim goes and the spotlight is just a thick yellow outline. */
+:root.high-contrast .onboarding-overlay.has-spot {
+  background: transparent !important;
+}
+:root.high-contrast .onboarding-overlay > div.onboarding-spotlight {
+  background: transparent !important;
+  border: 0 !important;
+  outline: 4px solid #ffff00 !important;
+  outline-offset: 0;
+}
+:root.high-contrast .onboarding-modal .progress-dot.active .progress-dot-mark {
+  background: #ffff00 !important;
 }

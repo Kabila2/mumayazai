@@ -14,9 +14,11 @@
 // "500 points" means "once you have earned 500", and the reward stays yours.
 //
 // HOW THE REWARDS REACH THE PAGE
-// `applyRewards()` writes the chosen accent onto <html> as the same --mz-*
-// custom properties theme.css already defines, and toggles `data-stellar-*`
-// attributes for the background effects. Nothing re-styles components
+// `applyRewards()` sets `data-stellar-accent`, `data-stellar-bg`,
+// `data-stellar-frame` and `data-stellar-celebration` on <html>;
+// rewards-effects.css turns them into the --mz-* tokens theme.css already
+// defines (with a dark-mode ramp, standing down for high contrast and
+// reduced motion). Nothing re-styles components
 // individually, so a reward covers every screen at once — the same approach
 // dark mode and high contrast use.
 
@@ -26,104 +28,20 @@ const SELECTION_KEY = 'stellar_rewards_selection';
 export const REWARDS_CHANGED_EVENT = 'stellar:rewards-changed';
 
 /**
- * Accent themes. Each supplies the full accent ramp theme.css expects, so a
- * theme recolours buttons, links, focus rings, progress bars and card accents
- * together instead of leaving half the UI on the default purple.
+ * Accent themes ('app color'). The colours themselves live in
+ * rewards-effects.css, keyed by `data-stellar-accent` on <html>, with a light
+ * and a dark ramp each. They used to be written here as inline styles, which
+ * beat dark mode, so a theme stayed light on a dark page (unreadable text).
+ * `swatch` is only the dot shown in the rewards screen: the theme's fill
+ * colour, which carries white text at 4.5:1 or better.
  */
 export const ACCENT_THEMES = [
-  {
-    id: 'default',
-    cost: 0,
-    nameEn: 'Stellar Purple',
-    nameAr: 'بنفسجي مميّز',
-    swatch: '#8b5cf6',
-    vars: null // the stylesheet's own values
-  },
-  {
-    id: 'ocean',
-    cost: 500,
-    nameEn: 'Ocean Blue',
-    nameAr: 'أزرق المحيط',
-    swatch: '#0ea5e9',
-    vars: {
-      '--mz-accent': '#0ea5e9',
-      '--mz-accent-2': '#38bdf8',
-      '--mz-accent-hover': '#0284c7',
-      '--mz-accent-press': '#0369a1',
-      '--mz-accent-text': '#0369a1',
-      '--mz-accent-soft': '#e0f2fe',
-      '--mz-accent-grad': 'linear-gradient(135deg, #0ea5e9 0%, #22d3ee 100%)',
-      '--mz-ring': '#0ea5e9'
-    }
-  },
-  {
-    id: 'forest',
-    cost: 500,
-    nameEn: 'Forest Green',
-    nameAr: 'أخضر الغابة',
-    swatch: '#10b981',
-    vars: {
-      '--mz-accent': '#10b981',
-      '--mz-accent-2': '#34d399',
-      '--mz-accent-hover': '#059669',
-      '--mz-accent-press': '#047857',
-      '--mz-accent-text': '#047857',
-      '--mz-accent-soft': '#d1fae5',
-      '--mz-accent-grad': 'linear-gradient(135deg, #10b981 0%, #6ee7b7 100%)',
-      '--mz-ring': '#10b981'
-    }
-  },
-  {
-    id: 'sunset',
-    cost: 750,
-    nameEn: 'Sunset Orange',
-    nameAr: 'برتقالي الغروب',
-    swatch: '#f97316',
-    vars: {
-      '--mz-accent': '#f97316',
-      '--mz-accent-2': '#fb923c',
-      '--mz-accent-hover': '#ea580c',
-      '--mz-accent-press': '#c2410c',
-      '--mz-accent-text': '#c2410c',
-      '--mz-accent-soft': '#ffedd5',
-      '--mz-accent-grad': 'linear-gradient(135deg, #f97316 0%, #fbbf24 100%)',
-      '--mz-ring': '#f97316'
-    }
-  },
-  {
-    id: 'bubblegum',
-    cost: 1000,
-    nameEn: 'Bubblegum Pink',
-    nameAr: 'وردي العلكة',
-    swatch: '#ec4899',
-    vars: {
-      '--mz-accent': '#ec4899',
-      '--mz-accent-2': '#f472b6',
-      '--mz-accent-hover': '#db2777',
-      '--mz-accent-press': '#be185d',
-      '--mz-accent-text': '#be185d',
-      '--mz-accent-soft': '#fce7f3',
-      '--mz-accent-grad': 'linear-gradient(135deg, #ec4899 0%, #f9a8d4 100%)',
-      '--mz-ring': '#ec4899'
-    }
-  },
-  {
-    id: 'galaxy',
-    cost: 2000,
-    nameEn: 'Galaxy Gold',
-    nameAr: 'ذهبي المجرة',
-    swatch: '#f59e0b',
-    vars: {
-      '--mz-accent': '#d97706',
-      '--mz-accent-2': '#f59e0b',
-      '--mz-accent-hover': '#b45309',
-      '--mz-accent-press': '#92400e',
-      '--mz-accent-text': '#92400e',
-      '--mz-accent-soft': '#fef3c7',
-      '--mz-accent-grad': 'linear-gradient(135deg, #d97706 0%, #fcd34d 50%, #a78bfa 100%)',
-      '--mz-ring': '#d97706'
-    }
-  }
+  { id: 'default', cost: 0, nameEn: 'Stellar Indigo', nameAr: 'نيلي مميّز', swatch: '#4f46e5' },
+  { id: 'ocean', cost: 500, nameEn: 'Ocean Blue', nameAr: 'أزرق المحيط', swatch: '#0369a1' },
+  { id: 'forest', cost: 500, nameEn: 'Forest Green', nameAr: 'أخضر الغابة', swatch: '#047857' },
+  { id: 'sunset', cost: 750, nameEn: 'Sunset Orange', nameAr: 'برتقالي الغروب', swatch: '#c2410c' },
+  { id: 'bubblegum', cost: 1000, nameEn: 'Bubblegum Pink', nameAr: 'وردي العلكة', swatch: '#be185d' },
+  { id: 'galaxy', cost: 2000, nameEn: 'Galaxy Gold', nameAr: 'ذهبي المجرة', swatch: '#b45309' }
 ];
 
 /**
@@ -223,10 +141,15 @@ export const selectReward = (userEmail, category, id) => {
   return all[k];
 };
 
-/** Every accent variable any theme can set, so switching themes clears cleanly. */
-const ALL_ACCENT_VARS = Array.from(
-  new Set(ACCENT_THEMES.flatMap((t) => Object.keys(t.vars || {})))
-);
+/**
+ * Accent variables older versions wrote inline on <html>. Cleared on every
+ * apply, so a page that still carries them from before an update (or from a
+ * previous account in the same tab) cannot override the stylesheet.
+ */
+const LEGACY_INLINE_ACCENT_VARS = [
+  '--mz-accent', '--mz-accent-2', '--mz-accent-hover', '--mz-accent-press',
+  '--mz-accent-text', '--mz-accent-soft', '--mz-accent-grad', '--mz-ring'
+];
 
 /**
  * Push the current selection onto <html>. Call once on start-up and whenever
@@ -238,17 +161,17 @@ export const applyRewards = (userEmail) => {
 
   const selection = getSelection(userEmail);
 
-  // Accent: clear the previous theme's variables first, so a theme that omits
-  // a variable falls back to the stylesheet instead of inheriting a stale one.
-  ALL_ACCENT_VARS.forEach((name) => root.style.removeProperty(name));
+  LEGACY_INLINE_ACCENT_VARS.forEach((name) => root.style.removeProperty(name));
 
-  const accent = ACCENT_THEMES.find((t) => t.id === selection.accent);
-  // Guard against a selection that is no longer earned (points were reset, or
-  // the catalogue changed) by re-checking before applying.
-  if (accent?.vars && isRewardUnlocked(userEmail, 'accent', accent.id)) {
-    Object.entries(accent.vars).forEach(([name, value]) =>
-      root.style.setProperty(name, value));
-  }
+  // Accent: an attribute the stylesheet keys off (light, dark and high
+  // contrast each handled there). Re-checked against the points, so a
+  // selection that is no longer earned (points reset, catalogue changed)
+  // falls back to the default.
+  const accent = ACCENT_THEMES.some((t) => t.id === selection.accent) &&
+    isRewardUnlocked(userEmail, 'accent', selection.accent)
+    ? selection.accent
+    : 'default';
+  root.setAttribute('data-stellar-accent', accent);
 
   const background = isRewardUnlocked(userEmail, 'background', selection.background)
     ? selection.background
@@ -260,9 +183,10 @@ export const applyRewards = (userEmail) => {
 
   root.setAttribute('data-stellar-bg', background);
   root.setAttribute('data-stellar-celebration', celebration);
-  root.setAttribute('data-stellar-frame', selection.avatarFrame);
+  const frameEarned = !!frame && isRewardUnlocked(userEmail, 'avatarFrame', frame.id);
+  root.setAttribute('data-stellar-frame', frameEarned ? frame.id : 'none');
 
-  if (frame && frame.id !== 'none' && isRewardUnlocked(userEmail, 'avatarFrame', frame.id)) {
+  if (frameEarned && frame.id !== 'none') {
     root.style.setProperty('--mz-avatar-ring', frame.ring);
   } else {
     root.style.removeProperty('--mz-avatar-ring');
@@ -287,14 +211,25 @@ export const getRewardsOverview = (userEmail) => {
   const total = getTotalPoints(userEmail);
   const selection = getSelection(userEmail);
 
-  const decorate = (category) =>
-    CATALOGUES[category].map((item) => ({
+  // "In use" must match what applyRewards actually applies: a saved choice
+  // that is no longer earned (points reset, a restored backup) is not in use,
+  // the free option is. It used to stay marked "In use" while locked.
+  const inUse = (category) => {
+    const chosen = CATALOGUES[category].find((item) => item.id === selection[category]);
+    if (chosen && (chosen.cost === 0 || total >= chosen.cost)) return chosen.id;
+    return CATALOGUES[category].find((item) => item.cost === 0)?.id;
+  };
+
+  const decorate = (category) => {
+    const activeId = inUse(category);
+    return CATALOGUES[category].map((item) => ({
       ...item,
       category,
       unlocked: item.cost === 0 || total >= item.cost,
       remaining: Math.max(0, item.cost - total),
-      active: selection[category] === item.id
+      active: item.id === activeId
     }));
+  };
 
   return {
     totalPoints: total,

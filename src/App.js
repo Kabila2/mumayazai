@@ -26,8 +26,8 @@ import {
   shouldReduceMotion,
   COMFORT_CHANGED_EVENT
 } from "./utils/comfortSettings";
+import { resetOnboarding } from "./utils/onboardingState";
 import "./App.css";
-import "./dark-mode-global.css";
 
 /* ---------- LocalStorage keys ---------- */
 const USERS_KEY = "stellar_users";
@@ -256,9 +256,9 @@ export default function App() {
       }
     }
 
-    // A new account has not seen the tutorial, so the "completed" flag is
-    // removed here and the home page shows the tutorial at first sign-in
-    localStorage.removeItem('stellar_onboarding_completed');
+    // A new account has not seen the tutorial; it is tracked per account, so
+    // this does not reset it for anyone else who uses this device.
+    resetOnboarding(key);
     setPendingEmail(key);
     localStorage.setItem("stellar_role", role || "student");
     setShowSetup(true);
@@ -340,7 +340,6 @@ export default function App() {
         <OnboardingSetup
           defaultLanguage={localStorage.getItem(LANGUAGE_KEY) || "en"}
           onComplete={handleCompleteSetup}
-          onCancel={() => { setShowSetup(false); setPendingEmail(null); }}
         />
       </MotionConfig>
     );

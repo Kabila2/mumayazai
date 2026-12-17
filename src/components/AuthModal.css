@@ -1,241 +1,290 @@
-/* Auth modal — unified Calm Modern theme (tokens from theme.css) */
+/* Auth modal — sign in / sign up. Tokens from theme.css; every rule is scoped
+   under .auth-overlay / .auth-modal because component CSS is one global sheet.
+   The generic class names (.modal-overlay, .modal, .modal-input, …) stay on
+   the elements for high-contrast.css and theme.css, which target them. */
 
-.modal-overlay {
+.auth-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
   background-color: var(--mz-scrim);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
+  z-index: 20000;
+  animation: auth-fade var(--mz-med) var(--mz-ease) both;
 }
 
-.modal {
-  background: var(--mz-surface);
-  padding: 30px;
-  border-radius: var(--mz-radius-xl);
-  border: 1px solid var(--mz-border);
-  box-shadow: var(--mz-shadow-lg);
-  width: 90%;
+@keyframes auth-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.auth-overlay .auth-modal {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 420px;
-  color: var(--mz-text);
-  position: relative;
-  font-family: 'OpenDyslexic', 'Cairo', sans-serif;
-  transition: all 0.3s ease-in-out;
-}
-
-.modal h2 {
-  font-size: 1.8rem;
-  margin-bottom: 20px;
-  text-align: center;
-  color: var(--mz-text);
-}
-
-.modal-input {
-  width: 100%;
-  padding: 10px 14px;
-  margin: 10px 0;
-  border: 1px solid var(--mz-border);
-  background-color: var(--mz-surface-2);
-  color: var(--mz-text);
-  font-size: 1rem;
-  border-radius: var(--mz-radius-sm);
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.modal-input::placeholder { color: var(--mz-text-3); }
-
-.modal-input:focus {
-  border-color: var(--mz-accent);
-  box-shadow: 0 0 0 3px var(--mz-ring);
-}
-
-.modal label { color: var(--mz-text-2); }
-
-.modal-submit {
-  width: 100%;
-  padding: 12px;
-  background: var(--mz-accent-grad);
-  color: #fff;
-  font-weight: 700;
-  border: none;
-  border-radius: var(--mz-radius-sm);
-  margin-top: 16px;
-  font-size: 1rem;
-  cursor: pointer;
-  box-shadow: var(--mz-shadow-accent);
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.modal-submit:hover {
-  transform: translateY(-1px) scale(1.01);
-  filter: brightness(1.06);
-}
-
-.success-message {
-  text-align: center;
-  font-size: 1rem;
-  margin-bottom: 10px;
-}
-
-.success-message.success { color: var(--mz-success); font-weight: 700; }
-.success-message.error   { color: var(--mz-danger); }
-
-.error-text {
-  font-size: 0.8rem;
-  color: var(--mz-danger);
-  margin: -4px 0 8px 4px;
-}
-
-.modal-close {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.4rem;
-  line-height: 1;
-  background: var(--mz-surface-2);
-  color: var(--mz-text-2);
-  border: 1px solid var(--mz-border);
-  border-radius: var(--mz-radius-sm);
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-.modal-close:hover {
-  background: var(--mz-danger);
-  border-color: var(--mz-danger);
-  color: #fff;
-  transform: scale(1.05);
-}
-
-/* Button shine */
-.modal-close,
-.modal-submit {
-  position: relative;
-  overflow: hidden;
-}
-
-.modal-submit::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-  transition: left 0.5s ease;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.modal-submit:hover::before { left: 100%; }
-
-.modal-close > *,
-.modal-submit > * {
-  position: relative;
-  z-index: 2;
-}
-
-/* ---------------------------------------------------------------------------
-   Form details: password toggle, role picker, mode switch
-   --------------------------------------------------------------------------- */
-.auth-modal {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
+  padding: 24px;
+  border-radius: var(--mz-radius-xl);
+  border: 1px solid var(--mz-border);
+  background: var(--mz-surface);
+  box-shadow: var(--mz-shadow-lg);
+  color: var(--mz-text);
+}
+
+.auth-modal h2 {
+  margin: 0 0 2px;
+  padding-inline-end: 48px;          /* clear of the close button */
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: start;
+  color: var(--mz-text);
+}
+
+.auth-modal .auth-sub {
+  margin: 0 0 20px;
+  padding-inline-end: 48px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--mz-text-2);
+  text-align: start;
+}
+
+.auth-modal .auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A field: visible label, the box, then a hint or the mistake */
+.auth-modal .auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-modal .auth-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mz-text);
+  text-align: start;
+}
+
+.auth-modal .auth-hint {
+  padding-inline-start: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--mz-text-3);
+  text-align: start;
 }
 
 .auth-modal .modal-input {
   box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--mz-border-strong);
+  border-radius: var(--mz-radius-md);
+  background-color: var(--mz-surface-2);
+  color: var(--mz-text);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color var(--mz-fast) var(--mz-ease),
+              box-shadow var(--mz-fast) var(--mz-ease);
+}
+
+.auth-modal .modal-input::placeholder { color: var(--mz-text-3); }
+
+.auth-modal .modal-input:focus {
+  border-color: var(--mz-accent);
+  box-shadow: 0 0 0 3px var(--mz-ring);
 }
 
 .auth-modal .modal-input[aria-invalid="true"] {
   border-color: var(--mz-danger);
 }
 
-.auth-password {
-  position: relative;
+/* Email boxes are typed left to right but sit on the start edge in Arabic */
+.auth-modal[dir="rtl"] .modal-input[dir="ltr"] { text-align: end; }
+
+.auth-modal .error-text {
+  margin: 0;
+  padding-inline-start: 2px;
+  text-align: start;
+  font-size: 0.875rem;
+  color: var(--mz-danger);
 }
 
-.auth-password .modal-input {
-  padding-inline-end: 46px;
+/* Submit — the one accent fill in the dialog */
+.auth-modal button.modal-submit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 20px;
+  border: none;
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-accent);
+  color: var(--mz-accent-contrast);
+  font-size: 1rem;
+  font-weight: 500;
+  box-shadow: none;
+  transition: background-color var(--mz-fast) var(--mz-ease),
+              transform var(--mz-fast) var(--mz-ease);
 }
 
-.auth-modal .auth-password-toggle {
+.auth-modal button.modal-submit:hover { background: var(--mz-accent-hover); }
+.auth-modal button.modal-submit:active { transform: scale(0.98); }
+.auth-modal button.modal-submit:disabled { opacity: 0.7; cursor: wait; }
+
+.auth-modal .success-message {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--mz-radius-md);
+  font-size: 0.9375rem;
+  text-align: start;
+}
+
+.auth-modal .success-message.success {
+  background: var(--mz-success-soft);
+  color: var(--mz-success);
+  font-weight: 500;
+}
+
+.auth-modal .success-message.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  background: var(--mz-danger-soft);
+  color: var(--mz-danger);
+}
+
+/* "Sign in instead" inside the duplicate-email message */
+.auth-modal .success-message button.auth-inline-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--mz-radius-sm);
+  background: var(--mz-surface);
+  color: var(--mz-danger);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.auth-modal .success-message button.auth-inline-btn:hover {
+  background: var(--mz-surface-2);
+}
+
+/* Close */
+.auth-modal button.modal-close {
+  position: absolute;
+  top: 22px;
+  inset-inline-end: 22px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--mz-border);
+  border-radius: var(--mz-radius-md);
+  background: var(--mz-surface-2);
+  color: var(--mz-text-2);
+  transition: background-color var(--mz-fast) var(--mz-ease),
+              color var(--mz-fast) var(--mz-ease);
+}
+
+.auth-modal button.modal-close:hover {
+  background: var(--mz-surface-3);
+  color: var(--mz-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Password toggle, role picker, mode switch
+   --------------------------------------------------------------------------- */
+.auth-modal .auth-password { position: relative; }
+
+.auth-modal .auth-password .modal-input { padding-inline-end: 52px; }
+
+.auth-modal .auth-password button.auth-password-toggle {
   position: absolute;
   top: 50%;
-  inset-inline-end: 6px;
+  inset-inline-end: 2px;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   min-width: 0;
   min-height: 0;
   padding: 0;
   border: none;
+  border-radius: var(--mz-radius-sm);
   background: transparent;
   color: var(--mz-text-3);
 }
 
-.auth-modal .auth-password-toggle:hover {
-  color: var(--mz-accent-text);
-  background: var(--mz-accent-soft);
+.auth-modal .auth-password button.auth-password-toggle:hover {
+  color: var(--mz-text);
+  background: var(--mz-surface-3);
 }
 
-.auth-roles {
-  margin: 12px 0 4px;
+.auth-modal .auth-roles {
+  margin: 4px 0 0;
   padding: 0;
   border: none;
+  min-width: 0;
 }
 
-.auth-roles legend {
+.auth-modal .auth-roles legend {
   margin-bottom: 8px;
-  font-size: 0.85rem;
-  font-weight: 700;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--mz-text-2);
 }
 
-.auth-roles-options {
+.auth-modal .auth-roles-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-.modal .auth-role {
+.auth-modal .auth-role {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 10px 4px;
-  border: 1px solid var(--mz-border);
+  min-height: 64px;
+  padding: 8px 4px;
+  border: 1px solid var(--mz-border-strong);
   border-radius: var(--mz-radius-md);
   background: var(--mz-surface-2);
   color: var(--mz-text-2);
   cursor: pointer;
   text-align: center;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: border-color var(--mz-fast) var(--mz-ease),
+              background-color var(--mz-fast) var(--mz-ease),
+              color var(--mz-fast) var(--mz-ease);
 }
 
-.modal .auth-role:hover {
-  border-color: var(--mz-border-strong);
-}
+.auth-modal .auth-role:hover { border-color: var(--mz-text-3); }
 
-.modal .auth-role.is-selected {
+.auth-modal .auth-role.is-selected {
   border-color: var(--mz-accent);
   background: var(--mz-accent-soft);
   color: var(--mz-accent-text);
 }
 
 /* The native radio stays in the tab order and screen-reader tree, just unseen */
-.auth-role input {
+.auth-modal .auth-role input {
   position: absolute;
   opacity: 0;
   inset: 0;
@@ -243,44 +292,42 @@
   cursor: pointer;
 }
 
-.auth-role:has(input:focus-visible) {
+.auth-modal .auth-role:has(input:focus-visible) {
   outline: 3px solid var(--mz-ring);
   outline-offset: 2px;
 }
 
-.auth-role-icon {
-  font-size: 1.4rem;
-  line-height: 1.2;
-}
+.auth-modal .auth-role-icon { flex: none; }
 
-.auth-role-label {
-  font-size: 0.8rem;
-  font-weight: 700;
+.auth-modal .auth-role-label {
+  font-size: 0.875rem;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-.auth-modal .modal-submit:disabled {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-.auth-switch {
-  margin-top: 12px;
-  font-size: 0.9rem;
+.auth-modal .auth-switch {
+  margin-top: 8px;
+  font-size: 0.9375rem;
   text-align: center;
   color: var(--mz-text-2);
 }
 
-.auth-modal .auth-switch-btn {
-  display: inline;
-  min-height: 0;
+.auth-modal button.auth-switch-btn {
+  display: inline-flex;
+  vertical-align: middle;
+  min-height: 44px;
   min-width: 0;
-  padding: 0;
+  padding: 0 4px;
   border: none;
   background: none;
   color: var(--mz-accent-text);
   font: inherit;
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: underline;
-  cursor: pointer;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .auth-overlay .auth-modal { padding: 20px; }
+  .auth-modal button.modal-close { top: 16px; inset-inline-end: 16px; }
 }

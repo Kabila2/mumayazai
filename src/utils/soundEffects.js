@@ -125,7 +125,7 @@ const playAscending = (startFreq, steps, duration) => {
 // Correct answer sound - cheerful ascending tones
 export const playCorrectSound = () => {
   playAscending(523, 4, 0.4); // C5, 4 steps
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([50, 50, 50]);
   }
 };
@@ -138,7 +138,7 @@ export const playCorrectSound = () => {
 export const playWrongSound = () => {
   playTone(392, 0.16, 'sine', 0.12);
   setTimeout(() => playTone(311, 0.26, 'sine', 0.1), 140);
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate(60);
   }
 };
@@ -151,7 +151,7 @@ export const playClickSound = () => {
 // Achievement unlocked - triumphant chord
 export const playAchievementSound = () => {
   playChord([523, 659, 784, 1047], 0.8, 0.25); // C major chord
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([100, 50, 100, 50, 200]);
   }
 };
@@ -162,7 +162,7 @@ export const playLevelUpSound = () => {
   notes.forEach((freq, i) => {
     setTimeout(() => playTone(freq, 0.15, 'triangle', 0.2), i * 80);
   });
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([50, 30, 50, 30, 50, 30, 100]);
   }
 };
@@ -170,7 +170,7 @@ export const playLevelUpSound = () => {
 // Message received sound - gentle notification
 export const playMessageSound = () => {
   playChord([659, 784], 0.3, 0.15);
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([30, 20, 30]);
   }
 };
@@ -183,7 +183,7 @@ export const playHoverSound = () => {
 // Success sound - positive feedback
 export const playSuccessSound = () => {
   playChord([659, 784, 988], 0.5, 0.2);
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([50, 50, 100]);
   }
 };
@@ -193,7 +193,7 @@ export const playSuccessSound = () => {
 export const playErrorSound = () => {
   playTone(220, 0.12, 'triangle', 0.12);
   setTimeout(() => playTone(220, 0.12, 'triangle', 0.12), 160);
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([80, 40, 80]);
   }
 };
@@ -202,7 +202,7 @@ export const playErrorSound = () => {
 export const playPointsSound = () => {
   setTimeout(() => playTone(1047, 0.1, 'sine', 0.2), 0);
   setTimeout(() => playTone(1319, 0.15, 'sine', 0.15), 100);
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([40, 20, 60]);
   }
 };
@@ -216,7 +216,7 @@ export const playQuizStartSound = () => {
 // Quiz complete sound
 export const playQuizCompleteSound = () => {
   playAscending(440, 6, 0.6);
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([50, 30, 50, 30, 50, 30, 150]);
   }
 };
@@ -227,7 +227,7 @@ export const playStreakSound = () => {
   melody.forEach((freq, i) => {
     setTimeout(() => playTone(freq, 0.12, 'sine', 0.18), i * 90);
   });
-  if (navigator.vibrate) {
+  if (areSoundsEnabled() && navigator.vibrate) {
     navigator.vibrate([40, 20, 40, 20, 40, 20, 40, 20, 100]);
   }
 };

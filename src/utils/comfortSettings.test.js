@@ -28,8 +28,21 @@ describe('comfort settings', () => {
       reducedMotion: false,
       readingTint: 'none',
       quietCelebrations: false,
-      focusMode: false
+      focusMode: false,
+      movingBackground: true
     });
+  });
+
+  it('the moving background is a separate switch, written to <html> and off in calm mode', () => {
+    setComfort({ movingBackground: false });
+    expect(localStorage.getItem('stellar_moving_background')).toBe('false');
+    expect(document.documentElement.getAttribute('data-stellar-motion-bg')).toBe('off');
+    setComfort({ movingBackground: true });
+    expect(document.documentElement.getAttribute('data-stellar-motion-bg')).toBe('on');
+    setCalmMode(true);
+    expect(getComfort().movingBackground).toBe(false);
+    setCalmMode(false);
+    expect(getComfort().movingBackground).toBe(true);
   });
 
   it('writes the existing storage keys so older readers still work', () => {

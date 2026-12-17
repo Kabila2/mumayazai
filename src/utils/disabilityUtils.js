@@ -89,7 +89,7 @@ export const getWelcomeMessage = (disability) => {
     case "dyslexia":
       return "💚 DYSLEXIA-FRIENDLY RESPONSE:\n\nHi there! I'm your dyslexia-friendly assistant.\n\nI will help with:\n• Clear, simple language\n• Well-spaced text\n• Easy-to-read format\n• Short sentences\n\nWhat would you like to work on today?";
     default:
-      return "• Hello! I'm your Chat Assistant\n• I can help you with questions and provide information\n• How can I help you today?";
+      return "I'm your Arabic tutor. Ask me about a letter, a word or a sentence you are learning, and I'll explain it step by step";
   }
 };
 
@@ -158,7 +158,7 @@ const getDisabilityPrefix = (disability) => {
     case "dyslexia":
       return "💚 DYSLEXIA-FRIENDLY RESPONSE:";
     default:
-      return "• Hello! I'm your Chat Assistant";
+      return "I'm your Arabic tutor";
   }
 };
 

@@ -1,37 +1,39 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, Backpack, Presentation, Users, Clapperboard } from 'lucide-react';
+import useDialogFocus from './useDialogFocus';
 import './AboutStellarModal.css';
 
 /**
- * "About Stellar" — the why-this-was-made panel, opened from the login screen.
+ * "About Stellar" — the why-this-was-made panel, opened from the entry page.
  *
- * THE VIDEO SLOT
- * The intro video lives at `public/about-stellar.mp4` (optionally with
- * `public/about-stellar-poster.jpg`). It is served straight from the public
- * folder, so no build config is involved. If the file is missing or fails to
- * load, the <video> fires onError and we swap in a labelled slot instead of
- * leaving a dead black rectangle on the first screen anyone sees.
+ * THE VIDEO
+ * The intro video lives at `public/about-stellar.mp4`. It is served straight
+ * from the public folder, so no build config is involved. It is recorded
+ * upright (portrait), so on a wide screen it sits beside the text instead of
+ * in a letterboxed 16:9 frame; the frame takes the shape of whatever file is
+ * there once its size is known. The `#t=0.1` fragment makes browsers that do
+ * not draw a first frame on their own (Safari) show one instead of black.
+ * If the file is missing or fails to load, a labelled slot replaces it rather
+ * than a dead black rectangle.
  *
  * The written copy stands on its own either way — someone on a slow connection
  * or with video blocked still gets the answer.
  *
- * Portalled to <body> because the login screen's `.entry-container` is a
- * fixed-size, `overflow: hidden` hero with a WebGL Orb inside it; a modal
- * rendered in that tree gets clipped.
+ * Portalled to <body> so it always sits above the entry page, which scrolls
+ * inside its own box (body is position: fixed in index.css).
  */
 
-/** The intro video, if it has been added to /public. */
-const VIDEO_SRC = `${process.env.PUBLIC_URL || ''}/about-stellar.mp4`;
-const POSTER_SRC = `${process.env.PUBLIC_URL || ''}/about-stellar-poster.jpg`;
+const VIDEO_SRC = `${process.env.PUBLIC_URL || ''}/about-stellar.mp4#t=0.1`;
 
 const COPY = {
   en: {
     title: 'About Stellar',
-    tagline: 'Welcome to Stellar, where kids can unlock their potential.',
-    videoPending: 'The intro video is coming soon.',
-    videoPendingHint: 'Add about-stellar.mp4 to the public folder and it will play here.',
+    tagline: 'Arabic letters, words and sentences for children who learn differently',
+    videoLabel: 'A short video from the person who made Stellar',
+    videoPending: 'The video could not be played here',
+    videoPendingHint: 'Everything it says is written on this page.',
     whyTitle: 'Why I built it',
     why: [
       'Most language apps assume you can already read the script. Stellar does not: every Arabic word, letter and sentence comes with its sound and its phonetic spelling, so a child can start on day one.',
@@ -40,17 +42,19 @@ const COPY = {
     ],
     forTitle: 'Who it is for',
     forList: [
-      ['🧑‍🎓', 'Learners', 'Lessons, games, a tutor and points that turn into rewards.'],
-      ['👨‍🏫', 'Teachers', 'Classes, homework, progress reports and a line to every family.'],
-      ['👨‍👩‍👧', 'Parents', 'What your child is working on, how it is going, and their teachers.']
+      [Backpack, 'Learners', 'Lessons, games, a tutor and points that turn into rewards.'],
+      [Presentation, 'Teachers', 'Classes, homework, progress reports and a line to every family.'],
+      [Users, 'Parents', 'What your child is working on, how it is going, and their teachers.']
     ],
+    cta: 'Create an account',
     close: 'Close'
   },
   ar: {
     title: 'عن مميّز',
-    tagline: 'مرحباً بك في مميّز، حيث يكتشف الأطفال قدراتهم.',
-    videoPending: 'فيديو التعريف قادم قريباً.',
-    videoPendingHint: 'أضف about-stellar.mp4 إلى مجلد public ليُشغَّل هنا.',
+    tagline: 'حروف وكلمات وجمل عربية لأطفال يتعلّمون بطريقتهم',
+    videoLabel: 'فيديو قصير من صانع مميّز',
+    videoPending: 'تعذّر تشغيل الفيديو هنا',
+    videoPendingHint: 'كل ما يقوله مكتوب في هذه الصفحة.',
     whyTitle: 'لماذا بنيته',
     why: [
       'معظم تطبيقات اللغة تفترض أنك تقرأ الحرف العربي أصلاً. مميّز لا يفترض ذلك: كل كلمة وحرف وجملة مع صوتها وكتابتها الصوتية، ليبدأ الطفل من اليوم الأول.',
@@ -59,31 +63,30 @@ const COPY = {
     ],
     forTitle: 'لمن هو',
     forList: [
-      ['🧑‍🎓', 'المتعلمون', 'دروس وألعاب ومساعد ونقاط تتحول إلى مكافآت.'],
-      ['👨‍🏫', 'المعلمون', 'الصفوف والواجبات وتقارير التقدم وتواصل مع كل أسرة.'],
-      ['👨‍👩‍👧', 'الأهل', 'ما يعمل عليه طفلك، وكيف يسير، ومعلموه.']
+      [Backpack, 'المتعلمون', 'دروس وألعاب ومساعد ونقاط تتحول إلى مكافآت.'],
+      [Presentation, 'المعلمون', 'الصفوف والواجبات وتقارير التقدم وتواصل مع كل أسرة.'],
+      [Users, 'الأهل', 'ما يعمل عليه طفلك، وكيف يسير، ومعلموه.']
     ],
+    cta: 'إنشاء حساب',
     close: 'إغلاق'
   }
 };
 
-const AboutStellarModal = ({ language = 'en', onClose }) => {
+const AboutStellarModal = ({ language = 'en', onClose, onSignUp }) => {
+  const panelRef = useRef(null);
   const closeRef = useRef(null);
+  const pressStartedOnScrim = useRef(false);
   const copy = COPY[language] || COPY.en;
   // Flips to false only if the browser cannot load the file.
   const [hasVideo, setHasVideo] = useState(true);
+  // Width / height of the video once known; portrait until told otherwise,
+  // because that is how the current file is recorded.
+  const [ratio, setRatio] = useState(9 / 16);
+  const isPortrait = ratio < 1;
 
-  // Focus the close button on open and close on Escape — the panel covers the
-  // whole login screen, so there has to be a keyboard way out.
-  useEffect(() => {
-    closeRef.current?.focus();
-
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose?.();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  // Focus the close button on open, keep Tab inside, close on Escape and hand
+  // focus back to "About Stellar" afterwards.
+  useDialogFocus(panelRef, { onEscape: onClose, initialFocusRef: closeRef });
 
   if (typeof document === 'undefined') return null;
 
@@ -94,19 +97,24 @@ const AboutStellarModal = ({ language = 'en', onClose }) => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="about-stellar-title"
+      onMouseDown={(e) => { pressStartedOnScrim.current = e.target === e.currentTarget; }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && pressStartedOnScrim.current) onClose?.();
+        pressStartedOnScrim.current = false;
+      }}
       dir={language === 'ar' ? 'rtl' : 'ltr'}
+      lang={language === 'ar' ? 'ar' : 'en'}
     >
       <motion.div
-        className="about-stellar"
-        initial={{ opacity: 0, y: 28, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.98 }}
-        transition={{ type: 'spring', stiffness: 220, damping: 26 }}
-        onClick={(e) => e.stopPropagation()}
+        ref={panelRef}
+        className={`about-stellar${hasVideo && isPortrait ? ' about-stellar--portrait' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="about-stellar-title"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 8 }}
+        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
       >
         <button
           type="button"
@@ -118,48 +126,61 @@ const AboutStellarModal = ({ language = 'en', onClose }) => {
           <X size={20} aria-hidden="true" />
         </button>
 
-        <h2 className="about-stellar-title" id="about-stellar-title">
-          <span aria-hidden="true">✨</span> {copy.title}
-        </h2>
-        <p className="about-stellar-tagline">{copy.tagline}</p>
+        <header className="about-stellar-head">
+          <h2 className="about-stellar-title" id="about-stellar-title">
+            {copy.title}
+          </h2>
+          <p className="about-stellar-tagline">{copy.tagline}</p>
+        </header>
 
-        <div className="about-stellar-video">
-          {hasVideo ? (
-            <video
-              className="about-stellar-player"
-              src={VIDEO_SRC}
-              poster={POSTER_SRC}
-              controls
-              preload="metadata"
-              playsInline
-              onError={() => setHasVideo(false)}
-            >
-              {copy.videoPending}
-            </video>
-          ) : (
-            <div className="about-stellar-video-slot">
-              <span className="about-stellar-video-icon" aria-hidden="true">🎬</span>
-              <p className="about-stellar-video-text">{copy.videoPending}</p>
-              <p className="about-stellar-video-hint">{copy.videoPendingHint}</p>
-            </div>
-          )}
+        <div className="about-stellar-layout">
+          <div
+            className="about-stellar-video"
+            style={hasVideo ? { '--about-video-ratio': ratio } : undefined}
+          >
+            {hasVideo ? (
+              <video
+                className="about-stellar-player"
+                src={VIDEO_SRC}
+                controls
+                preload="metadata"
+                playsInline
+                aria-label={copy.videoLabel}
+                onLoadedMetadata={(e) => {
+                  const { videoWidth, videoHeight } = e.currentTarget;
+                  if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
+                }}
+                onError={() => setHasVideo(false)}
+              >
+                {copy.videoPending}
+              </video>
+            ) : (
+              <div className="about-stellar-video-slot" role="note">
+                <Clapperboard className="about-stellar-video-icon" size={24} strokeWidth={1.75} aria-hidden="true" />
+                <p className="about-stellar-video-text">{copy.videoPending}</p>
+                <p className="about-stellar-video-hint">{copy.videoPendingHint}</p>
+              </div>
+            )}
+          </div>
+
+          <section className="about-stellar-section about-stellar-why">
+            <h3 className="about-stellar-heading">{copy.whyTitle}</h3>
+            {copy.why.map((paragraph) => (
+              <p className="about-stellar-body" key={paragraph.slice(0, 24)}>
+                {paragraph}
+              </p>
+            ))}
+          </section>
         </div>
-
-        <section className="about-stellar-section">
-          <h3 className="about-stellar-heading">{copy.whyTitle}</h3>
-          {copy.why.map((paragraph) => (
-            <p className="about-stellar-body" key={paragraph.slice(0, 24)}>
-              {paragraph}
-            </p>
-          ))}
-        </section>
 
         <section className="about-stellar-section">
           <h3 className="about-stellar-heading">{copy.forTitle}</h3>
           <ul className="about-stellar-roles">
-            {copy.forList.map(([icon, who, what]) => (
+            {copy.forList.map(([RoleIcon, who, what]) => (
               <li className="about-stellar-role" key={who}>
-                <span className="about-stellar-role-icon" aria-hidden="true">{icon}</span>
+                <span className="about-stellar-role-icon" aria-hidden="true">
+                  <RoleIcon size={20} strokeWidth={1.75} />
+                </span>
                 <span>
                   <strong>{who}</strong>
                   <span className="about-stellar-role-what">{what}</span>
@@ -168,6 +189,17 @@ const AboutStellarModal = ({ language = 'en', onClose }) => {
             ))}
           </ul>
         </section>
+
+        {onSignUp && (
+          <div className="about-stellar-actions">
+            <button type="button" className="about-stellar-btn about-stellar-btn--ghost" onClick={onClose}>
+              {copy.close}
+            </button>
+            <button type="button" className="about-stellar-btn about-stellar-btn--primary" onClick={onSignUp}>
+              {copy.cta}
+            </button>
+          </div>
+        )}
       </motion.div>
     </motion.div>,
     document.body

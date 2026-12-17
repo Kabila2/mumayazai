@@ -1,0 +1,341 @@
+/* ============================================================================
+   LESSON ART — the exercise-book strip at the top of a tile.
+   A small page in the activity's own colour: tinted paper, ruled lines, a red
+   margin rule, and the lesson's real material drawn in that colour's ink.
+   The colour comes from the tile (--card-accent on home and the Learn hub,
+   --tile-accent in Test Yourself). Static, decorative (aria-hidden).
+   ============================================================================ */
+
+.lesson-art {
+  --art-color: var(--card-accent, var(--tile-accent, var(--mz-accent)));
+  --art-paper: color-mix(in srgb, var(--art-color) 9%, #ffffff);
+  --art-ink: color-mix(in srgb, var(--art-color) 82%, #161a2b);
+  --art-rule: color-mix(in srgb, var(--art-color) 16%, transparent);
+  position: relative;
+  display: block;
+  margin: -20px -20px 16px;
+  height: 104px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--art-rule);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.lesson-art-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px 8px 40px;
+  padding-inline: 40px 24px;
+  color: var(--art-ink);
+  background-color: var(--art-paper);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent 23px,
+    var(--art-rule) 23px,
+    var(--art-rule) 24px
+  );
+}
+
+/* The red margin rule of an exercise book. */
+.lesson-art-page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 24px;
+  width: 1px;
+  background: #d94848;
+  opacity: 0.32;
+}
+
+html.dark-mode .lesson-art {
+  --art-paper: color-mix(in srgb, var(--art-color) 16%, var(--mz-surface));
+  --art-ink: color-mix(in srgb, var(--art-color) 55%, #ffffff);
+  --art-rule: color-mix(in srgb, var(--art-color) 22%, transparent);
+}
+
+/* ---------------------------------------------------------------- pieces */
+.lesson-art-ar {
+  line-height: 1.4;
+  color: var(--art-ink);
+  white-space: nowrap;
+}
+.lesson-art-ar.is-large { font-size: 2.75rem; line-height: 1.2; }
+.lesson-art-ar.is-medium { font-size: 1.875rem; }
+
+.lesson-art-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.lesson-art-emoji {
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.lesson-art-swatches {
+  display: inline-flex;
+}
+.lesson-art-swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--art-paper);
+  box-shadow: 0 1px 2px rgba(22, 26, 43, 0.18);
+}
+.lesson-art-swatches .lesson-art-swatch + .lesson-art-swatch {
+  margin-inline-start: -8px;
+}
+.lesson-art-swatch.is-big {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.lesson-art-tiles,
+.lesson-art-chips,
+.lesson-art-options {
+  display: inline-flex;
+  gap: 8px;
+}
+.lesson-art-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 44px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--art-rule);
+  box-shadow: 0 2px 0 var(--art-rule);
+  font-size: 1.5rem;
+}
+.lesson-art-tile.is-empty {
+  background: transparent;
+  border: 1.5px dashed color-mix(in srgb, var(--art-color) 45%, transparent);
+  box-shadow: none;
+}
+.lesson-art-chip,
+.lesson-art-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--art-rule);
+  font-size: 1.375rem;
+}
+.lesson-art-option.is-right {
+  border-color: var(--art-ink);
+  box-shadow: inset 0 0 0 1px var(--art-ink);
+}
+html.dark-mode .lesson-art-tile,
+html.dark-mode .lesson-art-chip,
+html.dark-mode .lesson-art-option,
+html.dark-mode .lesson-art-card,
+html.dark-mode .lesson-art-mini,
+html.dark-mode .lesson-art-bubble {
+  background: var(--mz-surface-2);
+}
+
+.lesson-art-blank {
+  display: inline-block;
+  width: 56px;
+  height: 2px;
+  margin-top: 20px;
+  background: var(--art-ink);
+  opacity: 0.6;
+}
+
+.lesson-art-cards {
+  display: inline-flex;
+  gap: 8px;
+}
+.lesson-art-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 56px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--art-rule);
+  font-size: 1.375rem;
+  transform: rotate(-4deg);
+}
+.lesson-art-card.is-back {
+  background: var(--art-color);
+  border-color: transparent;
+  transform: rotate(5deg);
+  opacity: 0.85;
+}
+
+.lesson-art-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 28px);
+  gap: 6px;
+}
+.lesson-art-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--art-color) 70%, #ffffff);
+  font-size: 1rem;
+}
+.lesson-art-mini.is-open {
+  background: #ffffff;
+  border: 1px solid var(--art-rule);
+}
+
+.lesson-art-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.lesson-art-dots > span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--art-ink);
+}
+
+.lesson-art-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 70%;
+}
+.lesson-art-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lesson-art-box {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid var(--art-ink);
+}
+.lesson-art-box.is-done {
+  background: var(--art-ink);
+}
+.lesson-art-line {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--art-ink) 35%, transparent);
+}
+
+.lesson-art-bubbles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 72%;
+}
+.lesson-art-bubble {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: #ffffff;
+  border: 1px solid var(--art-rule);
+  font-size: 1.125rem;
+}
+.lesson-art-bubble.is-reply {
+  align-self: flex-end;
+  width: 60%;
+  height: 24px;
+  border-radius: 12px 12px 4px 12px;
+  background: color-mix(in srgb, var(--art-color) 20%, #ffffff);
+}
+
+/* SVG drawings */
+.lesson-art-svg {
+  width: 120px;
+  height: 64px;
+  overflow: visible;
+}
+.lesson-art-guide {
+  stroke: var(--art-ink);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.lesson-art-trace {
+  fill: none;
+  stroke: var(--art-ink);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+.lesson-art-pencil {
+  stroke: var(--art-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.lesson-art-stroke {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.lesson-art-stroke.is-ink {
+  stroke: var(--art-ink);
+  stroke-width: 3;
+}
+.lesson-art-dot {
+  fill: var(--mz-star);
+}
+.lesson-art-svg-ar {
+  fill: var(--art-ink);
+}
+.lesson-art-svg-en {
+  fill: var(--art-ink);
+  opacity: 0.75;
+  font-family: var(--font-sans);
+}
+.lesson-art-link {
+  stroke: var(--art-ink);
+  stroke-width: 1.5;
+}
+.lesson-art-link.is-faint {
+  opacity: 0.3;
+  stroke-dasharray: 3 3;
+}
+
+/* High contrast: plain black page, white ink, no rules or tints. */
+:root.high-contrast .lesson-art-page {
+  background: #000000 !important;
+  color: #ffffff;
+}
+:root.high-contrast .lesson-art-page::before {
+  display: none;
+}
+:root.high-contrast .lesson-art {
+  --art-ink: #ffffff;
+  --art-rule: #ffffff;
+  border-bottom: 2px solid #ffffff;
+}
+
+/* Any card that aligns its children to the start must not shrink the strip. */
+.lesson-art {
+  align-self: stretch;
+}
+.lesson-art-trace {
+  fill: color-mix(in srgb, var(--art-color) 16%, transparent);
+}
+
+/* Lesson colours keep their own hue, pulled 20% toward the twilight violet
+   (theme.css section 12) so every strip sits in the same family as the
+   background and the toolbar. */
+.lesson-art {
+  --art-color: color-mix(in oklch, var(--card-accent, var(--tile-accent, var(--mz-accent))) 80%, var(--mz-harmonize));
+}

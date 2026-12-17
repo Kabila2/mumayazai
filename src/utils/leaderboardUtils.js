@@ -549,14 +549,17 @@ export const getPointsStanding = (userEmail) => {
       .map(withTotalPoints)
       .sort((a, b) => b.totalPoints - a.totalPoints);
 
-    // After the sort, the student's position in the list is their rank.
-    // Positions start at 0, so 1 is added. A student who is not in the list
-    // gets null, and the screen then shows no rank instead of a wrong one.
+    // Rank is 1 + the number of students with MORE points, so ties share a
+    // place (1, 2, 2, 4), the same way the leaderboard rows show it. A student
+    // who is not in the list gets null, and the screen then shows no rank
+    // instead of a wrong one.
     const email = userEmail.toLowerCase();
     const index = ranked.findIndex((user) => user.email === email);
 
     return {
-      rank: index >= 0 ? index + 1 : null,
+      rank: index >= 0
+        ? 1 + ranked.filter((user) => user.totalPoints > ranked[index].totalPoints).length
+        : null,
       total: ranked.length,
       points: index >= 0 ? ranked[index].totalPoints : 0
     };
